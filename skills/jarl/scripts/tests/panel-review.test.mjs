@@ -42,3 +42,12 @@ test('next --as jarl lists the issue as waiting for the named reviewers', () => 
   assert.deepEqual(row.waitingFor, ['opiekun', 'ekonom']);
   assert.match(jarl(root, 'next', '--as', 'jarl'), /^- 1 the design of the law: waits for the approves of opiekun, ekonom, the reviewers its lines name; raise them/m);
 });
+
+test('status names the reviewers an issue waits for when its read line names a panel and only some of them have approved', () => {
+  const root = panel();
+  approve(root, 'prawnik');
+  approve(root, 'opiekun');
+  const row = JSON.parse(jarl(root, 'status', '--json')).inFlightRows.find((r) => r.id === '1');
+  assert.match(row.next, /^waits for the approves of ekonom, the reviewers its lines name/);
+  assert.match(jarl(root, 'status'), /waits for the approves of ekonom, the reviewers its lines name/);
+});
