@@ -45,6 +45,8 @@ A standard or a strong issue needs a live approve before `set done`, from a fres
 
 A light issue needs no reviewer. Its test, check and compare lines are proved by the rows of whoever held its lease, and `set done` takes it once each line has them. The merge of its code, the owner's ticks and the slots its kind requires are still asked for. A changes verdict on it still stands until a round sends it back, and a red round spends its rows as it spends an approve, so the worker records them again.
 
+An issue whose read line names its reviewers (`· reviewers: <names>`) waits for a live approve from each of them, under any done gate, and `done` names the ones with none.
+
 Two light issues still wait for an approve: one with a read line, because only a reviewer's judgement proves that line, and one with no test, check or compare line for rows to prove. `next` offers a proved light issue to the merger or for the close, and the merge queue lists its branch, both without raising a reviewer.
 
 ## The window of the done gate

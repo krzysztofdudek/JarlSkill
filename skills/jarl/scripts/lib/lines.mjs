@@ -24,9 +24,10 @@ export const LINE_FORM = hole('<test-check-compare-read-or-owner-line>');
 const COMPARE_FORM = hole('<compare-line-with-by-command>');
 const PLACEHOLDER = /^<.*>$/;
 // The keys a line of each method may name after its text: any other key is refused, so a typo is never taken for the
-// proof it was meant to name. `by` is the command that proves the line, read by the examiner; an owner line's material and
+// proof it was meant to name. `by` is the command that proves the line, read by the examiner, and a read line's `reviewers`
+// the names whose approves must all stand; an owner line's material and
 // what to check are read by its own reader.
-const KEYS = Object.freeze({ test: ['by'], check: ['by'], compare: ['by'], read: [], owner: ['material', 'check'] });
+const KEYS = Object.freeze({ test: ['by'], check: ['by'], compare: ['by'], read: ['reviewers'], owner: ['material', 'check'] });
 
 // The digest a row stores for the line it names: of the line's whole text, mark and keys included, as a change of any of
 // them is another requirement.
@@ -120,8 +121,10 @@ export function lineStates(loop, issue, g = gateOf(loop, issue.id)) {
       return { ...base, state: o && o.tick ? 'ticked' : 'unproved', missing: o && o.tick ? null : 'the owner\'s tick' };
     }
     if (line.method === 'read') {
-      const judged = g.approved || loop.profile.doneGate.approve === 'none';
-      return { ...base, state: judged ? 'judged' : 'unproved', missing: judged ? null : 'a live approve that quotes it' };
+      // A line that names its reviewers waits for the live approve of each of them (see gateOf's awaiting).
+      const waitingFor = line.reviewers.filter((n) => g.awaiting.some((a) => sameName(a, n)));
+      const judged = !waitingFor.length && (g.approved || loop.profile.doneGate.approve === 'none');
+      return { ...base, ...(line.reviewers.length ? { reviewers: line.reviewers, waitingFor } : {}), state: judged ? 'judged' : 'unproved', missing: judged ? null : waitingFor.length ? `the live approves of ${waitingFor.join(', ')}` : 'a live approve that quotes it' };
     }
     const naming = rows.filter((r) => r.lines.includes(digest));
     const named = naming.filter((r) => r.by);

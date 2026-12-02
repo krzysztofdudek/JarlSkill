@@ -59,6 +59,13 @@ export function closesOnRows(issue) {
   return !methods.includes('read') && methods.some((m) => MECHANICAL.has(m));
 }
 
+// The reviewers an issue's read lines name, each once (compared in any case), in the order the lines name them.
+export function panelOf(issue) {
+  const out = [];
+  for (const name of issue ? acceptanceLines(issue).flatMap((l) => readLine(l).reviewers) : []) if (!out.some((n) => n.toLowerCase() === name.toLowerCase())) out.push(name);
+  return out;
+}
+
 // An issue worked in place carries the tag in-place: its worker writes the files it declares in the checkout of their repository,
 // with no branch and no merge, and they are committed in the main checkout once the approve stands.
 export const IN_PLACE_TAG = 'in-place';
@@ -324,7 +331,11 @@ export function gateOf(loop, id) {
   // A self-approve that stands strongest stays live, and the issue stays unapproved.
   let live = strongest(approves);
   if (cleared.met && live && live.kind !== 'self' && !cleared.by.has(live)) live = strongest([...cleared.by]);
-  const approved = Boolean(live && live.kind !== 'self');
+  // The reviewers a read line names (its key reviewers) each need a live approve of their own: until all stand, the issue
+  // is not approved, whatever else it holds. A waiver and a self-approve stand for nobody named.
+  const named = (r, name) => r.kind !== 'self' && r.kind !== 'waived' && Boolean(r.by) && fieldText(r.by).toLowerCase() === fieldText(name).toLowerCase();
+  const awaiting = panelOf(issue).filter((name) => !approves.some((r) => named(r, name)));
+  const approved = Boolean(live && live.kind !== 'self') && !awaiting.length;
   return {
     tracked: anchor !== null,
     anchor: anchor ? { at: anchor.at, what: anchor.type === 'filed' ? 'filed' : anchor.type === 'whole' ? 'whole' : anchor.to, ...(anchor.type === 'whole' ? { sub: anchor.sub, how: anchor.how } : {}) } : null,
@@ -335,6 +346,8 @@ export function gateOf(loop, id) {
     cut: Math.min(cut, ...allReviews.filter((r) => r.inWindow).map((r) => r.n - 1)),
     anchorN: Math.min(anchorN, ...evidence.filter((e) => e.inWindow).map((e) => e.n - 1), ...allReviews.filter((r) => r.inWindow && r.n <= anchorN).map((r) => r.n - 1)),
     rowLog: evidence, trail,
+    // The reviewers the issue's read lines name that hold no live approve, in the order the lines name them.
+    awaiting,
     // The log line of the issue's last red round, -1 for none: a light issue's rows count only after it (see closesOnRows).
     roundN: events.reduce((n, e) => (e.type === 'round' ? Math.max(n, e.n) : n), -1),
     lastReview: last ? last.verdict : null,

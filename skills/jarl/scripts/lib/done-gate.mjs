@@ -55,7 +55,12 @@ export function doneGateIn(root, loop, issue, base) {
   if (slots) return { cause: 'slots', text: slots };
   if (profile.doneGate['requires-merged']) { const m = mergeRefusal(root, issue, base, g); if (m) return { cause: 'merge', text: m }; }
   const owner = () => { const text = ownerLineRefusal(root, loop, issue); return text ? { cause: ownerLineRewrite(root, loop, issue) ? 'owner-rewrite' : 'owner', text } : null; };
-  if (profile.doneGate.approve === 'none') return owner();
+  // A read line that names its reviewers waits for each of them, under any done gate: named with who has no approve.
+  const panel = () => {
+    const waiting = states.filter((s) => s.waitingFor && s.waitingFor.length);
+    return waiting.length ? { cause: 'approve', text: `${issue.id} waits for the approves of the reviewers ${waiting.map((s) => `its line ${s.n} names: ${s.waitingFor.join(', ')} ${s.waitingFor.length === 1 ? 'has' : 'have'} none that stands`).join('; and of the reviewers ')} — each reads the issue and records a verdict: ${jarlLine('review', issue.id, '<verdict>', '--by', '<reviewer>', '--model', '<model-id>', '<text>')}` } : null;
+  };
+  if (profile.doneGate.approve === 'none') return panel() ?? owner();
   const code = carriesCode(issue);
   const byRows = closesOnRows(issue);
   if (!byRows && g.selfApproved) return { cause: 'approve', text: `${issue.id}'s live approve is by a worker of this issue or its branch — a self-approve does not count as review: ${jarlLine('review', issue.id, '<verdict>', '--by', '<a-fresh-reviewer>', '--model', '<model-id>', '<text>')}${code ? '' : ' (or jarl, on an issue that carries no code)'}` };
@@ -66,6 +71,8 @@ export function doneGateIn(root, loop, issue, base) {
     if (g.lastReview !== 'changes') return { cause: 'approve-standing', text: `${issue.id}'s changes verdict by ${changes.by || 'a reviewer not recorded'} of ${changes.at} stands until a round or a new commit — an approve recorded after it does not clear the issue: ${jarlLine('round', issue.id, '<what-failed>')}` };
     return { cause: 'approve', text: `${issue.id}'s latest review is a changes verdict by ${changes.by || 'a reviewer not recorded'} of ${changes.at}, and no approve came after it — a fresh reviewer reads the issue and the diff first: ${jarlLine('review', issue.id, '<verdict>', '--by', '<reviewer>', '--model', '<model-id>', '<text>')}` };
   }
+  const waiting = panel();
+  if (waiting) return waiting;
   const reviewed = byRows ? null : approveRefusal(root, loop, issue, g, code);
   if (reviewed) return reviewed;
   // A code issue is merged before it is done, the order the approve's reply names and the rule status flags a closed

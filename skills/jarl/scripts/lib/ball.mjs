@@ -119,6 +119,13 @@ function issueRows(ctx) {
         command: jarlLine('set', ids.join(','), leaseStatus, '<why-the-worker-changed>', '--worker', '<the-new-worker>', '--model', '<model-id>', '--handover') });
       continue;
     }
+    // An issue whose read lines name its reviewers waits for each one with no live approve, once one verdict is in or the
+    // proof waits for one: those are the reviewers to raise.
+    const g = gateOf(loop, i.id);
+    if (g.awaiting.length && (g.live || mark === 'rows-no-verdict') && mark !== 'changes-requested' && !backAfterRound) {
+      out.push({ ...base, what: 'review', waitingFor: g.awaiting, says: `waits for the approves of ${g.awaiting.join(', ')}, the reviewers its lines name; raise them`, command: verdict(i.id) });
+      continue;
+    }
     if ((mark === 'no-rows' || backAfterRound) && lv.idle) {
       // Idle past the threshold: a worker stuck on a prompt or a lock writes nothing, so the act is the holder's.
       out.push({ ...base, what: 'idle', idle: { ageMs: lv.ageMs, minutes: lv.minutes }, says: `${withWorker}${since}, ${lv.lastWork ? 'no commit, row, log line or change in its worktree' : 'no commit, row or log line'} for ${idleFor(lv)}: ask the worker whether it waits on a prompt or a lock, or hand the lease over`,
@@ -258,7 +265,7 @@ function branchInItsTarget(root, loop, issue) {
 function awaitingReview(loop, profile) {
   if (profile.doneGate.approve === 'none') return [];
   return loop.issues.filter((i) => inPlayForRows(profile, i) && !profile.keptKind(i.kind) && !waitingOn(i, loop.byId, profile).length && carriesCode(i)
-    && inFlightMark(loop, i, provedByRows(loop, i)) === 'rows-no-verdict' && !sentBack(loop, i, 'rows-no-verdict') && !rowsGap(loop, i));
+    && inFlightMark(loop, i, provedByRows(loop, i)) === 'rows-no-verdict' && !gateOf(loop, i.id).awaiting.length && !sentBack(loop, i, 'rows-no-verdict') && !rowsGap(loop, i));
 }
 // The issues of one lease, the given one among them, in the record's order.
 function leaseIds(loop, issue) {

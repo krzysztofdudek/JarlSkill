@@ -9,7 +9,7 @@ import { appendLog, appendLogLines, firstLine } from './journal.mjs';
 import { bodyText, parseIssue, reviewEntries, setSection, unattributedRefusal } from './issues.mjs';
 import { tipLinesOf } from './repositories.mjs';
 import { loadProfile, reviewerRule } from './profile.mjs';
-import { carriesCode, gateOf, unclearedText } from './gate.mjs';
+import { carriesCode, gateOf, panelOf, unclearedText } from './gate.mjs';
 import { readLoop } from './loop.mjs';
 import { reviewerKind } from './slices.mjs';
 import { SEVERITIES, limitNote, loggedFinding, modelLines, modelRefusalOf, modelReviewForm, modelValue, reviewModelNotes, spellingNote } from './models.mjs';
@@ -148,17 +148,18 @@ export function cmdReview(root, rawIds, verdict, findings, flags = {}) {
   // as it stands now, by the reading done itself uses, so the step the reply names is one that works.
   // The same holds for a bot's approve and for a loop that defines its approved issue: whether the approves clear the issue
   // is read from the loop as it stands now.
-  const judged = rule !== 'agent' || kinds.includes('bot') || Boolean(loop && loop.profile.doneGate.clears);
+  const judged = rule !== 'agent' || kinds.includes('bot') || Boolean(loop && loop.profile.doneGate.clears) || issues.some((i) => panelOf(i).length);
   const written = flags.caller === 'cli' && verdict === 'approve' && judged ? readLoop(jarlDir(root)) : null;
   const writtenOf = (issue) => (written && written.byId.has(issue.id) ? written.byId.get(issue.id) : null);
   const modelOf = (issue) => ({ rule, refused: Boolean(writtenOf(issue) && modelRefusalOf(root, written, writtenOf(issue))) });
+  const awaitingOf = (issue) => (writtenOf(issue) ? gateOf(written, issue.id).awaiting : []);
   const unclearedOf = (issue) => {
     const now = writtenOf(issue);
     const g = now ? gateOf(written, now.id) : null;
     const text = g ? unclearedText(written, now, g) : null;
     return text ? { text, cause: g.uncleared.cause } : null;
   };
-  return oneOrMany(rawIds, issues.map((issue, n) => ({ id: issue.id, verdict, ...(by ? { by, kind: kinds[n] } : {}), ...(model !== undefined ? { model } : {}), ...(relayed ? { relayed } : {}), ...(batch ? { batch } : {}), ...(artifact !== undefined ? { artifact } : {}), severities, ...(filed.length ? { filed: filed.map((f) => f.id) } : {}), ...(followed.length ? { followUps: followed.map((f) => f.id) } : {}), acceptance: (issue.sections.acceptance || '').trim(), ...(flags.caller === 'cli' ? { next: nextAfterVerdict(issue, verdict, kinds[n], loop && verdict === 'approve' ? ownerLineWait(root, loop, issue) : null, modelOf(issue), unclearedOf(issue), closeForm(loop ? loop.profile : loadProfile(root), issue.id)) } : {}), ...noteOf(issue, n) })));
+  return oneOrMany(rawIds, issues.map((issue, n) => ({ id: issue.id, verdict, ...(by ? { by, kind: kinds[n] } : {}), ...(model !== undefined ? { model } : {}), ...(relayed ? { relayed } : {}), ...(batch ? { batch } : {}), ...(artifact !== undefined ? { artifact } : {}), severities, ...(filed.length ? { filed: filed.map((f) => f.id) } : {}), ...(followed.length ? { followUps: followed.map((f) => f.id) } : {}), acceptance: (issue.sections.acceptance || '').trim(), ...(flags.caller === 'cli' ? { next: nextAfterVerdict(issue, verdict, kinds[n], loop && verdict === 'approve' ? ownerLineWait(root, loop, issue) : null, modelOf(issue), unclearedOf(issue), closeForm(loop ? loop.profile : loadProfile(root), issue.id), awaitingOf(issue)) } : {}), ...noteOf(issue, n) })));
 }
 
 // An --artifact value: the render or file a verdict judged, stored as given, trimmed of the plain spaces around it. The
@@ -308,9 +309,11 @@ function fileOutside(root, issues, by, o, flags, withModel, dry, number) {
 // form that carries the model, before any step that depends on done accepting it.
 // `uncleared` is why the approves the issue holds now do not clear it, other than the fresh-review rule: a bot the done
 // gate does not name, or the loop's own definition of an approved issue; an approve that clears it is then next.
-// `close` is the close the done gate takes (closeForm): the profile's closing status.
-function nextAfterVerdict(issue, verdict, kind, wait = null, model = { rule: 'agent', refused: false }, uncleared, close) {
+// `close` is the close the done gate takes (closeForm): the profile's closing status. `awaiting` are the reviewers the issue's
+// read lines name that hold no live approve yet: theirs come first.
+function nextAfterVerdict(issue, verdict, kind, wait = null, model = { rule: 'agent', refused: false }, uncleared, close, awaiting = []) {
   if (verdict === 'changes') return `the jarl records the round — ${jarlLine('round', issue.id, '<text>', '--by', 'jarl')} — and a worker is raised again to fix it`;
+  if (awaiting.length) return `the approves of ${awaiting.join(', ')}, the reviewers its lines name, are next — ${jarlLine('review', issue.id, '<verdict>', '--by', '<reviewer>', '--model', '<model-id>', '<text>')}`;
   if (uncleared) return `${uncleared.text} — an approve that clears it is next — ${jarlLine('review', issue.id, '<verdict>', '--by', uncleared.cause === 'bot' ? '<a-fresh-reviewer>' : '<reviewer>', '--model', '<model-id>', '<text>')}`;
   if (carriesCode(issue) && kind === 'coordinator') return `a fresh reviewer's approve is next — ${model.rule === 'agent' ? jarlLine('review', issue.id, '<verdict>', '--by', '<a-fresh-reviewer>', '--model', '<model-id>', '<text>') : modelReviewForm(issue.id)} — then the merger lands it`;
   const after = carriesCode(issue)
