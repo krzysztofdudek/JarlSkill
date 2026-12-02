@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import * as R from '../record.mjs';
-import { run, jarl, refuses, SCRIPT, SPAWN_TIMEOUT } from './helpers.mjs';
+import { run, jarl, refuses, refusesBare, SCRIPT, SPAWN_TIMEOUT } from './helpers.mjs';
 import { fileThreeDigits } from './helpers.mjs';
 
 const L = await import('../jarl-lib.mjs');
@@ -285,6 +285,23 @@ test('retract <name> declaration takes back a repository no unfinished issue nam
   const verify = run(w.hub, ['verify']);
   assert.equal(verify.status, 0, verify.stdout);
   assert.match(refuses(w.hub, 'retract', 'Old', 'declaration', 'again', '--by', 'jarl'), /Old is not declared in this loop/);
+});
+
+test('retract <name> declaration names its writer: without --by it is refused, by the command line and the tool, its form naming declaration, and nothing is written', async () => {
+  const w = world('Old');
+  neu(w.hub, 'given up', '--repo', 'Old');
+  jarl(w.hub, 'field', '1', 'Repo', '--clear');
+  const decl = w.decl();
+  const log = w.log();
+  const said = refusesBare(w.hub, 'retract', 'Old', 'declaration', 'renamed to New');
+  assert.match(said, /a retraction needs --by <who>/);
+  assert.equal(said.trim().split('\n').at(-1), 'jarl.mjs retract "<name>" declaration "<why>" --by "<who>"');
+  const mcp = await import('../jarl-mcp.mjs');
+  const r = mcp.callTool('jarl_retract', { id: 'Old', entry: 'declaration', text: 'renamed to New', root: w.hub });
+  assert.equal(r.isError, true);
+  assert.equal(w.decl(), decl);
+  assert.equal(w.log(), log);
+  assert.match(refusesBare(w.hub, 'retract', 'Old', 'declaration', '--by', 'jarl'), /^jarl\.mjs retract "<name>" declaration "<why>" --by "<who>"$/m);
 });
 
 test('a loop opened in a linked worktree resolves its siblings beside the main checkout', () => {
