@@ -165,7 +165,7 @@ test('base is the command that changes the base branch of a declared repository'
 const FLAG_MEANINGS = {
   by: ['the author of the write: who wrote, changed, reviewed, answered, ruled, retracted or ticked', 'every command that writes'],
   group: ['the counts grouped by repository, tag, kind, priority or a field', ['status', 'models']],
-  kind: ['the kind of the thing the command files or filters: an issue kind, a question kind', ['new', 'import', 'list', 'ask']],
+  kind: ['the kind of the thing the command files or filters: an issue kind, a question kind', ['new', 'import', 'list', 'ask', 'review']],
   committed: ['the loop committed with the work', ['init']], permanent: ['the loop kept as a standing record', ['init']], profile: ['the profile file a loop opens with', ['init']],
   key: ['the key of one issue file', ['renumber']],
   prio: ['the priority of an issue', ['new', 'import', 'list']], tier: ['the tier of an issue', ['new', 'import']], tags: ['the tags of an issue', ['new', 'import']],

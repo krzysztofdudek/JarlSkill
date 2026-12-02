@@ -539,13 +539,19 @@ export function needRightCheckouts(root, values) {
 // Why nothing may be deleted in the checkout `repo`, or null: it stands under a name (one of `values`) whose root commits
 // were not compared and found equal. A checkout that is unverified (shallow, or declared from a shallow one), another
 // repository, or under an undeclared name keeps everything.
-export function whyNotDeletable(root, repo, values) {
+// An undeclared name is followed by the write that declares it, on the first of `issues` that names it.
+export function whyNotDeletable(root, repo, values, issues = []) {
   for (const value of new Set(values)) {
     if (repoValueKind(root, value) !== 'name' || canonical(repoPlace(root, value).path) !== canonical(repo)) continue;
     const found = repoIdentity(root, value);
-    if (found.state !== 'verified') return `the checkout under the name ${value} is ${found.state === 'mismatch' ? 'another repository' : `not verified as that repository (${found.state}${found.notes.length ? `: ${found.notes[0]}` : ''})`}, so nothing is deleted in it`;
+    const naming = found.state === 'undeclared' ? issues.find((i) => reposNamed(i).includes(value)) : null;
+    if (found.state !== 'verified') return `the checkout under the name ${value} is ${found.state === 'mismatch' ? 'another repository' : `not verified as that repository (${found.state}${found.notes.length ? `: ${found.notes[0]}` : ''})`}, so nothing is deleted in it${naming ? `; ${declaringWrite(naming)}` : ''}`;
   }
   return null;
+}
+// A name recorded where its checkout was not is declared by writing the issue's Repo again where the checkout is.
+export function declaringWrite(issue) {
+  return `writing the Repo of ${issue.id} again declares it: ${jarlLine('field', issue.id, 'Repo', fieldText(issue.fields.repo), '--by', hole('<who>'))}`;
 }
 
 // ---- where the repositories and the worktree of a lease are on this machine

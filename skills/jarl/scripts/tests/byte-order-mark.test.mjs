@@ -12,7 +12,7 @@ const BOM = '﻿';
 const crlf = (text) => text.replace(/\n/g, '\r\n');
 const scratch = () => mkdtempSync(join(tmpdir(), 'jarl-bom-'));
 const loop = () => makeLoop({ prefix: 'jarl-bom-loop-', via: 'cli' });
-const FINDINGS = JSON.stringify([{ id: 'B-1', title: 'a finding', claim: 'It reads.' }, { id: 'B-2', title: 'another' }], null, 2);
+const FINDINGS = JSON.stringify([{ id: 'B-1', kind: 'gap', title: 'a finding', claim: 'It reads.' }, { id: 'B-2', kind: 'gap', title: 'another' }], null, 2);
 const PROFILE = JSON.stringify({ 'jarl-profile': 1, name: 'marked', statuses: { open: ['dispatchable'], running: ['holds-claim'], done: ['terminal', 'closes-record', 'settles-dependents'] } }, null, 2);
 
 // Each form a file takes on Windows: with the mark, and with the mark and CRLF.

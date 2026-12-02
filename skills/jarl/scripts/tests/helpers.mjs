@@ -71,8 +71,9 @@ export function withNames(args, { bare = false, root } = {}) {
   // The writes that name a judgement (who ruled, answered, took back or ticked) name it themselves, as they always did.
   if (!['decide', 'answer', 'retract', 'tick', 'review'].includes(cmd) && !has('by')) add.push('--by', cmd === 'set' ? 'jarl' : TEST_WRITER);
   // A lease names its worker; a move that restates a lease is written with its own --worker, or bare.
-  // A filing names its kind: the one the loop's profile would take, so a test that does not name one files what it always did.
-  if (cmd === 'new' && !has('kind') && !has('template')) add.push('--kind', defaultKind(root ?? call.flags.find(([k]) => k === 'root')?.[1]));
+  // A filing names its kind (a finding outside a reviewed issue too): the one the loop's profile would take, so a test that
+  // does not name one files what it always did.
+  if ((cmd === 'new' && !has('template')) || (cmd === 'review' && has('outside'))) if (!has('kind')) add.push('--kind', defaultKind(root ?? call.flags.find(([k]) => k === 'root')?.[1]));
   const leasing = cmd === 'set' && call.args[1] === 'in-progress' && !has('header');
   if (leasing && !has('worker') && !has('model')) add.push('--worker', TEST_WORKER);
   const leases = leasing || (cmd === 'set' && has('worker'));

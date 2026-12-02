@@ -1142,9 +1142,14 @@ const FLAT = [
   { id: 'jarl-2-B5', kind: 'opportunity', priority: 'low', title: 'no After relation', where: 'jarl.mjs:478', evidence: 'e', proposal: 'p', effort: 'M' },
 ];
 
+// Each finding that names no kind is written as a bug, the kind import gave it before it asked for one: these tests are
+// about the rest of the mapping.
 function findingsDir(json) {
   const dir = mkdtempSync(join(tmpdir(), 'report-2026-09-25-'));
-  writeFileSync(join(dir, 'findings.json'), JSON.stringify(json));
+  const kinded = (f) => (f && typeof f === 'object' && !Array.isArray(f.surviving) && f.kind === undefined ? { ...f, kind: 'bug' } : f);
+  const each = (list) => list.map((f) => (Array.isArray(f?.surviving) ? { ...f, surviving: f.surviving.map(kinded) } : kinded(f)));
+  const written = Array.isArray(json) ? each(json) : json && Array.isArray(json.results) ? { ...json, results: json.results.map((r) => ({ ...r, kept: each(r.kept || []) })) } : json;
+  writeFileSync(join(dir, 'findings.json'), JSON.stringify(written));
   return join(dir, 'findings.json');
 }
 
@@ -1219,10 +1224,11 @@ test('import, a dry run and sources take a findings file whose findings carry ke
   jarl(root, 'init', 'goal');
   const file = fileURLToPath(new URL('./fixtures/findings-with-extra-keys.json', import.meta.url));
   const source = 'core/research/2026-11-03-extra-keys';
-  const dry = JSON.parse(jarl(root, 'import', file, '--source', source, '--dry-run', '--json'));
+  // Two of its findings name no kind, so the import names one.
+  const dry = JSON.parse(jarl(root, 'import', file, '--source', source, '--kind', 'gap', '--dry-run', '--json'));
   assert.deepEqual(dry.filed.map((f) => f.finding), ['jarl-fr-1c239812', 'check-fill-lock-F1', 'GF-1']);
   assert.equal(JSON.parse(jarl(root, 'list', '--all', '--json')).length, 0, 'a dry run files nothing');
-  const out = JSON.parse(jarl(root, 'import', file, '--source', source, '--json'));
+  const out = JSON.parse(jarl(root, 'import', file, '--source', source, '--kind', 'gap', '--json'));
   assert.equal(out.filed.length, 3);
   assert.match(jarl(root, 'import', file, '--source', source), /filed 0 · already filed 3/);
   assert.match(jarl(root, 'sources', file, '--source', source), /^core\/research\/2026-11-03-extra-keys · 3 finding\(s\) · 3 filed/m);

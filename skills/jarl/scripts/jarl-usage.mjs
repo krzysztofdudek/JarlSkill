@@ -100,7 +100,9 @@ commands:
                                                  --dry-run prints what it would file; --adopt writes
                                                  Source onto an existing issue that names the finding id but has none;
                                                  every finding is checked before the first write, so a refused import
-                                                 writes nothing; --parent files each issue it files under that parent;
+                                                 writes nothing; a finding to file with no kind of the loop, and no
+                                                 --kind, is refused with the kinds of the loop, unless the profile
+                                                 declares a default kind; --parent files each issue it files under that parent;
                                                  --tags, --repo and --only repeat, or take a comma list
   sources [<findings.json>...] [--source <report-dir>] per report: its findings, the issues filed from them and their
                                                  status; with a findings file, the findings nobody filed too
@@ -246,7 +248,7 @@ commands:
                                                  via N"; --slice <coordinator> offers only the
                                                  issues of that coordinator's slice: across slices only leases hold, and
                                                  an open issue reserves its files against the issues of its own slice
-  review <ids> <verdict> --by <reviewer> --model <model-id> [--relayed] [--bot] [--artifact <path>] [--outside "<finding-outside-the-issue>"]... [--field "<name=value>"]... "<text>"
+  review <ids> <verdict> --by <reviewer> --model <model-id> [--relayed] [--bot] [--artifact <path>] [--outside "<finding-outside-the-issue>"]... [--kind <kind>] [--field "<name=value>"]... "<text>"
                                                  the reviewer's verdict; --model is the model the reviewer was raised on
                                                  (stored as given); --artifact is the render or file the verdict judged:
                                                  the value is a relative path inside the repository the work is in,
@@ -269,7 +271,10 @@ commands:
                                                  own; --bot records it as the verdict of the bot --by names; --outside (repeatable) is a finding outside the issue: each is
                                                  filed as a new issue, Found by the reviewer and Where the review, and
                                                  never turns the verdict to changes, so changes whose only Critical or
-                                                 Important findings are outside is refused; --field (repeatable) is a
+                                                 Important findings are outside is refused; --kind is the kind of the
+                                                 work of each issue --outside files, and without it --outside is refused
+                                                 with the kinds of the loop, unless the profile declares a default kind;
+                                                 --field (repeatable) is a
                                                  field the profile declares, on each issue --outside files; every finding
                                                  passes the filing's checks before anything is written; --by is required, recorded with its kind
                                                  (self for "self" or anyone who has held the issue's lease, across
