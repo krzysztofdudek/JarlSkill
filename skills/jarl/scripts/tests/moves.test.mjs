@@ -31,7 +31,7 @@ test('status prints one count per stage', () => {
   const root = loop();
   jarl(root, 'new', 'waiting', '--tier', 'light', '--acceptance', '[test] a');            // 1, open
   jarl(root, 'new', 'in work', '--tier', 'light', '--acceptance', '[test] b');            // 2
-  jarl(root, 'new', 'to examine', '--tier', 'light', '--acceptance', '[test] c');         // 3
+  jarl(root, 'new', 'to examine', '--tier', 'standard', '--acceptance', '[test] c');         // 3
   jarl(root, 'new', 'to merge', '--tier', 'light', '--acceptance', '[test] d');           // 4
   jarl(root, 'new', 'merged', '--tier', 'light', '--acceptance', '[test] e');             // 5
   lease(root, '2', 'w2', 'jarl/2-work');
@@ -112,7 +112,7 @@ test('among moves of equal idleness and hold-up, next --as lists merge before re
   const root = loop();
   jarl(root, 'new', 'new start', '--tier', 'light', '--acceptance', '[test] d', '--files', 'd.mjs');         // 1
   jarl(root, 'new', 'to rework', '--tier', 'light', '--acceptance', '[test] c', '--files', 'c.mjs');         // 2
-  jarl(root, 'new', 'to review', '--tier', 'light', '--acceptance', '[test] b', '--files', 'b.mjs');         // 3
+  jarl(root, 'new', 'to review', '--tier', 'standard', '--acceptance', '[test] b', '--files', 'b.mjs');         // 3
   jarl(root, 'new', 'to merge', '--tier', 'light', '--acceptance', '[test] a', '--files', 'a.mjs');          // 4
   lease(root, '4', 'w1', 'jarl/4-merge');
   proof(root, '4', 1, 'w1');
@@ -141,8 +141,8 @@ test('next --as offers no lease for an issue with no line, and says to write one
 test('a review is offered for a branch only when every issue on it has the worker\'s rows for its test, compare and stated check lines', () => {
   const root = loop();
   const compare = '[compare] the report is unchanged · by: node report.mjs';
-  jarl(root, 'new', 'one', '--tier', 'light', '--acceptance', '[test] a', '--files', 'a.mjs');                         // 1
-  jarl(root, 'new', 'two', '--tier', 'light', '--acceptance', compare, '--acceptance', '[check] the suite passes · by: npm test', '--acceptance', '[check] the declared check', '--files', 'b.mjs');   // 2
+  jarl(root, 'new', 'one', '--tier', 'standard', '--acceptance', '[test] a', '--files', 'a.mjs');                      // 1
+  jarl(root, 'new', 'two', '--tier', 'standard', '--acceptance', compare, '--acceptance', '[check] the suite passes · by: npm test', '--acceptance', '[check] the declared check', '--files', 'b.mjs');   // 2
   jarl(root, 'set', '1,2', 'in-progress', 'go', '--worker', 'w1', '--branch', 'jarl/1-pack', '--by', 'jarl');
   proof(root, '1', 1, 'w1');
   let found = rows(root, 'jarl');

@@ -11,7 +11,7 @@ import { acceptanceLines, alignRows, evidenceTable, findIssue } from './issues.m
 import { jarlDir } from './where.mjs';
 import { carriesDeclared, declaredFor } from './metrics.mjs';
 import { repoNames } from './repositories.mjs';
-import { gateOf } from './gate.mjs';
+import { closesOnRows, firstLease, gateOf, tierChanges } from './gate.mjs';
 import { readLoop } from './loop.mjs';
 import { needOwnerLine, ownerLineStates } from './owner-lines.mjs';
 import { MARK, MECHANICAL, METHODS, PAIR, SEPARATOR, noRowOwed, readLine } from './line-read.mjs';
@@ -24,9 +24,10 @@ export const LINE_FORM = hole('<test-check-compare-read-or-owner-line>');
 const COMPARE_FORM = hole('<compare-line-with-by-command>');
 const PLACEHOLDER = /^<.*>$/;
 // The keys a line of each method may name after its text: any other key is refused, so a typo is never taken for the
-// proof it was meant to name. `by` is the command that proves the line, read by the examiner; an owner line's material and
+// proof it was meant to name. `by` is the command that proves the line, read by the examiner, and a read line's `reviewers`
+// the names whose approves must all stand; an owner line's material and
 // what to check are read by its own reader.
-const KEYS = Object.freeze({ test: ['by'], check: ['by'], compare: ['by'], read: [], owner: ['material', 'check'] });
+const KEYS = Object.freeze({ test: ['by'], check: ['by'], compare: ['by'], read: ['reviewers'], owner: ['material', 'check'] });
 
 // The digest a row stores for the line it names: of the line's whole text, mark and keys included, as a change of any of
 // them is another requirement.
@@ -73,7 +74,7 @@ function countedRows(issue, g) {
   const out = [];
   table.forEach((r, k) => {
     const j = aligned[k];
-    if (j && !j.retracted && j.inWindow) out.push({ by: j.writer ?? null, lines: r.lines, saw: r.saw, ran: r.ran });
+    if (j && !j.retracted && j.inWindow) out.push({ by: j.writer ?? null, lines: r.lines, saw: r.saw, ran: r.ran, n: j.n });
   });
   return out;
 }
@@ -103,7 +104,10 @@ export function lineStates(loop, issue, g = gateOf(loop, issue.id)) {
   if (!texts.length) return [];
   const holders = [...g.workers];
   const heldBy = (name) => holders.some((w) => sameName(w, name));
-  const rows = countedRows(issue, g);
+  // An issue that closes on its rows (see closesOnRows) is proved by the holder's rows alone, so a red round spends them as
+  // it spends an approve.
+  const byRows = closesOnRows(loop, issue);
+  const rows = countedRows(issue, g).filter((r) => !byRows || r.n === undefined || r.n > g.roundN);
   const owner = new Map(ownerLineStates(loop.root, loop, issue).map((s) => [s.n, s]));
   return texts.map((text, k) => {
     const n = k + 1;
@@ -118,8 +122,10 @@ export function lineStates(loop, issue, g = gateOf(loop, issue.id)) {
       return { ...base, state: o && o.tick ? 'ticked' : 'unproved', missing: o && o.tick ? null : 'the owner\'s tick' };
     }
     if (line.method === 'read') {
-      const judged = g.approved || loop.profile.doneGate.approve === 'none';
-      return { ...base, state: judged ? 'judged' : 'unproved', missing: judged ? null : 'a live approve that quotes it' };
+      // A line that names its reviewers waits for the live approve of each of them (see gateOf's awaiting).
+      const waitingFor = line.reviewers.filter((n) => g.awaiting.some((a) => sameName(a, n)));
+      const judged = !waitingFor.length && (g.approved || loop.profile.doneGate.approve === 'none');
+      return { ...base, ...(line.reviewers.length ? { reviewers: line.reviewers, waitingFor } : {}), state: judged ? 'judged' : 'unproved', missing: judged ? null : waitingFor.length ? `the live approves of ${waitingFor.join(', ')}` : 'a live approve that quotes it' };
     }
     const naming = rows.filter((r) => r.lines.includes(digest));
     const named = naming.filter((r) => r.by);
@@ -128,7 +134,7 @@ export function lineStates(loop, issue, g = gateOf(loop, issue.id)) {
     const byHolder = named.filter((r) => heldBy(r.by));
     if (holders.length) {
       if (!byHolder.length) missing.push('a counted row naming it by the holder of the lease');
-      if (!named.some((r) => !heldBy(r.by))) missing.push('a counted row naming it by a name that has not held the lease');
+      if (!byRows && !named.some((r) => !heldBy(r.by))) missing.push('a counted row naming it by a name that has not held the lease');
     } else if (!named.length) missing.push('a counted row by a named writer');
     if (line.method === 'compare') {
       const counts = new Map();
@@ -141,27 +147,6 @@ export function lineStates(loop, issue, g = gateOf(loop, issue.id)) {
 }
 // The live rows counted for an issue's lines, each with its own command, so a brief can offer them to re-run.
 export function countedRowsOf(issue, loop) { return countedRows(issue, gateOf(loop, issue.id)); }
-// The first move of an issue into a status that holds the claim: where the work began, which a handover or a renewal
-// after it never moves, so the base an examiner reads holds however the lease changes hands.
-function firstLease(loop, issue) {
-  const events = loop.eventsById.get(issue.id) || [];
-  return events.find((e) => e.type === 'move' && loop.profile.is(e.to, 'holds-claim')) ?? null;
-}
-const TIER_CHANGE = / field Tier · ([^·]+?) · was ([^·]+?)(?: · by (.+))?$/;
-// The tier changes of an issue after its first lease, each { at, by, was, now }, read from the log, which keeps the old value.
-function tierChanges(loop, issue) {
-  const start = firstLease(loop, issue);
-  if (!start) return [];
-  return (loop.eventsById.get(issue.id) || []).filter((e) => e.n > start.n).flatMap((e) => {
-    const m = TIER_CHANGE.exec(e.text);
-    return m ? [{ at: e.at, by: m[3] ?? e.writer ?? null, now: m[1], was: m[2] }] : [];
-  });
-}
-// The tier an issue held at its first lease.
-export function tierAtFirstLease(loop, issue) {
-  const changes = tierChanges(loop, issue);
-  return changes.length ? changes[0].was : issue.tier;
-}
 // The changes of an issue's lines and tier since its first lease, in the order they were made: { at, by, removed, added } each
 // read from the old text the log keeps whole, or { at, by, tier: { was, now } }. None for an issue no lease has held.
 export function lineChanges(loop, issue) {
@@ -179,13 +164,6 @@ export function lineChanges(loop, issue) {
   const tiers = tierChanges(loop, issue).map(({ at, by, was, now }) => ({ at, by, tier: { was, now } }));
   return [...lines, ...tiers].sort((a, b) => String(a.at).localeCompare(String(b.at)));
 }
-// The lines an issue held at its first lease, or as they are now where no lease has held it.
-export function linesAtFirstLease(loop, issue) {
-  const start = firstLease(loop, issue);
-  if (!start) return acceptanceLines(issue);
-  const change = (loop.eventsById.get(issue.id) || []).find((e) => e.type === 'body' && e.part === 'acceptance' && e.n > start.n && e.was !== null);
-  return change ? acceptanceLines({ sections: { acceptance: change.was } }) : acceptanceLines(issue);
-}
 
 // The numbers of the lines an issue's worker still owes a row for, before a review is offered: test and compare lines, and
 // check lines that state a command of their own: each needs a counted row naming it by a holder of the lease. A check
@@ -202,6 +180,8 @@ export function workerRowsMissing(loop, issue, g = gateOf(loop, issue.id)) {
 }
 // The lines whose rows done still asks for: the mechanical lines the rows and the landing leave unproved.
 export const unprovedMechanical = (states) => states.filter((s) => MECHANICAL.has(s.method) && s.state === 'unproved');
+// Whether a light issue that closes on its rows (see closesOnRows) has them: every test, check and compare line proved.
+export const provedByRows = (loop, issue) => closesOnRows(loop, issue) && !unprovedMechanical(lineStates(loop, issue)).length;
 // One line's state as a line of text, the way show and the refusals say it.
 export const lineStateText = (s) => `line ${s.n} [${s.method}] ${s.state}${s.missing ? `: ${s.missing}` : ''}`;
 const BY_METHOD = () => Object.fromEntries(METHODS.map((m) => [m, 0]));

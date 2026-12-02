@@ -197,7 +197,7 @@ test('next --as --json gives each raise-move its role, default model, branch and
   jarl(dir, 'goal', '--set', 'Model (standard): sonnet-x');
   jarl(dir, 'goal', '--set', 'Model (strong): opus-x');
   jarl(dir, 'new', 'to start', '--tier', 'light', '--why', 'w', '--acceptance', '[test] a', '--files', 'a.txt');   // 1
-  jarl(dir, 'new', 'to examine', '--tier', 'light', '--why', 'w', '--acceptance', '[test] b', '--files', 'b.txt');   // 2
+  jarl(dir, 'new', 'to examine', '--tier', 'standard', '--why', 'w', '--acceptance', '[test] b', '--files', 'b.txt');   // 2
   jarl(dir, 'new', 'to merge', '--tier', 'light', '--why', 'w', '--acceptance', '[test] c', '--files', 'c.txt');   // 3
   jarl(dir, 'new', 'stuck', '--tier', 'light', '--why', 'w', '--acceptance', '[test] d', '--files', 'd.txt');   // 4
   jarl(dir, 'goal', '--set', 'Takeover: 1');

@@ -11,8 +11,8 @@ import { jarlDir, today } from './where.mjs';
 import { firstLine, firstLineReadings, goalLineOf, goalPath } from './journal.mjs';
 import { outOfGit } from './loop-git.mjs';
 import { acceptanceLines, evidenceNotes, evidenceTable, issueNamed, reviewEntries } from './issues.mjs';
-import { countedRowsOf, lineChanges, lineStates, linesAtFirstLease, noRowOwed, readLine, shownRowLines, tierAtFirstLease } from './lines.mjs';
-import { gateOf, inFlightMark, worksInPlace } from './gate.mjs';
+import { countedRowsOf, lineChanges, lineStates, noRowOwed, readLine, shownRowLines } from './lines.mjs';
+import { gateOf, inFlightMark, linesAtFirstLease, tierAtFirstLease, worksInPlace } from './gate.mjs';
 import { readLoop } from './loop.mjs';
 import { integrationBranch, sameSlice, sliceNamed, sliceOf } from './slices.mjs';
 import { loopRepos, takenOver } from './rounds.mjs';
@@ -562,7 +562,7 @@ function renderReviewer(o, out) {
     '5. Invent scenarios the lines do not name, at the edges of what the change does, and run them.',
     '6. Check that nothing outside the issue moved and nothing protective was weakened.',
   ]);
-  section(out, 'The verdict', 'Rank findings Critical, Important or Minor: Critical or Important is changes and a round, Minor alone is an approve. Record your own verdict last, with your name and model; your answer quotes the line review printed. Spawn nothing.');
+  section(out, 'The verdict', 'Rank findings Critical, Important or Minor: Critical or Important is changes and a round, Minor alone is an approve. A finding of the issue that blocks no line goes with the approve as `--kind <kind> --follow-up "<follow-up-finding>"`, filed as a new issue that points back, never as a round. Record your own verdict last, with your name and model; your answer quotes the line review printed. Spawn nothing.');
   const changes = o.issues.flatMap((i) => (i.lineChanges || []).map((c) => ({ ...c, id: i.id })));
   section(out, 'Changes to the lines since the lease', changes.length ? changes.map(lineChangeText) : ['- (none)']);
   section(out, 'Proof to re-run', proofLines(o));

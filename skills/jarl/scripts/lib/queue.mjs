@@ -9,7 +9,8 @@ import { modelLines, modelRefusalOf } from './models.mjs';
 import { baseOf, fileAt, isGitRepo, issueRepos, refsIn, repoFromInput } from './repositories.mjs';
 import { mergedOf } from './issues.mjs';
 import { integrationBranch, sameSlice, sliceMerger, sliceOf } from './slices.mjs';
-import { gateOf } from './gate.mjs';
+import { gateOf, inFlightMark } from './gate.mjs';
+import { provedByRows } from './lines.mjs';
 import { readLoop } from './loop.mjs';
 import { issuesOnBranch, loopRepos } from './rounds.mjs';
 import { mergeAgainWhy } from './evidence.mjs';
@@ -36,7 +37,8 @@ export function cmdQueue(root, flags = {}) {
   const gate = new Map(unsettled.map((i) => [i.id, gateOf(loop, i.id)]));
   // Every issue in the queue sits on a branch, so it carries code: only a fresh approve puts it there (the
   // fresh-review rule). One cleared by a coordinator alone waits, listed with its package as waiting for review.
-  const approved = unsettled.filter((i) => gate.get(i.id).fresh);
+  // A light issue its worker's rows prove is cleared with no approve (see closesOnRows), while no changes verdict stands.
+  const approved = unsettled.filter((i) => gate.get(i.id).fresh || inFlightMark(loop, i, provedByRows(loop, i)) === 'approved');
   // Under a reviewer rule that judges the model, an approve the done gate refuses for its model does not make its branch
   // ready: the gate's own reading says so, and its words say what is missing.
   const lines = reviewerRule(profile) === 'agent' ? null : modelLines(root);
@@ -102,13 +104,20 @@ function queueRows(root, loop, repo, real, base, branches, { unsettled, gate, re
     const others = issuesOnBranch(root, unsettled, real, branch).filter((i) => !on.includes(i));
     // The live approve, not simply the last one recorded: a later coordinator approve does not spend an
     // earlier, still-live fresh approve, so the row still credits the fresh reviewer who actually cleared it.
-    const approves = on.map((i) => gate.get(i.id).live);
+    // A light issue proved by its rows holds no approve: its newest counted row stands in its place.
+    const approves = on.map((i) => gate.get(i.id).live ?? newestRow(gate.get(i.id)));
     const last = approves.reduce((a, b) => (!a || b.n > a.n ? b : a), null);
     const files = [...new Set(on.concat(others).flatMap((i) => i.files.map((f) => { const at = fileAt(root, i, f); return canonical(at.repo) === real ? at.path : null; }).filter(Boolean)))];
     const unaccepted = listed.filter((i) => refused.has(i.id));
-    rows.push({ branch, issues: listed.map((i) => i.id), waitingReview: others.map((i) => i.id), ...(unaccepted.length ? { waitingModel: unaccepted.map((i) => ({ id: i.id, missing: refused.get(i.id) })) } : {}), ready: others.length === 0 && unaccepted.length === 0, ahead, ...(recordWhy ? { recordOnly: true, recordWhy } : {}), approvedAt: last.at, by: last.by, files, n: last.n });
+    rows.push({ branch, issues: listed.map((i) => i.id), waitingReview: others.map((i) => i.id), ...(unaccepted.length ? { waitingModel: unaccepted.map((i) => ({ id: i.id, missing: refused.get(i.id) })) } : {}), ready: others.length === 0 && unaccepted.length === 0, ahead, ...(recordWhy ? { recordOnly: true, recordWhy } : {}), approvedAt: last.at, by: last.by, ...(last.rows ? { byRows: true } : {}), files, n: last.n });
   }
   return rows;
+}
+
+// The newest row of an issue's proof inside the gate's window, as { n, at, by: null, rows: true }.
+function newestRow(g) {
+  const row = g.rowLog.filter((r) => r.inWindow && !r.retracted).pop();
+  return row ? { n: row.n, at: row.at, by: null, rows: true } : null;
 }
 
 // The integration branches of the slices that keep their own merger, as rows of the base's queue: each lands on the base as
@@ -154,7 +163,7 @@ export function renderQueue(o) {
       // A row marked record only has nothing to land: its mark says why its merge is recorded again.
       const waits = [...(x.waitingReview.length ? [`waiting for review: ${x.waitingReview.join(', ')}`] : []), ...(x.waitingModel ? [`waiting for an approve the reviewer rule accepts: ${x.waitingModel.map((m) => m.missing).join('; ')}`] : [])];
       const marks = [...(x.recordOnly ? [`record only: the branch is in the base, and ${x.recordWhy}`] : []), ...(x.ready ? [] : waits)];
-      const what = x.integration ? `the integration branch of the slice ${x.slice}` : `approved ${x.approvedAt}${x.by ? ` by ${x.by}` : ''}`;
+      const what = x.integration ? `the integration branch of the slice ${x.slice}` : x.byRows ? `proved by its rows ${x.approvedAt}, light, no review owed` : `approved ${x.approvedAt}${x.by ? ` by ${x.by}` : ''}`;
       lines.push(`  ${n + 1}. ${x.branch} → ${x.issues.join(', ')}  +${x.ahead}  ${what}  batch ${x.batch}${marks.length ? `  (${marks.join('; ')})` : ''}`);
     });
   }

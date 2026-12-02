@@ -74,7 +74,7 @@ function filled(command, problems) {
 }
 const MERGE = ['merged', '3', '--sha', 'abc1234', '--ran', 'npm test', '--saw', 'pass 3'];
 // A refusal of the state of the scene, never of the form: the issue a command needs is not there to give.
-const STATE_REFUSALS = { renumber: /is carried by one issue file/, mode: /is out of git/, base: /is not declared in this loop/, tick: /has no acceptance line marked as one only the owner ticks/, close: /still open or in progress/, evidence: /the profile declares no slot/ };
+const STATE_REFUSALS = { renumber: /is carried by one issue file/, mode: /is out of git/, base: /is not declared in this loop/, tick: /has no acceptance line marked as one only the owner ticks/, close: /still open or in progress/, evidence: /the profile declares no slot|a file proves a \[check\] line alone/ };
 function runOffered(command, { pre = [], problems }) {
   const line = `jarl.mjs ${filled(command, problems)}`;
   return onACopy((dir) => {
@@ -82,6 +82,7 @@ function runOffered(command, { pre = [], problems }) {
     const closed = /^set (\d+) done\b/.exec(command);
     if (/^set \S+ done\b/.test(command)) jarl(dir, 'merged', closed ? closed[1] : '3', ...MERGE.slice(2));
     if (command.startsWith('import ')) writeFileSync(join(dir, 'findings.json'), JSON.stringify([{ id: 'F-1', title: 'one', claim: 'it works', kind: 'gap' }]));
+    if (/^evidence \S+ --file .* --line /.test(command)) writeFileSync(join(dir, SAMPLES['<path>']), 'a picture');
     const r = runPrinted(dir, line);
     if (r.status !== 0 && !STATE_REFUSALS[command.split(' ')[0]]?.test(r.stderr)) problems.push(`${line}\n  ${r.stderr.trim().split('\n').join('\n  ')}`);
   });

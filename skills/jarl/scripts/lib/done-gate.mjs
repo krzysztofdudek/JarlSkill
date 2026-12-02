@@ -9,7 +9,7 @@ import { parseStamp } from './journal.mjs';
 import { journalById } from './log.mjs';
 import { alignRows, evidenceRows, evidenceTable, mergedOf } from './issues.mjs';
 import { baseOf, branchTip, fileAt, isGitRepo, issueRepoPaths, repoLabel } from './repositories.mjs';
-import { carriesCode, unmergedCode, unmergedText, gateOf, sinceText, unclearedText, worksInPlace } from './gate.mjs';
+import { carriesCode, closesOnRows, unmergedCode, unmergedText, gateOf, sinceText, unclearedText, worksInPlace } from './gate.mjs';
 import { readLoop } from './loop.mjs';
 import { lastMerge } from './metrics.mjs';
 import { modelRefusalOf, modelReviewForm } from './models.mjs';
@@ -20,7 +20,7 @@ import { LINE_FORM, lineRowForm, lineStates, lineStateText, unprovedMechanical }
 // Why an issue may not go done, or null when it may: at least one --ran/--saw evidence row inside the gate's window
 // (see gateWindow; free-text notes never count alone), and a live approve by someone
 // other than its worker (see gateState) — by a fresh reviewer when the issue carries code (a Branch or Merged field;
-// see carriesCode). It gates only the record: nothing here stops code from landing.
+// see carriesCode), save on a light issue with no read line, which closes on its rows (see closesOnRows). It gates only the record: nothing here stops code from landing.
 // A profile's done-gate changes the last two: requires-merged also asks for a recorded merge whose sha is in the base
 // (see mergeRefusal), and approve: none (allowed only with requires-merged) drops the approve — the gate that landed
 // the merge stands behind the issue instead of a reviewer. The evidence rows are asked for either way, and so is the
@@ -55,9 +55,15 @@ export function doneGateIn(root, loop, issue, base) {
   if (slots) return { cause: 'slots', text: slots };
   if (profile.doneGate['requires-merged']) { const m = mergeRefusal(root, issue, base, g); if (m) return { cause: 'merge', text: m }; }
   const owner = () => { const text = ownerLineRefusal(root, loop, issue); return text ? { cause: ownerLineRewrite(root, loop, issue) ? 'owner-rewrite' : 'owner', text } : null; };
-  if (profile.doneGate.approve === 'none') return owner();
+  // A read line that names its reviewers waits for each of them, under any done gate: named with who has no approve.
+  const panel = () => {
+    const waiting = states.filter((s) => s.waitingFor && s.waitingFor.length);
+    return waiting.length ? { cause: 'approve', text: `${issue.id} waits for the approves of the reviewers ${waiting.map((s) => `its line ${s.n} names: ${s.waitingFor.join(', ')} ${s.waitingFor.length === 1 ? 'has' : 'have'} none that stands`).join('; and of the reviewers ')} — each reads the issue and records a verdict: ${jarlLine('review', issue.id, '<verdict>', '--by', '<reviewer>', '--model', '<model-id>', '<text>')}` } : null;
+  };
+  if (profile.doneGate.approve === 'none') return panel() ?? owner();
   const code = carriesCode(issue);
-  if (g.selfApproved) return { cause: 'approve', text: `${issue.id}'s live approve is by a worker of this issue or its branch — a self-approve does not count as review: ${jarlLine('review', issue.id, '<verdict>', '--by', '<a-fresh-reviewer>', '--model', '<model-id>', '<text>')}${code ? '' : ' (or jarl, on an issue that carries no code)'}` };
+  const byRows = closesOnRows(loop, issue);
+  if (!byRows && g.selfApproved) return { cause: 'approve', text: `${issue.id}'s live approve is by a worker of this issue or its branch — a self-approve does not count as review: ${jarlLine('review', issue.id, '<verdict>', '--by', '<a-fresh-reviewer>', '--model', '<model-id>', '<text>')}${code ? '' : ' (or jarl, on an issue that carries no code)'}` };
   // A changes verdict with no approve after it is named as the cause, with its reviewer and day, so whoever is refused
   // sees the review that stands in the way.
   if (!g.approved && (g.lastReview === 'changes' || g.standingChanges)) {
@@ -65,6 +71,24 @@ export function doneGateIn(root, loop, issue, base) {
     if (g.lastReview !== 'changes') return { cause: 'approve-standing', text: `${issue.id}'s changes verdict by ${changes.by || 'a reviewer not recorded'} of ${changes.at} stands until a round or a new commit — an approve recorded after it does not clear the issue: ${jarlLine('round', issue.id, '<what-failed>')}` };
     return { cause: 'approve', text: `${issue.id}'s latest review is a changes verdict by ${changes.by || 'a reviewer not recorded'} of ${changes.at}, and no approve came after it — a fresh reviewer reads the issue and the diff first: ${jarlLine('review', issue.id, '<verdict>', '--by', '<reviewer>', '--model', '<model-id>', '<text>')}` };
   }
+  const waiting = panel();
+  if (waiting) return waiting;
+  const reviewed = byRows ? null : approveRefusal(root, loop, issue, g, code);
+  if (reviewed) return reviewed;
+  // A code issue is merged before it is done, the order the approve's reply names and the rule status flags a closed
+  // issue by; a profile that requires a landed merge has checked more than this above.
+  const unmerged = unmergedRefusal(issue, g);
+  if (unmerged) return { cause: 'merge', text: unmerged };
+  // An issue worked in place has no merge: it closes on the commit of its files, which a row of its proof names.
+  const uncommitted = inPlaceRefusal(root, loop, issue, g);
+  if (uncommitted) return uncommitted;
+  // Last, an acceptance line only the owner ticks: his look comes on top of the proof and the review, never instead.
+  return owner();
+}
+
+// Why the approves an issue holds do not let it go done, as { cause, text }, or null: none newer than its last round, none
+// that clears it, none fresh on code, or one the reviewer rule refuses for its model.
+function approveRefusal(root, loop, issue, g, code) {
   if (!g.approved) return { cause: 'approve', text: `${issue.id} has no approving review newer than its last round${g.tracked ? ' or reopen' : ''}${g.anchor && g.anchor.what === 'whole' ? `, nor one since ${sinceText(g.anchor)}` : ''} — a fresh reviewer reads the issue and the diff first: ${jarlLine('review', issue.id, '<verdict>', '--by', '<reviewer>', '--model', '<model-id>', '<text>')}` };
   // Approves that stand and do not clear it: a bot's the done gate does not name, or short of the loop's own definition.
   const uncleared = unclearedText(loop, issue, g);
@@ -75,15 +99,7 @@ export function doneGateIn(root, loop, issue, base) {
   // The model of the approve, where the profile's reviewer rule makes it a gate; under the default it is advice only.
   const byModel = modelRefusalOf(root, loop, issue, { gate: g });
   if (byModel) return { cause: 'model', text: `${byModel}: ${modelReviewForm(issue.id)}` };
-  // A code issue is merged before it is done, the order the approve's reply names and the rule status flags a closed
-  // issue by; a profile that requires a landed merge has checked more than this above.
-  const unmerged = unmergedRefusal(issue, g);
-  if (unmerged) return { cause: 'merge', text: unmerged };
-  // An issue worked in place has no merge: it closes on the commit of its files, which a row of its proof names.
-  const uncommitted = inPlaceRefusal(root, loop, issue, g);
-  if (uncommitted) return uncommitted;
-  // Last, an acceptance line only the owner ticks: his look comes on top of the proof and the review, never instead.
-  return owner();
+  return null;
 }
 
 // Why an issue worked in place may not close yet, as { cause, text }, or null. Each file it declares is placed in its

@@ -51,10 +51,10 @@ A good issue has a Why, checkable lines with methods, Files or Resources, a Tier
 | `test` | a behaviour a test proves | a counted row naming the line by the holder of the lease and one by someone else |
 | `check` | a command (`· by: <command>`), or the goal's declared check when none is given | the same rows, or the landing on the declared check |
 | `compare` | output that stays the same (`· by: <command>` required) | those rows, two of the holder's with identical `--saw` |
-| `read` | what only judgement proves | a live approve that quotes it |
+| `read` | what only judgement proves (`· reviewers: <names>` for a panel) | a live approve that quotes it, and one by each reviewer it names |
 | `owner` | what the owner looks at (`· material: <what-he-reviews> · check: <what-he-checks>`) | his tick: `tick <id> <line-number> --by owner` |
 
-A line with no mark reads as `read`. An `[owner]` line is agreed with him while the backlog is written, so he is handed the stage instead of having to call a pause.
+A line with no mark reads as `read`. `done`, `next` and `status` name each panel reviewer with no live approve. An `[owner]` line is agreed with him while the backlog is written, so he is handed the stage instead of having to call a pause.
 
 `--after <ids>` holds an issue until those are settled, and `next` never offers it. `set` still lets you lease it, so leave a blocked issue open instead of parking it in-progress. A text that cites an unfinished issue by number with no After between them draws a note from `verify`, `new` and `field`. A piece easier done smaller becomes sub-issues: file them, then `split <id> --line <n>=<id>... --by <who>` shares the parent's lines out and refuses to lose one. A parent keeps a line of its own that proves the whole. Research findings come through `import` and repeated shapes from templates: see [Research import](commands.md#research-import) and [Templates](commands.md#templates).
 

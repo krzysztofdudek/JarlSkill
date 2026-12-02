@@ -106,7 +106,7 @@ commands:
                                                  --tags, --repo and --only repeat, or take a comma list
   sources [<findings.json>...] [--source <report-dir>] per report: its findings, the issues filed from them and their
                                                  status; with a findings file, the findings nobody filed too
-  evidence <ids> "<text>" --by who | --ran "<command>" --saw "<what-it-printed>" --line <line-number> --by who | <id> --file <path> --slot <name> --by who
+  evidence <ids> "<text>" --by who | --ran "<command>" --saw "<what-it-printed>" --line <line-number> --by who | <id> --file <path> --slot <name> --by who | <id> --file <path> --line <line-number> --by who
                                                  append a free-text note (under ### Notes), or one checkable row per --ran/--saw
                                                  pair (repeatable; under ### Proof, after the last row);
                                                  --line names the acceptance lines each row of the call proves, 1 for
@@ -119,7 +119,9 @@ commands:
                                                  size; nothing is copied. The slot is one the profile's done gate requires of
                                                  the issue's kind, and the file lies at the slot's place, has an allowed
                                                  extension and at least the minimum size (at most 64 MiB); done checks every
-                                                 required slot again on the disk
+                                                 required slot again on the disk; --file --line records the file a
+                                                 [check] line was judged on by eye (a screenshot) as a Proof row that
+                                                 names that line, with the file's sha256 and size; a note proves no line
   retract <id> review|<n>|note-<n>|tick-<n> --by <who> "<text>"  take a record back by an appended entry that says who and why; review retracts
                                                  the newest approve not yet retracted (never a "changes" verdict), and the
                                                  approve stays, struck through; <n> retracts the n-th evidence row (the
@@ -248,7 +250,7 @@ commands:
                                                  via N"; --slice <coordinator> offers only the
                                                  issues of that coordinator's slice: across slices only leases hold, and
                                                  an open issue reserves its files against the issues of its own slice
-  review <ids> <verdict> --by <reviewer> --model <model-id> [--relayed] [--bot] [--artifact <path>] [--outside "<finding-outside-the-issue>"]... [--kind <kind>] [--field "<name=value>"]... "<text>"
+  review <ids> <verdict> --by <reviewer> --model <model-id> [--relayed] [--bot] [--artifact <path>] [--outside "<finding-outside-the-issue>"]... [--follow-up "<follow-up-finding>"]... [--kind <kind>] [--field "<name=value>"]... "<text>"
                                                  the reviewer's verdict; --model is the model the reviewer was raised on
                                                  (stored as given); --artifact is the render or file the verdict judged:
                                                  the value is a relative path inside the repository the work is in,
@@ -271,11 +273,15 @@ commands:
                                                  own; --bot records it as the verdict of the bot --by names; --outside (repeatable) is a finding outside the issue: each is
                                                  filed as a new issue, Found by the reviewer and Where the review, and
                                                  never turns the verdict to changes, so changes whose only Critical or
-                                                 Important findings are outside is refused; --kind is the kind of the
-                                                 work of each issue --outside files, and without it --outside is refused
+                                                 Important findings are outside is refused; --follow-up (repeatable,
+                                                 approve only) is a finding of the issue that blocks nothing: each is
+                                                 filed as a new issue the same way, with a Source review-of-<id>#<key>
+                                                 that points back, and the approved issue goes done while it stays
+                                                 open; --kind is the kind of the
+                                                 work of each issue --outside or --follow-up files, and without it they are refused
                                                  with the kinds of the loop, unless the profile declares a default kind;
                                                  --field (repeatable) is a
-                                                 field the profile declares, on each issue --outside files; every finding
+                                                 field the profile declares, on each issue --outside or --follow-up files; every finding
                                                  passes the filing's checks before anything is written; --by is required, recorded with its kind
                                                  (self for "self" or anyone who has held the issue's lease, across
                                                  takeovers, or the lease of another issue on its Branch — refused on an approve;

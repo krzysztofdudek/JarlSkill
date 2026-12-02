@@ -12,10 +12,10 @@ import { cmpId, isBulk } from './ids.mjs';
 import { PARENT_FIELD, SLOT_NAME_RE, clearsOf, clearsWords, loadProfile } from './profile.mjs';
 import { appendLog, appendLogLines, firstLine, goalLines, readGoal } from './journal.mjs';
 import { outOfGit } from './loop-git.mjs';
-import { attachmentOf, journalById, rowLinesText } from './log.mjs';
+import { attachmentOf, journalById, lineFileOf, rowLinesText } from './log.mjs';
 import { acceptanceLineCount, acceptanceLines, alignRows, bodyText, evidenceNotes, evidenceParts, evidenceTable, loadIssues, mergedOf, noteLogText, noteText, parseIssue, placeEvidence, removeFields, reviewEntries, setSection, sharedMark, struckNote } from './issues.mjs';
 import { fileKeysOf, repoNames, reposWhere, tipLinesOf, whereLines, whereOf } from './repositories.mjs';
-import { approveKind, carriesCode, inFlightMark, roundSinceLease, sentBack, unmergedCode, unmergedText, gateOf, gateState, reviewSplit, waiverVoid, worksInPlace } from './gate.mjs';
+import { approveKind, carriesCode, closesOnRows, inFlightMark, roundSinceLease, sentBack, unmergedCode, unmergedText, gateOf, gateState, reviewSplit, waiverVoid, worksInPlace } from './gate.mjs';
 import { coordinatorOf, sameSlice, sliceMerger, sliceNamed, sliceOf, slicesOf } from './slices.mjs';
 import { disagreementText, headerReadNotes, recordDisagreements } from './disagreements.mjs';
 import { readLoop, scopedLoop } from './loop.mjs';
@@ -29,21 +29,24 @@ import { rowsOf } from './merged.mjs';
 import { waitingOn, waitsOf } from './after.mjs';
 import { handoffAge, loadAsks, promotionBatch, ratificationBatch } from './questions.mjs';
 import { ownerLineNotes, ownerLineWait } from './owner-lines.mjs';
-import { lineCounts, lineDigest, lineRowForm, lineStates, lineStateText, noRowOwed, shownRowLines, unprovedMechanical } from './lines.mjs';
+import { lineCounts, lineDigest, lineRowForm, lineStates, lineStateText, noRowOwed, provedByRows, readLine, shownRowLines, unprovedMechanical } from './lines.mjs';
 
 // ---- commands: evidence ------------------------------------------------------------------------------
 
 export function cmdEvidence(root, rawIds, text, flags) {
   needNoOwnersWords('the evidence', text, flags);
   const attaching = Boolean(flags) && (flags.file !== undefined || flags.slot !== undefined);
+  // A file with --line and no --slot proves a check line by eye: the file it was judged on, attached to that line.
+  const lineFile = attaching && flags.slot === undefined && flags.line !== undefined;
   need(!attaching || (text === undefined && flags.ran === undefined && flags.saw === undefined && flags.retract === undefined), 'evidence takes an attachment (--file with --slot), or free text, or --ran/--saw rows, or a retraction, not both: one call for each', () => ([{ drop: '--file' }, { drop: '--slot' }]));
   if (flags && flags.retract !== undefined) return retractEvidence(root, rawIds, text, flags);
   let rows = null;
-  if (attaching) rows = attachmentRow(root, rawIds, flags);
+  if (attaching) rows = lineFile ? lineFileRow(root, rawIds, flags) : attachmentRow(root, rawIds, flags);
   else if (flags && (flags.ran !== undefined || flags.saw !== undefined)) {
     rows = rowsOf(flags);
     // The log stores a command trimmed and cut to its first line, so the shape is judged on that, in any case.
-    need(!rows.some((r) => attachmentOf(String(r.ran).replace(/\r\n?/g, '\n').trim().split('\n')[0].trim().toLowerCase())),'a row shaped as an attachment is written only by --file and --slot, which read the file and record its hash', () => ([{ drop: '--ran' }, { drop: '--saw' }, { flag: '--file', value: hole('<path>') }, { flag: '--slot', value: hole('<slot>') }]));
+    const shaped = (ran) => { const first = String(ran).replace(/\r\n?/g, '\n').trim().split('\n')[0].trim().toLowerCase(); return attachmentOf(first) || lineFileOf(first); };
+    need(!rows.some((r) => shaped(r.ran)),'a row shaped as an attachment is written only by --file and --slot, or --file and --line for a check line, which read the file and record its hash', () => ([{ drop: '--ran' }, { drop: '--saw' }, { flag: '--file', value: hole('<path>') }, { flag: '--slot', value: hole('<slot>') }]));
     need(text === undefined, `evidence takes free text or --ran/--saw rows, not both (got "${text}" as well) — a value starting with -- goes after a bare --, and a command of several words is one quoted --ran`, () => ({ truncate: 2 }));
   } else {
     need(text, 'evidence requires a note or a row', () => ({ arg: 1, value: '<text>' }));
@@ -71,7 +74,8 @@ export function cmdEvidence(root, rawIds, text, flags) {
 // proof names at least one line, every row of the call names them all, an attachment names none, and a note proves none.
 function provedLines(root, flags, rows, issues) {
   if (!flags) return null;
-  const attachment = flags.file !== undefined;
+  const attachment = flags.slot !== undefined;
+  const lineFile = flags.file !== undefined && !attachment;
   if (flags.line === undefined) {
     // A promise or a wait with no line is kept, not worked: the first row records what came, and has no line to name.
     const kept = (i) => loadProfile(root).keptKind(i.kind) && !acceptanceLineCount(i);
@@ -90,6 +94,8 @@ function provedLines(root, flags, rows, issues) {
     const over = numbers.filter((n) => n > lines.length);
     if (!lines.length) refuse(`${issue.id} has no acceptance line, so a row of it can name none: write the acceptance first, ${jarlLine('field', issue.id, 'Acceptance', '<line>')}${nothing}`, ['jarl.mjs', 'field', hole('<id>'), 'Acceptance', hole('<line>')]);
     need(!over.length, `${issue.id} has ${lines.length} acceptance line${lines.length === 1 ? '' : 's'}: there is no line ${over.join(', ')}${nothing}`, () => ({ flag: '--line', value: hole('<line-number>') }));
+    const other = lineFile ? numbers.find((n) => readLine(lines[n - 1]).method !== 'check') : undefined;
+    need(other === undefined, `line ${other} of ${issue.id} is a [${other === undefined ? '' : readLine(lines[other - 1]).method}] line: a file proves a [check] line alone, judged by eye — record the run of any other line with --ran and --saw${nothing}`, () => ({ flag: '--line', value: hole('<line-number>') }));
     digests.set(issue.id, [...new Set(numbers.map((n) => lineDigest(lines[n - 1])))]);
   }
   return { numbers, digests };
@@ -572,7 +578,7 @@ function stageCounts(loop, issues) {
   const counts = Object.fromEntries(STAGES.map((s) => [s, 0]));
   for (const i of issues) {
     const stage = profile.is(i.status, 'holds-claim')
-      ? (sentBack(loop, i, inFlightMark(loop, i)) ? 'in work' : STAGE_OF_MARK[gatedMark(loop, i).mark])
+      ? (sentBack(loop, i, inFlightMark(loop, i)) ? 'in work' : STAGE_OF_MARK[gatedMark(loop, i, null, provedByRows(loop, i)).mark])
       : profile.is(i.status, 'dispatchable') ? 'open' : profile.is(i.status, 'closes-record') ? 'done' : i.status;
     counts[stage] = (counts[stage] ?? 0) + 1;
   }
@@ -618,7 +624,9 @@ const NO_ROW_OWED = 'at work: no row is owed for read lines, and a fresh examine
 const SENT_BACK_NO_ROW = 'sent back by a round, back with the worker: no row is owed for read lines';
 const CHANGES_NO_ROW = 'changes requested — back with the worker, who fixes it: no row is owed for read lines';
 const stepOf = (loop, mark, issue) => (mark === 'approved' && worksInPlace(issue) ? APPROVED_IN_PLACE : mark === 'approved' && !carriesCode(issue) ? APPROVED_NO_CODE : mark === 'approved' ? approvedStep(loop, issue) : sentBack(loop, issue, mark) ? SENT_BACK : IN_FLIGHT_MARKS[mark]);
+const PROVED_BY_ROWS = 'proved by its worker\'s rows, a light issue that owes no review';
 const inFlightStep = (loop, mark, issue) => {
+  if (mark === 'approved' && closesOnRows(loop, issue)) return `${PROVED_BY_ROWS} — next ${worksInPlace(issue) ? 'its files are committed, a row names the commit, and it is set done' : carriesCode(issue) ? 'the merger lands it, then set it done' : 'set it done'}`;
   if (noRowOwed(issue)) {
     if (sentBack(loop, issue, mark) || (mark === 'no-rows' && roundSinceLease(loop, issue))) return SENT_BACK_NO_ROW;
     if (mark === 'no-rows') return NO_ROW_OWED;
@@ -633,9 +641,13 @@ const ENDS_DONE = new Set(['approved', 'merged', 'merged-ci']);
 export function inFlightRows(loop, issues) {
   const { profile, byId } = loop;
   return issues.filter((i) => profile.is(i.status, 'holds-claim') && !waitingOn(i, byId, profile).length).map((i) => {
-    const { mark, missing } = gatedMark(loop, i);
+    const { mark, missing } = gatedMark(loop, i, null, provedByRows(loop, i));
     const wait = ENDS_DONE.has(mark) ? ownerLineWait(loop.root, loop, i) : null;
-    const step = missing ? `${mergedFor(loop, i) ? MODEL_REFUSED_MERGED : IN_FLIGHT_MARKS[mark]} (${missing})` : inFlightStep(loop, mark, i);
+    // The reviewers its read lines name that hold no live approve, once one verdict is in or the proof waits for one, as next
+    // names them.
+    const g = gateOf(loop, i.id);
+    const panel = g.awaiting.length && (g.live || mark === 'rows-no-verdict') && mark !== 'changes-requested' && !sentBack(loop, i, mark) ? `waits for the approves of ${g.awaiting.join(', ')}, the reviewers its lines name — raise them` : null;
+    const step = panel ?? (missing ? `${mergedFor(loop, i) ? MODEL_REFUSED_MERGED : IN_FLIGHT_MARKS[mark]} (${missing})` : inFlightStep(loop, mark, i));
     const next = wait ? step.replace(/set it done$/, `${wait}, then set it done`) : step;
     return { id: i.id, title: i.title, branch: i.fields.branch || null, worker: i.fields.worker || null, model: i.fields.model || null, since: i.fields.since || null, ...leaseWriter(loop, i), mark, next };
   });
@@ -647,7 +659,7 @@ export function inFlightRows(loop, issues) {
 export function parentChecks(loop, issues) {
   const { profile, byId } = loop;
   return issues.filter((i) => i.tree && i.tree.children.length && profile.is(i.status, 'dispatchable') && !waitingOn(i, byId, profile).length).map((i) => {
-    const { mark } = gatedMark(loop, i);
+    const { mark } = gatedMark(loop, i, null, provedByRows(loop, i));
     const holder = coordinatorOf(loop, i);
     return { id: i.id, title: i.title, subs: i.tree.children.map((c) => ({ id: c.id, status: c.status })), holder, mark, next: parentStep(loop, i, mark, holder) };
   });
@@ -741,6 +753,17 @@ export function cmdClose(root, flags = {}) {
   return { closed: true, removed: jarlDir(root), archiveKept: keepArchive ? archive : null, archiveRemoved: archived.length ? archived : null, kept: null, leftOpen: left.map((i) => i.id), deferred, uncommitted: files === null ? null : files.length, batch, promotion };
 }
 
+// The row `evidence <id> --file <path> --line <n>` writes for a check line judged by eye, after every check: the file under
+// the loop root, read as an attachment is, with its hash and size. Nothing is written here.
+function lineFileRow(root, rawIds, flags) {
+  need(!isBulk(rawIds), `a file names one issue, not ${rawIds}: ${jarlLine('evidence', '<id>', '--file', '<path>', '--line', '<line-number>')}`, () => ({ arg: 0, value: hole('<id>') }));
+  need(typeof flags.file === 'string', '--file takes one value: the path of the file, relative to the loop root', () => ({ flag: '--file', value: '<path-under-the-loop-root>' }));
+  const [issue] = issuesFor(root, rawIds);
+  const read = inspectAttachment(root, issue.id, null, flags.file, 'is no such file');
+  need(!read.problem, read.missing ? `no such file: ${flags.file}, under the loop root; e.g. --file <path-under-the-loop-root>` : read.problem, () => ({ flag: '--file', value: '<path-under-the-loop-root>' }));
+  return [{ ran: `attach ${read.name} sha256:${read.sha256} size:${read.size}`, saw: `${read.name}: ${read.size} bytes` }];
+}
+
 // The row `evidence <id> --file <path> --slot <name>` writes, after every check; nothing is written here.
 function attachmentRow(root, rawIds, flags) {
   need(!isBulk(rawIds), `an attachment names one issue, not ${rawIds}: ${jarlLine('evidence', '<id>', '--file', '<path>', '--slot', '<name>')}`, () => ({ arg: 0, value: hole('<id>') }));
@@ -789,7 +812,7 @@ export function closedGateFlags(loop) {
       // rewritten after the close.
       for (const s of unprovedMechanical(lineStates(loop, issue, g))) flag(`acceptance ${lineStateText(s)}`, lineRowForm(id));
       for (const p of slotProblems(loop.root, profile, issue, g, false)) flag(`slot ${p.slot}: ${p.what}`, p.fix);
-      if (profile.doneGate.approve !== 'none') {
+      if (profile.doneGate.approve !== 'none' && !closesOnRows(loop, issue)) {
         const fresh = jarlLine('review', id, 'approve', '--by', '<a-fresh-reviewer>', '--model', '<model-id>', '<text>');
         const kind = approveKind(g);
         if (g.selfApproved) flag('its live approve is by a worker of this issue or its branch', fresh);
