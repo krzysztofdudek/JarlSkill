@@ -434,7 +434,7 @@ function mergerBrief(root, loop, slice, ctx) {
     { what: 'what the branch may touch', command: tool('scope', hole('<id>'), '--branch', hole('<branch>')) },
     { what: `a green merge${repoFlag.length ? ', one per repository with work, then done' : ''}`, command: tool('merged', hole('<ids>'), '--sha', hole('<sha>'), '--ran', hole('<command>'), '--saw', hole('<what-it-printed>'), ...repoFlag) },
     { what: 'a red, the work\'s fault', command: tool('round', hole('<id>'), hole('<text>')) },
-    { what: 'a red from outside the branch', command: tool('new', hole('<what-is-red>'), '--tier', hole('<tier>')) },
+    { what: 'a red from outside', command: tool('new', hole('<what-is-red>'), '--kind', hole('<kind>'), '--tier', hole('<tier>')) },
     { what: 'a landing on red', command: tool('merged', hole('<ids>'), '--sha', hole('<sha>'), '--red', hole('<another-issue>')) },
     { what: 'closing each issue', command: tool('set', hole('<id>'), 'done', hole('<text>')) },
     { what: 'the in-place commit, its sha printed', command: tool('evidence', hole('<id>'), '--ran', hole('<command>'), '--saw', hole('<what-it-printed>'), '--line', hole('<line-number>')) },

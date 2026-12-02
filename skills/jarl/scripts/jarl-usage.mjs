@@ -13,14 +13,15 @@ commands:
                                                  .jarl/.permanent, and is not tied to a feature branch: close (below)
                                                  keeps the directory instead of removing it; --profile checks the
                                                  profile file (see profile below) and stores it as .jarl/profile.json
-  new "<title>" [--kind k] [--prio 1|2|3] [--tier light|standard|strong] [--tags a,b] [--files p,q] [--repo <name-or-path>] [--found-by who]
+  new "<title>" --kind <kind> [--prio 1|2|3] [--tier light|standard|strong] [--tags a,b] [--files p,q] [--repo <name-or-path>] [--found-by who]
       [--where "<text>"] [--what "<text>"] [--why "<text>"] [--acceptance "<line>"]... [--changelog "<changelog-entry>"]...
       [--source <report-dir#finding-id>,...] [--after <ids>] [--template <name>] [--field "<name=value>"]... [--section "<name=value>"]...
       [--person "<name>" --check-when "<date-or-event>"] [--range <name>] --by who
                                                  file an issue under the next free number outside every range the goal
                                                  declares, or with --range under the next free number of that range
-                                                 (a Range line of the goal);
-                                                 without --tier it records
+                                                 (a Range line of the goal); --kind names the kind of the work, and without
+                                                 it new is refused with the kinds of the loop, unless the loop's profile
+                                                 declares a default kind, which it then records; without --tier it records
                                                  standard and says so on stderr, with what each tier is for (light: a check
                                                  or test decides; strong: unknown cause, design, record format, security);
                                                  --repo names the repository

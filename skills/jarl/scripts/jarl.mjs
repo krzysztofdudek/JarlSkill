@@ -267,7 +267,7 @@ export const GOES_WITH = Object.freeze({
 // that last one left out where such a flag stands in for it, the command taking one or the other and never both.
 export function formNeeds(cmd, given) {
   const has = (k) => given.has(k);
-  const flags = [...(Object.hasOwn(AUTHOR_REQUIRED, cmd) || (cmd === 'goal' && (has('set') || has('paragraph'))) ? ['by'] : []), ...(cmd === 'renumber' ? ['key'] : []), ...(cmd === 'merged' && !has('ci') ? ['sha'] : []), ...(cmd === 'review' && !has('bot') ? ['model'] : [])];
+  const flags = [...(Object.hasOwn(AUTHOR_REQUIRED, cmd) || (cmd === 'goal' && (has('set') || has('paragraph'))) ? ['by'] : []), ...(cmd === 'renumber' ? ['key'] : []), ...(cmd === 'new' && !has('template') ? ['kind'] : []), ...(cmd === 'merged' && !has('ci') ? ['sha'] : []), ...(cmd === 'review' && !has('bot') ? ['model'] : [])];
   for (let grew = true; grew;) {
     grew = false;
     for (const k of [...given, ...flags]) for (const w of GOES_WITH[cmd]?.[k] || []) if (!flags.includes(w)) { flags.push(w); grew = true; }

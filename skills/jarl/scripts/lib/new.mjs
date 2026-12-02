@@ -33,7 +33,7 @@ function tierNote(profile, tier) {
 
 // The kind and the priority a new issue took when its flag was not given: said so, as the tier is.
 function defaultedNote(field, value, flag) {
-  return `note: no --${flag} given, so ${field} ${value} was recorded (the default); name it with --${flag}`;
+  return `note: no --${flag} given, so ${field} ${value} was recorded (${flag === 'kind' ? 'the default kind of this loop\'s profile' : 'the default'}); name it with --${flag}`;
 }
 
 // The --field pairs of a filing: each one <name>=<value>, its name a field the profile declares, and its value one of the
@@ -88,6 +88,7 @@ export function cmdNew(root, title, rawFlags, from = {}) {
   for (const [h, v] of givenSections) needNoFieldTags(v, `the ${h} text`);
   const sections = profile.sections.map((h) => [h, givenSections.has(h) ? bodyText(givenSections.get(h)) : bodyText(fromTemplate.section?.(h.toLowerCase()))]);
   if (profile.acceptance && fromTemplate.acceptance === undefined && fromTemplate.section) fromTemplate.acceptance = fromTemplate.section(profile.acceptance.toLowerCase());
+  need(flags.kind || rawFlags.caller !== 'cli' || profile.kindDeclared, `new names the kind of the work with --kind, one of: ${profile.kinds.join(', ')} — nothing was written`, () => ({ flag: '--kind', value: hole('<kind>') }));
   const kind = flags.kind || profile.kindDefault;
   const kindDefaulted = !flags.kind;
   need(profile.kinds.includes(kind), `--kind must be one of: ${profile.kinds.join(', ')} (got "${kind}")`, () => ({ flag: '--kind', value: hole('<kind>') }));

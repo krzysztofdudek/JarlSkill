@@ -265,7 +265,7 @@ export function cmdCheck(root, rawId, flags) {
   if (rawId === undefined) {
     const profile = loadProfile(root);
     pkg = loadIssues(root).filter((i) => i.fields.branch === flags.branch && (profile.is(i.status, 'holds-claim') || profile.is(i.status, 'closes-record')));
-    if (!pkg.length) need(false, unrecordedBranch(root, flags), () => [{ first: ['jarl.mjs', 'new', '<what-the-branch-does>', '--tier', hole('<tier>')] }, { first: ['jarl.mjs', 'set', '<the-id-new-prints>', 'in-progress', '<why>', '--branch', flags.branch] }, { retry: true }]);
+    if (!pkg.length) need(false, unrecordedBranch(root, flags), () => [{ first: ['jarl.mjs', 'new', '<what-the-branch-does>', '--kind', hole('<kind>'), '--tier', hole('<tier>')] }, { first: ['jarl.mjs', 'set', '<the-id-new-prints>', 'in-progress', '<why>', '--branch', flags.branch] }, { retry: true }]);
     if (flags.repo === undefined) {
       const repos = new Map();
       for (const i of pkg) for (const r of issuePlaces(root, i)) repos.set(r, [...(repos.get(r) || []), i.id]);

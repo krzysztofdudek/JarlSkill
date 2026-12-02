@@ -94,7 +94,7 @@ test('a value of a closed set, in another case or outside it, ends with the form
   const leased = refusal(['set', '2', 'Done', 'all merged'], { wrong: 'Done' });
   assert.equal(leased.ready, "jarl.mjs set \"<ids>\" \"<status>\" \"<why>\" --by \"<who>\"");
   assert.match(leased.reason, /open, in-progress, done, dropped, deferred/);
-  assert.equal(refusal(['new', 't', '--tier', 'Strong'], { wrong: 'Strong' }).ready, "jarl.mjs new \"<title>\" --by \"<who>\" --tier \"<tier>\"");
+  assert.equal(refusal(['new', 't', '--tier', 'Strong'], { wrong: 'Strong' }).ready, "jarl.mjs new \"<title>\" --by \"<who>\" --kind \"<kind>\" --tier \"<tier>\"");
   assert.equal(refusal(['answer', 'a-2', '--by', 'b', '--option', 'b'], { wrong: 'b' }).ready, "jarl.mjs answer \"<question>\" --by \"<who>\" --option \"<option>\"");
   assert.equal(refusal(['mode', 'PERMANENT'], { wrong: 'PERMANENT' }).ready, "jarl.mjs mode \"<mode>\" --by \"<who>\"");
   assert.equal(refusal(['goal', '--set', 'Model (huge): opus'], { wrong: 'huge' }).ready, "jarl.mjs goal --by \"<who>\" --set \"<machine-line>\"");
@@ -139,7 +139,7 @@ test('a form holds every flag its command needs beside the ones the call gave, a
     [['merged'], "jarl.mjs merged \"<ids>\" --by \"<who>\" --sha \"<sha>\""],
     [['merged', '1', '--ran', 'npm test'], "jarl.mjs merged \"<ids>\" --by \"<who>\" --ran \"<command>\" --saw \"<what-it-printed>\" --sha \"<sha>\""],
     [['evidence', '1', '--slot', 'y'], "jarl.mjs evidence \"<ids>\" --by \"<who>\" --slot \"<slot>\" --file \"<path-under-the-loop-root>\""],
-    [['new', 't', '--tier', 'light', '--person', 'someone'], "jarl.mjs new \"<title>\" --by \"<who>\" --tier \"<tier>\" --person \"<name>\" --kind \"<kind>\" --check-when \"<date-or-event>\""],
+    [['new', 't', '--tier', 'light', '--person', 'someone'], "jarl.mjs new \"<title>\" --by \"<who>\" --kind \"<kind>\" --tier \"<tier>\" --person \"<name>\" --check-when \"<date-or-event>\""],
     [['ask', 'which?', '--until'], "jarl.mjs ask \"<text>\" --by \"<who>\" --until \"<date-or-id>\" --applies-to \"<selectors>\" --kind \"<ask-kind>\""],
     [['decide', 's1', 'a ruling', '--by', 'jarl', '--reach'], "jarl.mjs decide \"<slug>\" \"<a-ruling>\" --by \"<who>\" --reach \"<number-of-files>\" --area \"<type>\""],
     [['round', '1', 'x', '--finding-count'], "jarl.mjs round \"<id>\" \"<what-failed>\" --by \"<who>\" --finding-count \"<count>\""],
@@ -248,10 +248,10 @@ test('a form through the tools carries the root of the call, so filled it reache
 test('a text that starts with dashes is refused with a reason that says it goes after a bare --, and the form puts the arguments there', () => {
   const r = refusal(['new', '--looks like a title', '--tier', 'light'], { loop: PLAIN, wrong: '--looks like a title' });
   assert.match(r.reason, /after a bare --/);
-  assert.equal(r.ready, "jarl.mjs new --by \"<who>\" --tier \"<tier>\" -- \"<title>\"");
+  assert.equal(r.ready, "jarl.mjs new --by \"<who>\" --kind \"<kind>\" --tier \"<tier>\" -- \"<title>\"");
   // Filled, the form runs and records the title as given.
   const dir = copy(PLAIN);
-  const filled = r.ready.replace("\"<who>\"", 'jarl').replace("\"<tier>\"", 'light').replace("\"<title>\"", "'--looks like a title'");
+  const filled = r.ready.replace("\"<who>\"", 'jarl').replace("\"<kind>\"", 'bug').replace("\"<tier>\"", 'light').replace("\"<title>\"", "'--looks like a title'");
   assert.equal(runPrinted(dir, filled).status, 0, filled);
   assert.ok(L.loadIssues(dir).some((i) => i.title === '--looks like a title'));
 });
@@ -262,7 +262,7 @@ test('a --root, a --json or another flag written after a bare -- is named in the
     [['set', '1', 'deferred', '--', 'later', '--root', ROOT_ARG], `jarl.mjs set --by "<who>" --root ${ROOT_ARG} -- "<ids>" "<status>" "<why>"`],
     [['review', '1', 'approve', '--by', 'rev', '--', 'read it all, fine', `--root=${ROOT_ARG}`], `jarl.mjs review --model "<model-id>" --by "<who>" '--root=${ROOT_ARG}' -- "<ids>" "<verdict>" "<what-was-read-and-found>"`],
     [['field', '1', 'What', '--', 'x', '--json', '--root', ROOT_ARG], `jarl.mjs field --by "<who>" --json --root ${ROOT_ARG} -- "<ids>" What "<text>"`],
-    [['new', '--', 't', '--tier', 'light', '--root', ROOT_ARG], `jarl.mjs new --by "<who>" --tier "<tier>" --root ${ROOT_ARG} -- "<title>"`],
+    [['new', '--', 't', '--tier', 'light', '--root', ROOT_ARG], `jarl.mjs new --by "<who>" --kind "<kind>" --tier "<tier>" --root ${ROOT_ARG} -- "<title>"`],
     // Two of them, before and after the --, leave which loop was meant to the caller.
     [['set', '--root', 'releases/r2', '1', 'deferred', '--', 'later', '--root', ROOT_ARG], "jarl.mjs set --by \"<who>\" --root \"<loop-root>\" -- \"<ids>\" \"<status>\" \"<why>\""],
   ];

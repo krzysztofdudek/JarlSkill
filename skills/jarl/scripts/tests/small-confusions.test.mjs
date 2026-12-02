@@ -37,7 +37,7 @@ test('the round tool takes findings, deprecated, records the same count and give
   const root = mkdtempSync(join(tmpdir(), 'jarl-round-tool-'));
   mkdirSync(join(root, '.git'));
   mcp.callTool('jarl_init', { by: 'test-writer', goal: 'g', root });
-  mcp.callTool('jarl_new', { by: 'test-writer', title: 'one', acceptance: ['[read] it works'], tier: 'light', root });
+  mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 'one', acceptance: ['[read] it works'], tier: 'light', root });
   mcp.callTool('jarl_set', { by: 'test-writer', ids: '1', status: 'in-progress', text: 'go', branch: 'jarl/1-one', worker: 'w1', model: 'm1', root });
   const viaAlias = mcp.callTool('jarl_round', { by: 'test-writer', id: '1', text: 'red one', findings: '4', root });
   assert.match(JSON.stringify(viaAlias), /--findings is deprecated and gives the same count; --finding-count is the current name of the count of findings, the one to write/);

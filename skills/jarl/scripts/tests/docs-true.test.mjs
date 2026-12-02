@@ -456,7 +456,7 @@ test('a tool call does what its description says: jarl_ask without a kind files 
   const asked = mcp.callTool('jarl_ask', { by: 'test-writer', text: 'which way?', root });
   assert.equal(asked.isError, false);
   assert.match(readFileSync(join(root, '.jarl', 'asks.md'), 'utf8'), /stuck/);
-  mcp.callTool('jarl_new', { by: 'test-writer', title: 'open', root });
+  mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 'open', root });
   assert.equal(mcp.callTool('jarl_close', { by: 'test-writer', root }).isError, true, 'close refuses while an issue is open');
   assert.equal(mcp.callTool('jarl_close', { by: 'test-writer', force: true, root }).isError, false);
 });
