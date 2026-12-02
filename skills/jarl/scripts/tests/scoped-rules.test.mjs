@@ -80,7 +80,7 @@ test('next --as prints the rules that match the asker, and none of another slice
   const odin = json(root, 'next', '--as', 'odin');
   assert.deepEqual(slugs(odin), ['loop-rule', 'coordinators', 'odin-only', 'jarl:coordinator-escalates', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds']);
   assert.deepEqual(slugs(json(root, 'next', '--as', 'frigg')), ['loop-rule', 'coordinators', 'frigg-only', 'jarl:coordinator-escalates', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds']);
-  assert.deepEqual(slugs(json(root, 'next', '--as', 'jarl')), ['loop-rule', 'coordinators', 'jarl:coordinator-escalates', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds'], 'the jarl leases the issue in no slice, so it holds the coordinator\'s rules; no merge is waiting, so the rule of the merge is not its yet');
+  assert.deepEqual(slugs(json(root, 'next', '--as', 'jarl')), ['loop-rule', 'coordinators', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds'], 'the jarl leases the issue in no slice, so it holds the coordinator\'s rules but the escalation to itself; no merge is waiting, so the rule of the merge is not its yet');
   assert.deepEqual(slugs(json(root, 'next', '--as', 'owner')), ['loop-rule']);
   const text = jarl(root, 'next', '--as', 'odin');
   assert.match(text, /\nRules for odin \(6\)\n- loop-rule · loop · by coordinator — Every report names/);
@@ -97,7 +97,7 @@ test('a worker holding a lease is given the rules of its role and of the issue i
   assert.deepEqual(slugs(json(root, 'next', '--as', 'w2')), ['loop-rule', 'frigg-only', 'jarl:worker-only-the-issue'], 'a slice reaches the worker of an issue in it');
   jarl(root, 'evidence', '3', '--line', '1', '--ran', 'npm test', '--saw', 'pass 3');
   jarl(root, 'review', '3', 'approve', '--by', 'rev', FINDINGS);
-  assert.deepEqual(slugs(json(root, 'next', '--as', 'jarl')), ['loop-rule', 'coordinators', 'at-merge', 'jarl:coordinator-escalates', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds']);
+  assert.deepEqual(slugs(json(root, 'next', '--as', 'jarl')), ['loop-rule', 'coordinators', 'at-merge', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds']);
 });
 
 test('resume prints the jarl\'s rules and a count of the rulings, not every ruling; resume --as prints the asker\'s rules instead', () => {
@@ -105,7 +105,7 @@ test('resume prints the jarl\'s rules and a count of the rulings, not every ruli
   const text = jarl(root, 'resume');
   assert.doesNotMatch(text, /## Rulings in force/);
   assert.match(text, /\n7 ruling\(s\) in force: jarl\.mjs decisions --live; resume reads as the jarl, resume --as <who> as whoever asks\n/);
-  assert.match(text, /## Rules for the jarl \(5\)\n- loop-rule · loop · by coordinator — /);
+  assert.match(text, /## Rules for the jarl \(4\)\n- loop-rule · loop · by coordinator — /);
   assert.match(text, /\n- coordinators · role coordinator · by coordinator — Coordinators report in one line\.\n/, 'the jarl leases the issue in no slice, so it holds the coordinator\'s rules');
   assert.ok(text.includes(LONG));
   assert.doesNotMatch(text, /Odin keeps|An ended rule/);
@@ -239,7 +239,7 @@ test('in a loop with no slice the jarl is the one coordinator and is given the c
   const root = loop();
   jarl(root, 'new', 'work', '--acceptance', '[read] it works');
   const coordinatorRules = (o) => slugs(o).filter((s) => s.startsWith('jarl:coordinator-'));
-  assert.deepEqual(coordinatorRules(json(root, 'next', '--as', 'jarl')), ['jarl:coordinator-escalates', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds']);
+  assert.deepEqual(coordinatorRules(json(root, 'next', '--as', 'jarl')), ['jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds'], 'all but the escalation, which would go up to the jarl itself');
   jarl(root, 'goal', '--set', 'Coordinators: odin');
   jarl(root, 'field', '1', 'Tags', '--add', 'slice:odin');
   assert.deepEqual(coordinatorRules(json(root, 'next', '--as', 'jarl')), []);
