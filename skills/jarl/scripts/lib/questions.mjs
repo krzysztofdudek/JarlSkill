@@ -8,7 +8,7 @@ import { jarlDir, today } from './where.mjs';
 import { appendAtomic, readText, writeAtomic } from './files.mjs';
 import { askNumber, idKey, issueForms, newNumber, writtenId } from './ids.mjs';
 import { loadProfile } from './profile.mjs';
-import { ASKS_FILE, DECISIONS_FILE, STAMP_SRC, answeredLines, appendDecision, appendLog, appendLogLines, asksAt, asksPath, firstLine, goalLines, loadDecisions, markDecision, parseStamp, readGoal, supersedesList, WITHDRAWN } from './journal.mjs';
+import { ASKS_FILE, DECISIONS_FILE, STAMP_SRC, answeredLines, appendDecision, appendLog, appendLogLines, asksAt, asksPath, firstLine, goalLines, loadDecisions, markDecision, parseStamp, readGoal, setAppliesTo, supersedesList, WITHDRAWN } from './journal.mjs';
 import { OWNER, carryingOwnersWords, needNoOwnersWords, quoteShown, rulingAuthor } from './owner.mjs';
 import { findIssue, freeBlock, loadIssues, noteText, parseIssue, placeEvidence, setSection } from './issues.mjs';
 import { tipLinesOf } from './repositories.mjs';
@@ -337,6 +337,7 @@ function copiedQuestion(ask) {
 // --by that reads as it is it (rulingAuthor). The owner's words reach the record from --quote alone: the ruling's text and
 // every other flag are refused when they hold the marker in a spelling the check reads, and the row each settled issue gets names who ruled.
 export function cmdDecide(root, slug, ruling, flags = {}) {
+  if (slug && ruling === undefined && flags['applies-to'] !== undefined) return setScope(root, slug, flags);
   need(slug && ruling, `decide requires <slug> "<text>"`, () => [...(slug ? [] : [{ arg: 0, value: '<slug>' }]), ...(ruling ? [] : [{ arg: 1, value: '<text>' }])]);
   const by = flags.by === undefined ? 'coordinator' : rulingAuthor(flags.by);
   const byOwner = by === OWNER;
@@ -384,6 +385,24 @@ export function cmdDecide(root, slug, ruling, flags = {}) {
     carryingOwnersWords([endOfRow(shown)], () => appendRuling(root, waives, `Ruling ${slug} (by owner) waives the review: ${firstLine(oneBreak(ruling).trim(), `${DECISIONS_FILE}, ruling ${slug}`)} · ${shown}`, tipLinesOf(root, waives)));
   }
   return { slug, by, ...(waives.length ? { waives: waives.map((i) => i.id) } : {}), ...(quote ? { quote } : {}), ...(under ? { under } : {}), ...(appliesTo ? { appliesTo } : {}), supersedes: flags.supersedes === undefined ? null : (supersedesList(flags.supersedes) ?? []).join(', '), settles: settles.map((i) => i.id), ...(area ? { area, reach, ...(rule ? { rule } : {}) } : {}) };
+}
+
+// The flags of a new ruling, which a scope change does not take.
+const NEW_RULING_FLAGS = ['quote', 'under', 'supersedes', 'settles', 'waives-review', 'area', 'reach', 'rule'];
+// decide <slug> --applies-to "<selectors>" [--until <date-or-id>] --by <who>, with no text: the scope of a ruling in force is
+// set or changed in place, under its own slug, its text and the owner's words untouched; the log keeps the scope it had, the
+// one it has now and who changed it. The views read the new scope at once.
+function setScope(root, slug, flags) {
+  for (const f of NEW_RULING_FLAGS) need(flags[f] === undefined, `--${f} goes with a new ruling: decide ${slug} with no text changes only the scope of a ruling in force`, () => ({ rename: `--${f}`, to: '<no-flag-here>' }));
+  const by = flags.by === undefined ? 'coordinator' : rulingAuthor(flags.by);
+  const d = loadDecisions(root).find((x) => x.slug === slug);
+  need(d, `no ruling ${slug} in ${DECISIONS_FILE} to give a scope — a new ruling takes its text: ${jarlLine('decide', slug, '<text>', '--applies-to', fieldText(flags['applies-to'] ?? ''), '--by', '<who>')}`, () => ({ arg: 1, value: '<text>' }));
+  need(!d.supersededBy, `${slug} is superseded by ${d.supersededBy}: give the scope to the ruling in force`, () => ({ arg: 0, value: hole('<a-ruling-in-force>') }));
+  const appliesTo = scopeOf(root, flags);
+  need(appliesTo !== d.appliesTo, `${slug} already applies to ${appliesTo}`, () => ({ flag: '--applies-to', value: hole('<selectors>') }));
+  setAppliesTo(root, slug, appliesTo);
+  appendLog(root, `scope of ${slug} · applies to ${appliesTo} · was ${d.appliesTo ?? 'no scope'} · by ${by}`);
+  return { slug, by, appliesTo, was: d.appliesTo };
 }
 
 // retract <slug> supersession "<why>" --by <who>: a supersession written by mistake is taken back. The ruling is in force
@@ -538,6 +557,7 @@ export function unsettledRulings(loop) {
 export const unsettledText = (u) => `settles ${u.issues.map((i) => `${i.id} (${i.status})`).join(', ')}`;
 // decide: what was ruled, and what the ruling did to the others.
 export function renderDecide(out) {
+  if (out.was !== undefined) return `scope of ${out.slug} set by ${out.by}: applies to ${out.appliesTo} (was ${out.was ?? 'no scope'})`;
   const area = out.area ? ` · area ${out.area}${out.reach !== null ? ` (${out.reach} file${out.reach === 1 ? '' : 's'})` : ''}${out.rule ? ` · rule ${out.rule}` : ''} · put to ratification at close` : '';
   return `decided ${out.slug} · by ${out.by}${out.appliesTo ? ` · applies to ${out.appliesTo}` : ''}${out.under ? ` · under ${out.under}` : ''}${out.supersedes ? ` · supersedes ${out.supersedes}` : ''}${out.settles.length ? ` · written into ${out.settles.join(', ')}` : ''}${area}`;
 }

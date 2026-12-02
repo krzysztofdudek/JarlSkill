@@ -401,7 +401,10 @@ commands:
                                                  selectors joined by "and" (role, slice, moment, issue, tag, kind, tier,
                                                  files, repo, each with one value), groups of them joined by "or", "and"
                                                  binding tighter; --until ends it after a date or when
-                                                 an issue closes, and a ruling that supersedes it revokes it; --area marks a ruling
+                                                 an issue closes, and a ruling that supersedes it revokes it; with no
+                                                 text, decide <slug> --applies-to sets or changes the scope of a ruling
+                                                 in force in place, its slug, text and the owner's words kept, and logs
+                                                 the scope it had, the new one and who changed it; --area marks a ruling
                                                  about a whole type of code, --reach how many files that type holds,
                                                  --rule the graph's rule it admits on that type (its id):
                                                  close puts it to the owner for ratification

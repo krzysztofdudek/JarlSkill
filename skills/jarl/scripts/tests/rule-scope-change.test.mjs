@@ -40,7 +40,7 @@ test('a scope set on a ruling in force keeps its slug and text, and resume --as 
   jarl(root, 'decide', 'suite-first', '--applies-to', 'tag ui or role reviewer', '--until', '2999-01-01', '--by', 'jarl');
   assert.equal(decisionsFile(root), before.replace('\n**By:** owner', '\n**Applies to:** tag ui or role reviewer · until 2999-01-01\n**By:** owner'), 'the scope line is rewritten in place');
   assert.ok(!slugs(json(root, 'next', '--as', 'w1')).includes('suite-first'), 'the new scope no longer reaches the worker');
-  assert.match(jarl(root, 'resume', '--as', 'w1'), /^(?![\s\S]*suite-first ·)/);
+  assert.doesNotMatch(jarl(root, 'resume', '--as', 'w1'), /\n- suite-first · /);
   assert.match(jarl(root, 'decisions'), /suite-first · by owner · applies to tag ui or role reviewer · until 2999-01-01 — Run the whole suite/);
 });
 

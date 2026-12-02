@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On Windows, the `git` commands Jarl prints for a kept worktree and for a merge that moved past its review are quoted for PowerShell and cmd, and a record file that came back with CRLF keeps its line endings when Jarl writes to it.
 - Changing an issue's title, description or acceptance no longer fails when the old text ends with the words "owner's word" and a full stop.
 - A rule's scope can join groups of selectors with `or`, so one rule reaches two parts of a project: `--applies-to "tag a or tag b"`. `and` binds tighter than `or`.
+- A ruling in force gets a scope, or a new one, under its own slug: `decide <slug> --applies-to "<selectors>" --by <who>` with no text. Its text and the owner's words stay, the log keeps the scope it had, and briefs and views read the new scope at once. Giving a scope no longer means writing the ruling again under a new slug.
 - `resume` without `--as` reads as the jarl: it prints the rules of role jarl and of the issues in play the jarl holds, the same rules `next --as jarl` prints, instead of only the rules of the whole loop.
 
 ## [6.3.0] - 2026-11-09

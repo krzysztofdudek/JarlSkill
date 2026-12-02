@@ -469,7 +469,7 @@ export const COMMAND_ARGS = {
   merged: ['ids'],
   next: [], review: ['ids', 'verdict', 'text'], round: ['id', 'text'], tick: ['id', 'line'], models: [], scope: ['id?'], branches: [],
   ask: ['text'], answer: ['id', 'text?'], resume: [], handoff: ['action?'], log: ['text'],
-  decide: ['slug', 'text'], decisions: [], goal: [], status: [], archive: ['slug'], report: [],
+  decide: ['slug', 'text?'], decisions: [], goal: [], status: [], archive: ['slug'], report: [],
   changelog: ['ids'], mode: ['mode'], close: [], profile: ['file?'], extend: ['part', 'name'], verify: [], use: ['path?'],
 };
 // The commands that write: each runs under .jarl/.lock (see withLock).
@@ -1002,7 +1002,7 @@ function dispatchCall(root, commandName, rest, flags) {
         need(typeof rest[0] === 'string' && rest[0].trim(), 'log requires "<text>"', () => ({ arg: 0, value: '<text>' }));
         out = R.appendLog(root, rest[0]); text = 'logged'; break;
       case 'decide':
-        need(flags.by !== undefined, 'decide records who ruled with --by, jarl under a mandate, owner with --quote "<his-own-words>"', () => ([{ flag: '--by', value: '<who>' }, ...(rest[1] === undefined ? [{ arg: 1, value: '<text>' }] : [])]));
+        need(flags.by !== undefined, 'decide records who ruled with --by, jarl under a mandate, owner with --quote "<his-own-words>"', () => ([{ flag: '--by', value: '<who>' }, ...(rest[1] === undefined && flags['applies-to'] === undefined ? [{ arg: 1, value: '<a-ruling>' }] : [])]));
         out = R.decide(root, rest[0], rest[1], flags); text = renderDecide(out); decideNotes(root, rest[0], out.by, flags, warn, rest[1]); break;
       case 'decisions': out = R.decisions(root, flags); text = renderDecisions(out); break;
       case 'goal': out = flags.set === undefined ? cmdGoal(root) : cmdGoalSet(root, flags.set); text = flags.set === undefined ? out.goal : out.unchanged ? `goal line unchanged: ${out.shown}` : `goal line ${out.replaced ? 'changed' : 'added'}: ${out.shown}${out.replaced ? ` (was ${out.was})` : ''}`; break;
@@ -1089,7 +1089,7 @@ function askText(out) {
 // that name the ruling a supersession replaces, so the jarl rewrites them now.
 function decideNotes(root, slug, by, flags, warn, text) {
   if (flags['applies-to'] === undefined && typeof text === 'string' && readsAsInstruction(text)) {
-    warn.push(`note: ${slug} reads as an instruction and has no --applies-to, so no brief or view hands it to anyone — a ruling that is a record needs nothing; to make it a rule for agents, decide it again, which supersedes this one: ${jarlLine('decide', '<a-new-slug>', '<a-ruling>', '--supersedes', slug, '--applies-to', '<selectors>', '--by', '<who>')}`);
+    warn.push(`note: ${slug} reads as an instruction and has no --applies-to, so no brief or view hands it to anyone — a ruling that is a record needs nothing; to make it a rule for agents, give it a scope, which keeps its slug and text: ${jarlLine('decide', slug, '--applies-to', '<selectors>', '--by', '<who>')}`);
   }
   for (const old of flags.supersedes === undefined ? [] : [].concat(flags.supersedes).flatMap((v) => String(v).split(',')).map((x) => x.trim()).filter(Boolean)) {
     const open = issuesNaming(root, old);
