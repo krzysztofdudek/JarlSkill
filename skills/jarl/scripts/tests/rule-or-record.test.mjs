@@ -15,7 +15,7 @@ test('decide says when a ruling that reads as an instruction has no scope, and n
     const r = run(root, ['decide', `i-${n}`, text, '--by', 'jarl']);
     assert.equal(r.status, 0);
     assert.match(r.stderr, /note: i-\d+ reads as an instruction and has no --applies-to, so no brief or view hands it to anyone/, text);
-    assert.match(r.stderr, /jarl\.mjs decide "<a-new-slug>" "<a-ruling>" --supersedes i-\d+ --applies-to "<selectors>" --by "<who>"/, text);
+    assert.match(r.stderr, /jarl\.mjs decide i-\d+ --applies-to "<selectors>" --by "<who>"/, text);
   }
 });
 
