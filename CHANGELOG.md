@@ -21,7 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A read line can name a panel of reviewers, `[read] <requirement> · reviewers: a, b, c`. `done` waits until each of them has a live approve and names who is missing; `next` and `status` show the issue as waiting for them.
 - A check judged by eye, such as a screenshot, is proved with `evidence <id> --file <path> --line <n>`: the row records the file and its hash and counts for that check line. A free-text note still proves no line.
 - The owner can tick a line whose material the loop cannot see, such as a file on his own computer or one removed after he took it; the tick stands on his word. Any other name is still refused.
-- `review <id> approve --follow-up "<finding>"` files each finding that blocks nothing as a new issue that points back to the reviewed one, so a remark no longer costs a round; the approved issue goes done while those stay open.
+- `review <id> approve --kind <kind> --follow-up "<finding>"` files each finding that blocks nothing as a new issue that points back to the reviewed one, so a remark no longer costs a round; the approved issue goes done while those stay open.
 
 - On Windows, the form a refused call prints carries an empty `--root=` as given, instead of naming the loop root by its placeholder.
 - On Windows, the `git` commands Jarl prints for a kept worktree and for a merge that moved past its review are quoted for PowerShell and cmd, and a record file that came back with CRLF keeps its line endings when Jarl writes to it.
