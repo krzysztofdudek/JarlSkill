@@ -72,6 +72,20 @@ test('import of a finding with no kind is refused with the kinds of the loop and
   assert.deepEqual([R.findIssue(root, '2').kind, R.findIssue(root, '3').kind], ['research', 'research']);
 });
 
+test('import of more than ten findings with no kind is refused with their count and ten of their ids, then the kinds and the form with --kind', () => {
+  const root = makeLoop({ prefix: 'jarl-filed-kind-many-', via: 'cli', dotGit: false });
+  const file = findings(Array.from({ length: 25 }, (_, n) => ({ id: `finding-${n + 1}`, title: `Unnamed ${n + 1}`, claim: 'One.' })));
+  const said = refusesBare(root, 'import', file, '--source', 'ext/kinds', '--by', 'jarl');
+  const reason = said.trim().split('\n')[0];
+  assert.match(reason, /^25 findings hold no kind of this loop/);
+  for (let n = 1; n <= 10; n++) assert.match(reason, new RegExp(`\\bfinding-${n}\\b`));
+  for (let n = 11; n <= 25; n++) assert.doesNotMatch(reason, new RegExp(`\\bfinding-${n}\\b`));
+  assert.match(reason, /15 more/);
+  assert.match(reason, KINDS);
+  assert.match(lastLine(said), /--kind "<kind>"/);
+  assert.equal(issues(root).length, 0);
+});
+
 test('a profile that declares a default kind files an outside finding and an unnamed finding under it', () => {
   const root = leased(['--profile', ownProfile()]);
   const filed = run(root, review(root), { bare: true });
