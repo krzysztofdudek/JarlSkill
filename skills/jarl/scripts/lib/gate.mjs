@@ -52,11 +52,12 @@ export function carriesCode(issue) { return Boolean(fieldText(issue.fields.branc
 // A light issue closes on the rows of whoever held its lease: done asks it for no approve and its lines no reviewer's row,
 // unless a read line asks for a judgement only a reviewer gives, or no test, check or compare line is there for rows to
 // prove. Every tier and every acceptance line the issue has held since its first lease count, so a raise during the lease
-// stands whatever is lowered after it. A loop whose done gate declares its own clears keeps it on every issue. A standard
+// stands whatever is lowered after it. A loop whose done gate declares its own clears, or a reviewer rule that judges an
+// approve's model, keeps it on every issue. A standard
 // or strong issue is reviewed.
 export const LIGHT_TIER = 'light';
 export function closesOnRows(loop, issue) {
-  if (loop.profile.doneGate.clears) return false;
+  if (loop.profile.doneGate.clears || reviewerRule(loop.profile) !== 'agent') return false;
   const tiers = [issue.tier, ...heldSinceLease(loop, issue).tiers];
   const held = [...acceptanceLines(issue), ...heldSinceLease(loop, issue).lines].map((l) => readLine(l).method);
   return tiers.every((t) => t === LIGHT_TIER) && !held.includes('read') && acceptanceLines(issue).some((l) => MECHANICAL.has(readLine(l).method));
