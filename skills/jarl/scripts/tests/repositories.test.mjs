@@ -304,6 +304,24 @@ test('retract <name> declaration names its writer: without --by it is refused, b
   assert.match(refusesBare(w.hub, 'retract', 'Old', 'declaration', '--by', 'jarl'), /^jarl\.mjs retract "<name>" declaration "<why>" --by "<who>"$/m);
 });
 
+test('a name recorded on a machine without its checkout is undeclared where the checkout is, and verify there names the write that declares it', () => {
+  const w = world();
+  neu(w.hub, 'shared between machines');
+  assert.equal(run(w.hub, ['field', '1', 'Repo', 'BoardMate']).status, 0);
+  repoAt(join(w.parent, 'BoardMate'));
+  const before = run(w.hub, ['verify']);
+  assert.equal(before.status, 2);
+  const line = before.stdout.split('\n').find((l) => /BoardMate/.test(l) && /no declaration/.test(l));
+  assert.ok(line, before.stdout);
+  const form = /(jarl\.mjs field 1 Repo BoardMate --by "<who>")$/.exec(line);
+  assert.ok(form, `the finding ends with the write that declares it: ${line}`);
+  const declared = run(w.hub, ['field', '1', 'Repo', 'BoardMate', '--by', 'jarl'], { bare: true });
+  assert.equal(declared.status, 0, declared.stderr);
+  assert.match(w.decl(), /^- \*\*BoardMate\*\* · roots /m);
+  const after = run(w.hub, ['verify']);
+  assert.equal(after.status, 0, after.stdout);
+});
+
 test('a loop opened in a linked worktree resolves its siblings beside the main checkout', () => {
   const parent = tmp('jarl-linked-');
   const hub = repoAt(join(parent, 'hub'));
