@@ -94,7 +94,7 @@ A list field holds items, and every list field of every command and tool reads t
 
 On the tools, the `ids` and `id` fields are declared as one string or a list of strings. They come before other arguments, which the adapter types as one string alone, so the tools add the list declaration themselves; a list is joined into the one comma list the command reads. Every other list field is typed as a list of strings, and takes one string as well.
 
-Every command takes `--json` and `--help`. A subagent does not always inherit `CLAUDE_PLUGIN_ROOT`, so
+Every command takes `--json` and `--help`; `help` prints what `--help` prints, and `help <command>` what `<command> --help` prints. A subagent does not always inherit `CLAUDE_PLUGIN_ROOT`, so
 a worker's brief carries the absolute path to the script as well as the tools. Run from a worktree of the repository whose main checkout holds the loop, the script finds the
 loop there by itself (default mode: the worktree has none of its own); `--root` still wins when given, and every brief carries the absolute path of
 the directory that holds `.jarl/` for it anyway, because a loop that lives in another repository (a hub directing code elsewhere) is not found from the code's worktree,

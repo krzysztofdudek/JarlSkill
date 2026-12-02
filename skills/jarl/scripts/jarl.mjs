@@ -812,6 +812,7 @@ export function cliRoot(cmd, flags, env = process.env, cwd = process.cwd(), args
 export function cliMain(argv = process.argv.slice(2)) {
   if (argv[0] === 'merge-driver') mergeDriverMain(argv.slice(1));
   if (argv.length === 1 && argv[0] === '--version') { console.log(installVersion()); process.exit(0); }
+  if (callOfArgv(argv).cmd === 'help') { const at = argv.indexOf('help'); argv = [...argv.slice(0, at), ...argv.slice(at + 1), '--help']; }
   let parsed;
   try { parsed = parseArgs(argv); } catch (e) { console.error(e.message); process.exit(1); }
   const { positional, flags } = parsed;
