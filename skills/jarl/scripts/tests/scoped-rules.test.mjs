@@ -258,6 +258,23 @@ test('close --batch offers an area ruling the owner rejected for promotion, and 
   assert.match(out.promotion.items[0].question, /^rule kept-here · loop: "Area rule kept-here\." — what becomes of it when the loop closes/);
 });
 
+test('the library refuses to offer an area ruling for promotion while it waits for ratification or once it is ratified, and offers a rejected one once', async () => {
+  const R = await import('../record.mjs');
+  const root = loop();
+  jarl(root, 'new', 'work', '--acceptance', '[read] it works');
+  for (const r of ['kept-here', 'ratified', 'waiting']) jarl(root, 'decide', r, `Area rule ${r}.`, '--applies-to', 'loop', '--area', 'svc', '--reach', '3', '--by', 'jarl');
+  const items = json(root, 'close', '--batch').batch.items;
+  const ask = (slug) => items.find((i) => i.ruling === slug).ask;
+  jarl(root, 'answer', ask('kept-here'), 'reject', '--by', 'owner');
+  jarl(root, 'answer', ask('ratified'), 'yes', '--by', 'owner');
+  const offer = (slug) => R.ask(root, `what becomes of ${slug}?`, { kind: 'rule', ruling: slug, option: ['carry: next loop', 'drop: with the loop'], by: 'jarl' });
+  assert.throws(() => offer('waiting'), /waiting goes on through its ratification: an area ruling is offered for promotion only once the owner has rejected it/);
+  assert.throws(() => offer('ratified'), /ratified is already ratified/);
+  assert.equal(offer('kept-here').kind, 'rule');
+  assert.throws(() => offer('kept-here'), /kept-here has been offered for promotion already/);
+  assert.deepEqual(json(root, 'close', '--batch').promotion.items.map((i) => i.ruling), ['kept-here']);
+});
+
 test('a plain close that removes the loop names no answer for the promotion questions that left with it', () => {
   const root = loop();
   jarl(root, 'decide', 'standing', 'Reports name their branch.', '--applies-to', 'loop', '--by', 'coordinator');
