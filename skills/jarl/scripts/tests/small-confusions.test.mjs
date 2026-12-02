@@ -21,7 +21,7 @@ test('round takes its count of findings as --finding-count, and --findings still
   assert.match(old.stderr, /note: --findings is the old name of the count of findings and still works; --finding-count is the current name, use it/);
   const field = mcp.buildTools().find((t) => t.name === 'jarl_round').inputSchema.properties.findings;
   assert.match(field.description ?? '', /old name of finding-count/);
-  assert.match(USAGE, /--findings is the old name of the same count/);
+  assert.match(USAGE, /--findings is the old name\s+of the same count/);
   assert.match(refuses(root, 'round', '1', 'red', '--finding-count', 'many'), /--finding-count must be a whole number/);
   assert.match(refuses(root, 'round', '1', 'red', '--findings', 'many'), /--finding-count must be a whole number/);
   assert.match(refuses(root, 'round', '1', 'red', '--findings', '2', '--finding-count', '3'), /--findings and --finding-count are one count/);
@@ -33,14 +33,14 @@ test('round takes its count of findings as --finding-count, and --findings still
   assert.match(log, /1 round 2 \(count 2 of 3\) · findings 3 · and again/);
 });
 
-test('the round tool takes findings under its other name, records the same count and gives the notice', () => {
+test('the round tool takes findings under its old name, records the same count and gives the notice', () => {
   const root = mkdtempSync(join(tmpdir(), 'jarl-round-tool-'));
   mkdirSync(join(root, '.git'));
   mcp.callTool('jarl_init', { by: 'test-writer', goal: 'g', root });
   mcp.callTool('jarl_new', { by: 'test-writer', title: 'one', acceptance: ['[read] it works'], tier: 'light', root });
   mcp.callTool('jarl_set', { by: 'test-writer', ids: '1', status: 'in-progress', text: 'go', branch: 'jarl/1-one', worker: 'w1', model: 'm1', root });
   const viaAlias = mcp.callTool('jarl_round', { by: 'test-writer', id: '1', text: 'red one', findings: '4', root });
-  assert.match(JSON.stringify(viaAlias), /--finding-count is the name to use/);
+  assert.match(JSON.stringify(viaAlias), /--findings is the old name of the count of findings and still works; --finding-count is the current name, use it/);
   mcp.callTool('jarl_round', { by: 'test-writer', id: '1', text: 'red two', 'finding-count': '5', root });
   const log = readFileSync(join(root, '.jarl', 'log.md'), 'utf8');
   assert.match(log, /findings 4 · red one/);
