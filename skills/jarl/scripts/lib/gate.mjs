@@ -52,18 +52,30 @@ export function carriesCode(issue) { return Boolean(fieldText(issue.fields.branc
 // A light issue closes on the rows of whoever held its lease: done asks it for no approve and its lines no reviewer's row,
 // unless a read line asks for a judgement only a reviewer gives, or no test, check or compare line is there for rows to
 // prove. Every tier and every acceptance line the issue has held since its first lease count, so a raise during the lease
-// stands whatever is lowered after it, and so do the tiers of every issue above it, which a split takes lines from. A
-// loop whose done gate writes its own approve, clears or a reviewer rule that judges an approve's model keeps the review
+// stands whatever is lowered after it, and so do the tiers of every issue that has stood above it, which a split takes
+// lines from. A loop whose done gate writes its own approve, clears or a reviewer rule that judges an approve's model keeps the review
 // on every issue. A standard or strong issue is reviewed.
 export const LIGHT_TIER = 'light';
 export function closesOnRows(loop, issue) {
   if (loop.profile.doneGate.clears || loop.profile.doneGate.approveWritten || reviewerRule(loop.profile) !== 'agent') return false;
-  // A line a split moved here from an issue above it keeps that issue's review: every issue above it in the tree counts
-  // with every tier it held.
-  const above = issue.tree ? issue.tree.ancestors : [];
-  const tiers = [issue, ...above].flatMap((i) => [i.tier, ...heldSinceLease(loop, i).tiers]);
+  // A line a split moved here from an issue above it keeps that issue's review: every issue that has ever stood above it
+  // counts with every tier it held, whatever its Parent says now.
+  const tiers = [issue, ...everAbove(loop, issue)].flatMap((i) => [i.tier, ...heldSinceLease(loop, i).tiers]);
   const held = [...acceptanceLines(issue), ...heldSinceLease(loop, issue).lines].map((l) => readLine(l).method);
   return tiers.every((t) => t === LIGHT_TIER) && !held.includes('read') && acceptanceLines(issue).some((l) => MECHANICAL.has(readLine(l).method));
+}
+// Every issue that has stood above an issue in the tree: its parent now and every parent the log names for it, each a
+// Parent change keeps with its old value, and in turn every issue that has stood above each of those.
+const PARENT_CHANGE = / field Parent · ([^·]+?) · was ([^·]+?)(?: · |$)/;
+function everAbove(loop, issue, seen = new Map()) {
+  const named = (loop.eventsById.get(issue.id) || []).filter(isParentLine).flatMap((e) => (PARENT_CHANGE.exec(e.text) || []).slice(1));
+  const found = named.map((v) => loop.issues.find((i) => i.id !== null && /^#?\d+$/.test(v.trim()) && idKey(i.id) === idKey(v.trim()))).filter(Boolean);
+  for (const p of [...(issue.tree && issue.tree.parent ? [issue.tree.parent] : []), ...found]) {
+    if (seen.has(p.id) || p.id === issue.id) continue;
+    seen.set(p.id, p);
+    everAbove(loop, p, seen);
+  }
+  return [...seen.values()];
 }
 // The tiers and the acceptance lines an issue has held since its first lease, read from the log, which keeps every old
 // value: the tier at the lease and each it was changed to, and every line of each acceptance it held before a change.
