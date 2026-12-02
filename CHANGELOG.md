@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-- Every new ruling takes a scope: `decide` without `--applies-to` is refused, and the refusal lists the scopes. A script or an agent that calls `decide` without one adds `--applies-to history` for a one-off decision, or the scope of the rule it means. `history` keeps the decision in the record without binding anything later: `decisions --live`, `resume` and `next` leave it out. Rulings written earlier with no scope stay as they are, and `status` and `resume` say how many are in force.
+- Every new ruling takes a scope: `decide` without `--applies-to` is refused, and the refusal lists the scopes. A script or an agent that calls `decide` without one adds `--applies-to history` for a one-off decision, or the scope of the rule it means. `history` keeps the decision in the record without binding anything later: `decisions --live` leaves it out and no agent is handed it as a rule, while `resume` and `next --as jarl` still show the work it settles until that work is closed. Rulings written earlier with no scope stay as they are, and `status` and `resume` say how many are in force.
 - `round` counts its findings with `--finding-count <n>`; `--findings` keeps working, on the command line and in the tool, and the call says to use `--finding-count`.
 - `set --worktree` says whether it checked the path: a path that is not on this machine is not checked, and the note says so instead of saying it was checked.
 - `decide --by owner` with his words no longer prints a note about a missing question.

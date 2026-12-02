@@ -545,11 +545,11 @@ export function cmdDecisions(root, flags = {}) {
   const role = needRuleRole(flags.as);
   return live.filter((d) => ruleReachesRole(ends.get(d.slug) ?? { groups: null }, role));
 }
-// The rulings in force, as decisions --live counts them, whose Settles names an issue the loop holds that is neither done
-// nor dropped (in a status that settles none of the issues waiting on it), each with those issues and their status: work
-// that was ruled and is not yet carried out.
+// The rulings in force, as decisions --live counts them, and the one-off decisions (history), whose Settles names an issue
+// the loop holds that is neither done nor dropped (in a status that settles none of the issues waiting on it), each with
+// those issues and their status: work that was ruled and is not yet carried out.
 export function unsettledRulings(loop) {
-  const ended = new Set(loopRules(loop, today()).filter((r) => r.ended).map((r) => r.slug));
+  const ended = new Set(loopRules(loop, today()).filter((r) => r.ended && !isHistory(r.groups)).map((r) => r.slug));
   const out = [];
   for (const d of loop.decisions) {
     if (d.supersededBy || ended.has(d.slug) || !d.settles.length) continue;
