@@ -301,6 +301,21 @@ test('a promotion question goes to the owner only: the library refuses any other
   assert.equal(R.loadAsks(root).length, 1, 'only the question to the owner was filed');
 });
 
+test('the library offers no one-off decision and no rule that has ended for promotion, so close --batch never lists either', async () => {
+  const R = await import('../record.mjs');
+  const root = loop();
+  jarl(root, 'new', 'work', '--acceptance', '[read] it works');
+  jarl(root, 'decide', 'oneoff', 'Issue 1 takes library a.', '--applies-to', 'history', '--by', 'jarl');
+  jarl(root, 'decide', 'until-one', 'Reports name their branch.', '--applies-to', 'loop', '--until', '1', '--by', 'jarl');
+  jarl(root, 'set', '1', 'dropped', 'not needed');
+  const offer = (slug) => R.ask(root, `what becomes of ${slug}?`, { kind: 'rule', ruling: slug, option: ['carry: next loop', 'drop: with the loop'], by: 'jarl' });
+  assert.throws(() => offer('oneoff'), /oneoff is history, a one-off decision: only a rule in force is offered for promotion/);
+  assert.throws(() => offer('until-one'), /until-one ended when 1 closed \(dropped\): only a rule in force is offered for promotion/);
+  assert.equal(R.loadAsks(root).length, 0, 'nothing was filed');
+  const batch = json(root, 'close', '--batch').promotion;
+  assert.deepEqual([batch.items, batch.filed], [[], []]);
+});
+
 test('a plain close that removes the loop names no answer for the promotion questions that left with it', () => {
   const root = loop();
   jarl(root, 'decide', 'standing', 'Reports name their branch.', '--applies-to', 'loop', '--by', 'coordinator');
