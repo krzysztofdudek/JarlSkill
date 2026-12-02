@@ -37,15 +37,15 @@ function codeLoop({ reviewer, model } = {}) {
   const commit = () => { g('checkout', '-q', 'jarl/1-move'); appendFileSync(join(root, 'a.txt'), 'more\n'); g('commit', '-qam', 'more'); g('checkout', '-q', 'main'); };
   return { root, g, commit };
 }
-const waive = (root, slug = 'no-review-for-1', extra = []) => jarl(root, 'decide', slug, 'Issue 1 closes without a review: the comparison is enough.', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', '1', ...extra);
+const waive = (root, slug = 'no-review-for-1', extra = []) => jarl(root, 'decide', '--applies-to', 'loop', slug, 'Issue 1 closes without a review: the comparison is enough.', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', '1', ...extra);
 
 test('a waiver is the owner\'s alone: a ruling by the jarl or a coordinator naming issues to waive is refused and writes nothing', () => {
   const { root } = codeLoop();
   const before = decisions(root);
-  const said = refuses(root, 'decide', 'skip-review', 'no review needed', '--by', 'jarl', '--waives-review', '1');
+  const said = refuses(root, 'decide', '--applies-to', 'loop', 'skip-review', 'no review needed', '--by', 'jarl', '--waives-review', '1');
   assert.match(said, /^--waives-review closes the named issues without a review, which only the owner rules: a ruling by jarl waives nothing\n/);
   assert.match(said, /\njarl\.mjs decide .*--by "<the-owner-himself>".* --quote "<his-own-words>"\n$/);
-  assert.match(refuses(root, 'decide', 'skip-review', 'no review needed', '--by', 'owner', '--waives-review', '1'), /carries his own words/);
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'skip-review', 'no review needed', '--by', 'owner', '--waives-review', '1'), /carries his own words/);
   assert.equal(decisions(root), before);
 });
 
@@ -104,7 +104,7 @@ test('a superseded waiver, or a ruling whose words are not the owner\'s, waives 
   const { root, g } = codeLoop();
   jarl(root, 'merged', '1', '--sha', g('rev-parse', 'jarl/1-move').trim(), '--ci', 'none', '--keep', '--by', 'jarl');
   waive(root);
-  jarl(root, 'decide', 'review-1-after-all', 'Issue 1 is reviewed after all.', '--by', 'owner', '--quote', 'Have it reviewed.', '--supersedes', 'no-review-for-1');
+  jarl(root, 'decide', '--applies-to', 'loop', 'review-1-after-all', 'Issue 1 is reviewed after all.', '--by', 'owner', '--quote', 'Have it reviewed.', '--supersedes', 'no-review-for-1');
   assert.match(refuses(root, 'set', '1', 'done', 'x', '--by', 'jarl'), /no approving review/);
   // A ruling written into the record by hand, naming the issue and the owner, with no words of his.
   const other = codeLoop();
@@ -128,15 +128,15 @@ function mergedIssueLoop() {
   jarl(root, 'merged', id, '--sha', g('rev-parse', 'jarl/move').trim(), '--ci', 'none');
   return { root, id };
 }
-const waiveIn = (root, id, slug = 'no-review', extra = []) => jarl(root, 'decide', slug, 'Closes without a review.', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', id, ...extra);
+const waiveIn = (root, id, slug = 'no-review', extra = []) => jarl(root, 'decide', '--applies-to', 'loop', slug, 'Closes without a review.', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', id, ...extra);
 
 test('a waiver refused for its slug or the ruling it supersedes writes nothing', () => {
   const { root, id } = mergedIssueLoop();
-  jarl(root, 'decide', 'taken', 'A ruling.', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'taken', 'A ruling.', '--by', 'jarl');
   const before = decisions(root);
-  assert.match(refuses(root, 'decide', 'taken', 'Closes without a review.', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', id), /^duplicate slug: taken/);
-  assert.match(refuses(root, 'decide', 'no-review', 'Closes without a review.', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', id, '--supersedes', 'no-such-ruling'), /^no ruling no-such-ruling /);
-  assert.match(refuses(root, 'decide', 'no review', 'Closes without a review.', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', id), /slug is letters, digits/);
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'taken', 'Closes without a review.', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', id), /^duplicate slug: taken/);
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'no-review', 'Closes without a review.', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', id, '--supersedes', 'no-such-ruling'), /^no ruling no-such-ruling /);
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'no review', 'Closes without a review.', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', id), /slug is letters, digits/);
   assert.equal(decisions(root), before);
 });
 
@@ -144,7 +144,7 @@ test('show says a superseded waiver waives nothing, in the window and in the who
   const { root } = codeLoop();
   waive(root);
   assert.doesNotMatch(jarl(root, 'show', '1'), /waives nothing/);
-  jarl(root, 'decide', 'review-1-after-all', 'Issue 1 is reviewed after all.', '--by', 'owner', '--quote', 'Have it reviewed.', '--supersedes', 'no-review-for-1');
+  jarl(root, 'decide', '--applies-to', 'loop', 'review-1-after-all', 'Issue 1 is reviewed after all.', '--by', 'owner', '--quote', 'Have it reviewed.', '--supersedes', 'no-review-for-1');
   for (const full of [[], ['--full']]) assert.match(jarl(root, 'show', '1', ...full), /^.*Ruling no-review-for-1 \(by owner\) waives the review: .* \(superseded by review-1-after-all: it waives nothing\)$/m, full.join(' '));
 });
 

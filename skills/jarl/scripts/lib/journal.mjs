@@ -245,6 +245,32 @@ function markDecision(root, slug, line, { text: given } = {}) {
   return undefined;
 }
 
+// The scope of a ruling written in place: its **Applies to:** line rewritten, or, on a ruling with none, added as the first
+// line of its closing block, after Waives review. The ruling's text and its other fields stay as they are.
+export function setAppliesTo(root, slug, value) {
+  const path = decisionsPath(jarlDir(root));
+  const lines = readText(path).split('\n');
+  const at = lines.findIndex((l) => { const h = DECISION_HEAD.exec(l); return h && h[2] === slug; });
+  need(at !== -1, `no ruling ${slug} in ${DECISIONS_FILE}`, () => ({ replace: slug, value: '<a-ruling>' }));
+  let end = lines.findIndex((l, n) => n > at && l.startsWith('## '));
+  if (end === -1) end = lines.length;
+  while (end - 1 > at && lines[end - 1].trim() === '') end -= 1;
+  let cut = end;
+  while (cut - 1 > at && (lines[cut - 1].trim() === '' || DECISION_META.test(lines[cut - 1]))) cut -= 1;
+  const fieldAt = (name) => lines.findIndex((l, n) => n >= cut && n < end && DECISION_META.exec(l)?.[1] === name);
+  const line = `**Applies to:** ${fieldText(value)}`;
+  const scope = fieldAt('Applies to');
+  if (scope !== -1) lines[scope] = line;
+  else {
+    const meta = lines.slice(cut, end).map((l, k) => ({ field: DECISION_META.exec(l)?.[1], n: cut + k })).filter((m) => m.field);
+    const after = meta.find((m) => m.field !== 'Waives review');
+    if (after) lines.splice(after.n, 0, line);
+    else if (meta.length) lines.splice(end, 0, line);
+    else lines.splice(end, 0, '', line);
+  }
+  writeAtomic(path, lines.join('\n'));
+}
+
 // The slugs a --supersedes names, in the order given, each once: one slug, a comma list or the flag repeated. Null where none
 // is given.
 export function supersedesList(raw) {
@@ -257,7 +283,7 @@ export function supersedesList(raw) {
 export function needNewRuling(root, slug, supersedes) {
   need(typeof slug === 'string' && SLUG_RE.test(slug), `a ruling's slug is letters, digits and . _ - (starting with a letter or digit, at most 80 characters) — not "${slug}"`, () => ({ arg: 0, value: '<slug>' }));
   const all = loadDecisions(root);
-  need(!all.some((d) => d.slug === slug), `duplicate slug: ${slug} — a ruling that replaces it takes a new slug and --supersedes ${slug}`, () => ({ arg: 0, value: hole('<a-new-slug>') }));
+  need(!all.some((d) => d.slug === slug), `duplicate slug: ${slug} — a ruling that replaces it takes a new slug and --supersedes ${slug}; to give it a scope, leave the text out: ${jarlLine('decide', slug, '--applies-to', '<selectors>', '--by', '<who>')}`, () => ({ arg: 0, value: hole('<a-new-slug>') }));
   const list = supersedesList(supersedes);
   if (list === null) return;
   need(list.length > 0 && list.every((x) => typeof x === 'string' && SLUG_RE.test(x) && x !== slug), '--supersedes names the slug of an earlier ruling, or several of them', () => ({ flag: '--supersedes', value: '<slug>' }));

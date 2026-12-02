@@ -28,11 +28,11 @@ test('decide --applies-to writes the scope as the first line of the ruling\'s cl
 
 test('decide --applies-to refuses a selector it does not know, a role or a moment it does not know, and --until alone', () => {
   const root = loop();
-  assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'colour blue', '--by', 'coordinator'), /"colour blue" is not a selector of --applies-to: loop, or selectors joined by "and"/);
+  assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'colour blue', '--by', 'coordinator'), /"colour blue" is not a selector of --applies-to: history \(a one-off decision that binds nothing later\), loop, or selectors joined by "and"/);
   assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'role painter', '--by', 'coordinator'), /role painter is not a role a rule reaches: jarl, coordinator, worker, reviewer, merger, takeover/);
   assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'moment lunch', '--by', 'coordinator'), /moment lunch is not a moment of work: filing, start, review, round, merge, done, close/);
   assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'loop and role worker', '--by', 'coordinator'), /loop takes no other selector/);
-  assert.match(refuses(root, 'decide', 'x', 'text', '--until', '2999-01-01', '--by', 'coordinator'), /--until ends a rule with a scope: it needs --applies-to/);
+  assert.match(refuses(root, 'decide', 'x', 'text', '--until', '2999-01-01', '--by', 'coordinator'), /every ruling takes a scope with --applies-to/);
   assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'loop', '--until', 'soon', '--by', 'coordinator'), /--until is a date \(yyyy-mm-dd\)/);
   assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'issue 9', '--by', 'coordinator'), /no such issue: 9/);
   assert.equal(json(root, 'decisions').length, 0, 'nothing was written');
@@ -45,7 +45,7 @@ test('a rule ends after its date, when its issue closes, or when a ruling supers
   jarl(root, 'decide', 'future', 'Standing rule.', '--applies-to', 'loop', '--until', '2999-01-01', '--by', 'coordinator');
   jarl(root, 'decide', 'while-1', 'Rule while the work is open.', '--applies-to', 'role worker', '--until', '1', '--by', 'coordinator');
   jarl(root, 'decide', 'revoked', 'A rule taken back.', '--applies-to', 'role reviewer', '--by', 'coordinator');
-  jarl(root, 'decide', 'revoke-it', 'The rule revoked is no longer needed.', '--supersedes', 'revoked', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'revoke-it', 'The rule revoked is no longer needed.', '--supersedes', 'revoked', '--by', 'coordinator');
   const live = () => json(root, 'decisions', '--live').map((d) => d.slug);
   assert.deepEqual(live(), ['future', 'while-1', 'revoke-it']);
   assert.match(jarl(root, 'decisions'), /past · by coordinator · applies to loop · until 2000-01-01 · ENDED: ended 2000-01-01/);
@@ -100,16 +100,17 @@ test('a worker holding a lease is given the rules of its role and of the issue i
   assert.deepEqual(slugs(json(root, 'next', '--as', 'jarl')), ['loop-rule', 'coordinators', 'at-merge', 'jarl:coordinator-escalates', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds']);
 });
 
-test('resume prints the rules of the whole loop and a count of the rulings, not every ruling; resume --as prints the asker\'s rules instead', () => {
+test('resume prints the jarl\'s rules and a count of the rulings, not every ruling; resume --as prints the asker\'s rules instead', () => {
   const root = rulesLoop();
   const text = jarl(root, 'resume');
   assert.doesNotMatch(text, /## Rulings in force/);
-  assert.match(text, /\n7 ruling\(s\) in force: jarl\.mjs decisions --live; resume --as <who> adds the rules that match whoever asks\n/);
-  assert.match(text, /## Rules for the whole loop \(1\)\n- loop-rule · loop · by coordinator — /);
+  assert.match(text, /\n7 ruling\(s\) in force: jarl\.mjs decisions --live; resume reads as the jarl, resume --as <who> as whoever asks\n/);
+  assert.match(text, /## Rules for the jarl \(5\)\n- loop-rule · loop · by coordinator — /);
+  assert.match(text, /\n- coordinators · role coordinator · by coordinator — Coordinators report in one line\.\n/, 'the jarl leases the issue in no slice, so it holds the coordinator\'s rules');
   assert.ok(text.includes(LONG));
-  assert.doesNotMatch(text, /Odin keeps|Coordinators report|An ended rule/);
+  assert.doesNotMatch(text, /Odin keeps|An ended rule/);
   const asked = jarl(root, 'resume', '--as', 'odin');
-  assert.doesNotMatch(asked, /## Rules for the whole loop/);
+  assert.doesNotMatch(asked, /## Rules for the jarl/);
   assert.match(asked, /\n7 ruling\(s\) in force: jarl\.mjs decisions --live\n/);
   assert.match(asked, /Rules for odin \(6\)\n- loop-rule · loop · by coordinator/);
   assert.match(asked, /Odin keeps the ui screens together\./);
@@ -123,9 +124,9 @@ test('every rule Jarl ships is quoted whole from the reference it names, and eac
   for (const r of BUILTIN_RULES) {
     assert.ok(r.slug.startsWith('jarl:'), r.slug);
     assert.ok(flat(skillText(r.source)).includes(flat(r.text)), `${r.slug} is not quoted from ${r.source}`);
-    assert.ok(r.selectors.length > 0);
+    assert.ok(r.groups.length > 0);
   }
-  const of = (role) => BUILTIN_RULES.filter((r) => r.selectors.some((s) => s.word === 'role' && s.value === role)).length;
+  const of = (role) => BUILTIN_RULES.filter((r) => r.groups.flat().some((s) => s.word === 'role' && s.value === role)).length;
   assert.deepEqual([of('reviewer'), of('worker'), of('coordinator')], [3, 1, 3]);
 });
 
@@ -145,7 +146,7 @@ test('a selector of files matches a path, a directory and a pattern; of a reposi
   jarl(root, 'new', 'in lib', '--acceptance', '[read] it works', '--files', 'src/lib/a.mjs', '--kind', 'bug');
   const loopRead = readLoop(join(root, '.jarl'));
   const reader = { roles: new Set(['worker']), slice: null, moments: new Set(['start']), issues: [loopRead.byId.get('1')] };
-  const holds = (scope) => ruleMatches(root, { selectors: parseScope(scope) }, reader);
+  const holds = (scope) => ruleMatches(root, { groups: parseScope(scope) }, reader);
   assert.ok(holds('files src/lib/a.mjs'));
   assert.ok(holds('files src/lib'));
   assert.ok(holds('files src/**/*.mjs'));
@@ -197,7 +198,7 @@ test('close offers each rule of the loop for promotion, on the owner, with four 
   jarl(root, 'decide', 'standing', 'Reports name their branch.', '--applies-to', 'loop', '--by', 'coordinator');
   jarl(root, 'decide', 'for-reviewers', 'Reviewers run the suite.', '--applies-to', 'role reviewer', '--by', 'coordinator');
   jarl(root, 'decide', 'old', 'Gone.', '--applies-to', 'loop', '--until', '2000-01-01', '--by', 'coordinator');
-  jarl(root, 'decide', 'plain', 'A ruling with no scope.', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'history', 'plain', 'A one-off decision.', '--by', 'coordinator');
   const out = json(root, 'close', '--batch');
   assert.deepEqual(out.promotion.items.map((i) => i.ruling), ['standing', 'for-reviewers']);
   const text = jarl(root, 'close', '--batch');

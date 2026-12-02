@@ -14,7 +14,7 @@ const record = (root) => ['asks.md', 'decisions.md', 'log.md'].map((f) => readFi
 test('a ratify item is answered only --by owner: any other name is refused with the form, and nothing is written', () => {
   const root = loop();
   jarl(root, 'ask', 'raised the limit to 20', '--kind', 'ratify');
-  jarl(root, 'decide', 'r', 'A rule.', '--by', 'jarl', '--area', 'svc', '--reach', '3');
+  jarl(root, 'decide', '--applies-to', 'loop', 'r', 'A rule.', '--by', 'jarl', '--area', 'svc', '--reach', '3');
   const batch = JSON.parse(jarl(root, 'close', '--batch', '--json')).batch.items[0].ask;
   const before = record(root);
   for (const id of ['a-1', batch]) {

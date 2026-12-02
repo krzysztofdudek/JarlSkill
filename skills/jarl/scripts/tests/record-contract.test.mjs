@@ -171,8 +171,8 @@ test('the record through record.mjs: a loop opened, an issue carried to done and
     assert.equal(R.addEvidence(root, '1', 'it ran in the wrong place', { retract: '2', by: 'reviewer' }).retracted, 2);
     assert.deepEqual(R.evidenceRows(R.findIssue(root, '1')).map(({ ran, saw }) => ({ ran, saw })), [{ ran: 'npm test', saw: 'ok' }]);
     assert.equal(R.addRound(root, '2', 'failed once').round, 1);
-    R.decide(root, 'one', 'first ruling');
-    R.decide(root, 'two', 'second ruling', { supersedes: 'one', settles: '2' });
+    R.decide(root, 'one', 'first ruling', { 'applies-to': 'loop' });
+    R.decide(root, 'two', 'second ruling', { 'applies-to': 'loop', supersedes: 'one', settles: '2' });
     assert.deepEqual(R.decisions(root, { live: true }).map((d) => d.slug), ['two']);
     assert.equal(R.ask(root, 'which?', { issue: '2' }).id, '001');
     assert.equal(R.answer(root, 'a-001', 'this').issue, '002');

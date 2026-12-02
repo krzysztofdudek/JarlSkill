@@ -32,7 +32,7 @@ test('a root that is not absolute is refused with the form of the call and the r
   assert.match(e.message, /"root" must be the absolute path/);
   assert.deepEqual(formOf(e.message, 'jarl_new'), { title: '<title>', by: '<who>', root: '<loop-root>' });
   assert.deepEqual(formOf(refusal(() => mcp.callTool('jarl_status', { root: '' })).message, 'jarl_status'), { root: '<loop-root>' });
-  assert.deepEqual(formOf(refusal(() => mcp.callTool('jarl_decide', { by: 'test-writer', slug: 's', text: 't', by: 'jarl', root: 5 })).message, 'jarl_decide'), { slug: '<slug>', text: '<text>', by: '<who>', root: '<loop-root>' });
+  assert.deepEqual(formOf(refusal(() => mcp.callTool('jarl_decide', { by: 'test-writer', slug: 's', text: 't', by: 'jarl', root: 5 })).message, 'jarl_decide'), { slug: '<slug>', by: '<who>', root: '<loop-root>' }, 'with no text, decide sets the scope of a ruling in force, so the text is not required');
 });
 
 test('a JARL_ROOT that is not absolute is refused with the form of the call and the root as a placeholder', () => {

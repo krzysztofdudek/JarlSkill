@@ -380,7 +380,7 @@ commands:
   log "<text>" --by who                       append one dated note to the journal; a line that reads as a filing, a move,
                                                  a round, a verdict, a retraction, an evidence row, a merge, a CI state or
                                                  a body change is refused, and the refusal names the command that writes it
-  decide <slug> "<text>" --by <who> [--quote "<his-own-words>"] [--under <slug>] [--supersedes <slug>[,<slug>...]] [--settles <ids>] [--waives-review <ids>] [--applies-to "<selectors>" [--until <date-or-id>]] [--area <type> [--reach n] [--rule <id>]]
+  decide <slug> "<text>" --by <who> --applies-to "<selectors>" [--until <date-or-id>] [--quote "<his-own-words>"] [--under <slug>] [--supersedes <slug>[,<slug>...]] [--settles <ids>] [--waives-review <ids>] [--area <type> [--reach n] [--rule <id>]]
                                                  append a ruling (slug: letters, digits, . _ -); refuses a duplicate slug;
                                                  --by, which every ruling takes, records who ruled (jarl for a choice
                                                  made under a mandate; a name that reads as owner is owner); --by owner needs --quote, his own words, kept as
@@ -394,13 +394,18 @@ commands:
                                                  with who ruled, into each named issue's evidence (its status is unchanged);
                                                  --waives-review, on a ruling by the owner alone, closes the named
                                                  issues without a review: done and the merge queue take it for the
-                                                 approve until a round, a reopen or a new commit spends it; a ruling with no
-                                                 --applies-to is a record that reaches no reader, and decide says so when its
-                                                 words read as an instruction; --applies-to makes it
-                                                 a rule with a scope, printed whole to every reader it matches: loop, or
+                                                 approve until a round, a reopen or a new commit spends it; every ruling
+                                                 takes --applies-to, and decide refuses one without: history, a one-off
+                                                 decision kept in the record that binds nothing later and is not in force
+                                                 (decide says so when its words read as an instruction), or a rule with a
+                                                 scope, printed whole to every reader it matches: loop, or
                                                  selectors joined by "and" (role, slice, moment, issue, tag, kind, tier,
-                                                 files, repo, each with one value); --until ends it after a date or when
-                                                 an issue closes, and a ruling that supersedes it revokes it; --area marks a ruling
+                                                 files, repo, each with one value), groups of them joined by "or", "and"
+                                                 binding tighter; --until ends it after a date or when
+                                                 an issue closes, and a ruling that supersedes it revokes it; with no
+                                                 text, decide <slug> --applies-to sets or changes the scope of a ruling
+                                                 in force in place, its slug, text and the owner's words kept, and logs
+                                                 the scope it had, the new one and who changed it; --area marks a ruling
                                                  about a whole type of code, --reach how many files that type holds,
                                                  --rule the graph's rule it admits on that type (its id):
                                                  close puts it to the owner for ratification

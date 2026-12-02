@@ -40,8 +40,8 @@ function world() {
 test('resume assembles every section live from the loop and the repositories its issues name, and writes nothing', () => {
   const { parent, hub, tool } = world();
   // Rulings: one in force, one superseded (left out).
-  jarl(hub, 'decide', 'old-way', 'do it the old way', '--by', 'coordinator');
-  jarl(hub, 'decide', 'new-way', 'do it the new way\nwith a second line', '--supersedes', 'old-way', '--by', 'coordinator');
+  jarl(hub, 'decide', '--applies-to', 'loop', 'old-way', 'do it the old way', '--by', 'coordinator');
+  jarl(hub, 'decide', '--applies-to', 'loop', 'new-way', 'do it the new way\nwith a second line', '--supersedes', 'old-way', '--by', 'coordinator');
   // In flight with a lease, in the tool repository, with a worker branch one commit ahead.
   jarl(hub, 'new', 'in flight one', '--repo', '../tool', '--files', 'tool/src/a.mjs', '--acceptance', '[read] works');
   jarl(hub, 'set', '1', 'in-progress', 'raised', '--branch', 'jarl/1-one', '--worker', 'w1');
@@ -68,7 +68,7 @@ test('resume assembles every section live from the loop and the repositories its
   assert.equal(r.status, 0, r.stderr);
   const t = r.stdout;
   assert.match(t, /^# Resume · ship the export command\nopened \S+ \S+ · last activity \S+ \S+\nopen 4 · in flight 2 · waiting 1 · done 0 · dropped 0 · deferred 0 · questions 1 · to ratify 1 · merged, CI pending 1 · CI red 1\n/);
-  assert.match(t, /\n1 ruling\(s\) in force: jarl\.mjs decisions --live; resume --as <who> adds the rules that match whoever asks\n\n## Rules for the whole loop \(0\)\n- \(none\)\n\n/);
+  assert.match(t, /\n1 ruling\(s\) in force: jarl\.mjs decisions --live; resume reads as the jarl, resume --as <who> as whoever asks\n\n## Rules for the jarl \(4\)\n- new-way · loop · by coordinator — do it the new way\n  with a second line\n- jarl:coordinator-escalates · role coordinator · references\/jarl\.md — /);
   assert.doesNotMatch(t, /old-way ·/, 'a superseded ruling is not in force');
   assert.match(t, /## In flight \(2\)\n- 1 in flight one · branch jarl\/1-one · worker w1 · model test-model · since \S+ \S+\n {2}→ at work: no row is owed for read lines[^\n]*\n- 5 queued five · branch jarl\/5-five · worker w5 · model test-model · since \S+ \S+\n {2}→ approved and queued[^\n]*\n/);
   assert.match(t, /## Waiting — After not settled \(1\)\n- 2 waits for one \(after 1\)\n/);
@@ -296,7 +296,7 @@ test('a copy of a live loop from before resume: resume reads it, handoff read sh
   const before = snapshot(copy);
   const r = run(copy, ['resume'], { JARL_GH: join(copy, 'no-gh') });
   assert.equal(r.status, 0, r.stderr);
-  for (const h of ['ruling(s) in force: jarl.mjs decisions --live', '## Rules for the whole loop', '## In flight', '## Questions to the owner', '## Next ready', '## Merge queue', '## Last 15 log line(s)']) assert.ok(r.stdout.includes(h), h);
+  for (const h of ['ruling(s) in force: jarl.mjs decisions --live', '## Rules for the jarl', '## In flight', '## Questions to the owner', '## Next ready', '## Merge queue', '## Last 15 log line(s)']) assert.ok(r.stdout.includes(h), h);
   assert.match(r.stdout, /the loop holds a handoff file at \.jarl\/handoff\.md/);
   const h = run(copy, ['handoff', 'read'], { JARL_GH: join(copy, 'no-gh') }).stdout;
   assert.match(h, /\n## Earlier handoff — history, written \S+ \S+, \S+ ago; not the current state\n\*\*At:\*\* /);

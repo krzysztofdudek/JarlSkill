@@ -71,8 +71,8 @@ test('a --worktree that is not on this machine yet says it was not checked, and 
 
 test('a ruling by the owner with his words and no question behind it is recorded without a note', () => {
   const root = makeLoop({ prefix: 'jarl-owner-quiet-', via: 'cli', dotGit: false });
-  const r = run(root, ['decide', 'the-choice', 'The default stays.', '--by', 'owner', '--quote', 'Leave the default.']);
+  const r = run(root, ['decide', '--applies-to', 'loop', 'the-choice', 'The default stays.', '--by', 'owner', '--quote', 'Leave the default.']);
   assert.equal(r.status, 0);
   assert.equal(r.stderr, '');
-  assert.match(jarl(root, 'decisions'), /the-choice · by owner — The default stays\. · the owner's words: "Leave the default\."/);
+  assert.match(jarl(root, 'decisions'), /the-choice · by owner · applies to loop — The default stays\. · the owner's words: "Leave the default\."/);
 });

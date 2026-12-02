@@ -8,14 +8,14 @@ import { jarlDir, today } from './where.mjs';
 import { appendAtomic, readText, writeAtomic } from './files.mjs';
 import { askNumber, idKey, issueForms, newNumber, writtenId } from './ids.mjs';
 import { loadProfile } from './profile.mjs';
-import { ASKS_FILE, DECISIONS_FILE, STAMP_SRC, answeredLines, appendDecision, appendLog, appendLogLines, asksAt, asksPath, firstLine, goalLines, loadDecisions, markDecision, parseStamp, readGoal, supersedesList, WITHDRAWN } from './journal.mjs';
+import { ASKS_FILE, DECISIONS_FILE, STAMP_SRC, answeredLines, appendDecision, appendLog, appendLogLines, asksAt, asksPath, firstLine, goalLines, loadDecisions, markDecision, parseStamp, readGoal, setAppliesTo, supersedesList, WITHDRAWN } from './journal.mjs';
 import { OWNER, carryingOwnersWords, needNoOwnersWords, quoteShown, rulingAuthor } from './owner.mjs';
 import { findIssue, freeBlock, loadIssues, noteText, parseIssue, placeEvidence, setSection } from './issues.mjs';
 import { tipLinesOf } from './repositories.mjs';
 import { readLoop } from './loop.mjs';
 import { sliceNamed } from './slices.mjs';
 import { issuesFor } from './shared.mjs';
-import { appliesToLine, loopRules, needKnownRepos, needRuleRole, parseScope, parseUntil, ruleReachesRole, underText, withUnder } from './rules.mjs';
+import { SCOPE_SHAPE, appliesToLine, isHistory, loopRules, needKnownRepos, needRuleRole, parseScope, parseUntil, ruleReachesRole, underText, withUnder } from './rules.mjs';
 
 // ---- questions to the owner and the handoff -------------------------------------------------
 
@@ -304,12 +304,13 @@ function scopeOf(root, flags) {
     return null;
   }
   need(typeof flags['applies-to'] === 'string', '--applies-to names whom the rule applies to, as text', () => ({ flag: '--applies-to', value: '<selectors>' }));
-  const selectors = parseScope(flags['applies-to']);
-  needKnownRepos(root, readLoop(jarlDir(root)), selectors, fieldText(flags['applies-to']));
+  const groups = parseScope(flags['applies-to']);
+  needKnownRepos(root, readLoop(jarlDir(root)), groups, fieldText(flags['applies-to']));
+  need(flags.until === undefined || !isHistory(groups), '--until ends a rule; history is a one-off decision that binds nothing later, so it takes no end', () => ({ rename: '--until', to: '<no-flag-here>' }));
   const until = flags.until === undefined ? null : parseUntil(String(flags.until));
   if (until && until.issue) [{ id: until.issue }] = issuesFor(root, until.issue);
-  for (const s of selectors.filter((x) => x.word === 'issue')) [{ id: s.value }] = issuesFor(root, s.value);
-  return appliesToLine(selectors, until);
+  for (const s of groups.flat().filter((x) => x.word === 'issue')) [{ id: s.value }] = issuesFor(root, s.value);
+  return appliesToLine(groups, until);
 }
 
 // The owner's words as a row ends with them: after the separator, the last thing in the line.
@@ -337,7 +338,9 @@ function copiedQuestion(ask) {
 // --by that reads as it is it (rulingAuthor). The owner's words reach the record from --quote alone: the ruling's text and
 // every other flag are refused when they hold the marker in a spelling the check reads, and the row each settled issue gets names who ruled.
 export function cmdDecide(root, slug, ruling, flags = {}) {
+  if (slug && ruling === undefined && flags['applies-to'] !== undefined) return setScope(root, slug, flags);
   need(slug && ruling, `decide requires <slug> "<text>"`, () => [...(slug ? [] : [{ arg: 0, value: '<slug>' }]), ...(ruling ? [] : [{ arg: 1, value: '<text>' }])]);
+  need(flags['applies-to'] !== undefined, `every ruling takes a scope with --applies-to: ${SCOPE_SHAPE}`, () => ({ flag: '--applies-to', value: '<selectors>' }));
   const by = flags.by === undefined ? 'coordinator' : rulingAuthor(flags.by);
   const byOwner = by === OWNER;
   need(flags.quote === undefined || typeof flags.quote === 'string', '--quote is the owner\'s own words, as text', () => ({ flag: '--quote', value: '<his-own-words>' }));
@@ -384,6 +387,24 @@ export function cmdDecide(root, slug, ruling, flags = {}) {
     carryingOwnersWords([endOfRow(shown)], () => appendRuling(root, waives, `Ruling ${slug} (by owner) waives the review: ${firstLine(oneBreak(ruling).trim(), `${DECISIONS_FILE}, ruling ${slug}`)} · ${shown}`, tipLinesOf(root, waives)));
   }
   return { slug, by, ...(waives.length ? { waives: waives.map((i) => i.id) } : {}), ...(quote ? { quote } : {}), ...(under ? { under } : {}), ...(appliesTo ? { appliesTo } : {}), supersedes: flags.supersedes === undefined ? null : (supersedesList(flags.supersedes) ?? []).join(', '), settles: settles.map((i) => i.id), ...(area ? { area, reach, ...(rule ? { rule } : {}) } : {}) };
+}
+
+// The flags of a new ruling, which a scope change does not take.
+const NEW_RULING_FLAGS = ['quote', 'under', 'supersedes', 'settles', 'waives-review', 'area', 'reach', 'rule'];
+// decide <slug> --applies-to "<selectors>" [--until <date-or-id>] --by <who>, with no text: the scope of a ruling in force is
+// set or changed in place, under its own slug, its text and the owner's words untouched; the log keeps the scope it had, the
+// one it has now and who changed it. The views read the new scope at once.
+function setScope(root, slug, flags) {
+  for (const f of NEW_RULING_FLAGS) need(flags[f] === undefined, `--${f} goes with a new ruling: decide ${slug} with no text changes only the scope of a ruling in force`, () => ({ rename: `--${f}`, to: '<no-flag-here>' }));
+  const by = flags.by === undefined ? 'coordinator' : rulingAuthor(flags.by);
+  const d = loadDecisions(root).find((x) => x.slug === slug);
+  need(d, `no ruling ${slug} in ${DECISIONS_FILE} to give a scope — a new ruling takes its text: ${jarlLine('decide', slug, '<text>', '--applies-to', fieldText(flags['applies-to'] ?? ''), '--by', '<who>')}`, () => ({ arg: 1, value: '<text>' }));
+  need(!d.supersededBy, `${slug} is superseded by ${d.supersededBy}: give the scope to the ruling in force`, () => ({ arg: 0, value: hole('<a-ruling-in-force>') }));
+  const appliesTo = scopeOf(root, flags);
+  need(appliesTo !== d.appliesTo, `${slug} already applies to ${appliesTo}`, () => ({ flag: '--applies-to', value: hole('<selectors>') }));
+  setAppliesTo(root, slug, appliesTo);
+  appendLog(root, `scope of ${slug} · applies to ${appliesTo} · was ${d.appliesTo ?? 'no scope'} · by ${by}`);
+  return { slug, by, appliesTo, was: d.appliesTo };
 }
 
 // retract <slug> supersession "<why>" --by <who>: a supersession written by mistake is taken back. The ruling is in force
@@ -494,11 +515,13 @@ export const PROMOTION_OPTIONS = Object.freeze([
   { label: 'drop', effect: 'dropped with the loop' },
 ]);
 // The promotion offer: every open question offering a rule of the loop for promotion, and new ones filed, on the owner, for
-// each rule of the loop in force (its own, not Jarl's) that no question has offered yet. Nothing here blocks anything.
+// each rule of the loop in force (its own, not Jarl's) that no question has offered yet. An area ruling is not offered: its
+// ratification is how it goes on. Nothing here blocks anything.
 export function promotionBatch(root) {
   const loop = readLoop(jarlDir(root));
   const offered = new Set(loop.asks.filter((a) => a.kind === 'rule' && a.ruling).map((a) => a.ruling));
-  const rules = loopRules(loop, today()).filter((r) => !r.ended && !r.unread && !offered.has(r.slug));
+  const areas = new Set(loop.decisions.filter((d) => d.area).map((d) => d.slug));
+  const rules = loopRules(loop, today()).filter((r) => !r.ended && !r.unread && !offered.has(r.slug) && !areas.has(r.slug));
   const filed = rules.map((r) => cmdAsk(root, `rule ${r.slug} · ${r.scope}: "${firstSentence(r.text)}" — what becomes of it when the loop closes`, { kind: 'rule', ruling: r.slug, to: OWNER, option: PROMOTION_OPTIONS.map((o) => `${o.label}: ${o.effect}`) }).id);
   const items = loadAsks(root).filter((a) => a.kind === 'rule' && a.ruling && a.state === 'open').map((a) => ({ ask: `a-${a.id}`, ruling: a.ruling, question: a.question }));
   return { items, filed: filed.map((id) => `a-${id}`) };
@@ -520,7 +543,7 @@ export function cmdDecisions(root, flags = {}) {
   const live = flags.live ? all.filter((d) => !d.supersededBy && !d.ended) : all;
   if (flags.as === undefined) return live;
   const role = needRuleRole(flags.as);
-  return live.filter((d) => ruleReachesRole(ends.get(d.slug) ?? { selectors: null }, role));
+  return live.filter((d) => ruleReachesRole(ends.get(d.slug) ?? { groups: null }, role));
 }
 // The rulings in force, as decisions --live counts them, whose Settles names an issue the loop holds that is neither done
 // nor dropped (in a status that settles none of the issues waiting on it), each with those issues and their status: work
@@ -538,6 +561,7 @@ export function unsettledRulings(loop) {
 export const unsettledText = (u) => `settles ${u.issues.map((i) => `${i.id} (${i.status})`).join(', ')}`;
 // decide: what was ruled, and what the ruling did to the others.
 export function renderDecide(out) {
+  if (out.was !== undefined) return `scope of ${out.slug} set by ${out.by}: applies to ${out.appliesTo} (was ${out.was ?? 'no scope'})`;
   const area = out.area ? ` · area ${out.area}${out.reach !== null ? ` (${out.reach} file${out.reach === 1 ? '' : 's'})` : ''}${out.rule ? ` · rule ${out.rule}` : ''} · put to ratification at close` : '';
   return `decided ${out.slug} · by ${out.by}${out.appliesTo ? ` · applies to ${out.appliesTo}` : ''}${out.under ? ` · under ${out.under}` : ''}${out.supersedes ? ` · supersedes ${out.supersedes}` : ''}${out.settles.length ? ` · written into ${out.settles.join(', ')}` : ''}${area}`;
 }
@@ -550,7 +574,7 @@ export function renderDecisions(rows) {
     const quoted = d.quote ? ` · ${quoteShown(d.quote.split('\n')[0].slice(0, 160))}` : '';
     const answered = answeredLines(d);
     const shown = answered ? `${answered.answer.slice(0, 160)} · ${answered.question.slice(0, 160)}` : (d.ruling.split('\n').find((l) => l.trim()) || '').slice(0, 160);
-    const scope = d.appliesTo ? ` · applies to ${d.appliesTo}${d.ended ? ` · ENDED: ${d.ended}` : ''}${d.unread ? ` · reaches no one: ${d.unread}` : ''}` : '';
+    const scope = d.appliesTo ? ` · applies to ${d.appliesTo}${d.ended && d.appliesTo !== 'history' ? ` · ENDED: ${d.ended}` : ''}${d.unread ? ` · reaches no one: ${d.unread}` : ''}` : '';
     return `${d.date} · ${d.slug}${d.by ? ` · by ${d.by}` : ''}${d.under ? ` · ${underText(d)}` : ''}${scope}${area}${d.supersededBy ? ` · SUPERSEDED by ${d.supersededBy}` : ''}${d.supersedes ? ` · supersedes ${d.supersedes}` : ''} — ${shown}${quoted}`;
   }).join('\n');
 }

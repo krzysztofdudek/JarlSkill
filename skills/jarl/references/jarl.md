@@ -85,11 +85,11 @@ Three questions, and one rule beside them: **who does the work never judges it, 
 
 1. **Is it reserved to the owner?** What leaves the machine or cannot be taken back: a publish, a push, a tag, a deleted branch, a merge to `main`. What the tools' law keeps for a person: ratifying a rule, a suppression, a `review_by`, the architecture file. What the product is and when it ships. And the five stop cases of [SKILL.md](../SKILL.md#the-rules-that-never-bend). An unknown case counts as reserved. Ask, and hold only what depends on the answer.
 2. **Whom does it bind?** One issue: its worker. One slice: its coordinator. The loop: the jarl. The goal or a whole type of code: the owner.
-3. **The owner's by reach and not reserved?** Decide provisionally: `decide <slug> "<text>" --by jarl`, then `ask "<text>" --kind ratify --issue <id> --by jarl`. It blocks nothing; a rejected choice is undone by a new issue.
+3. **The owner's by reach and not reserved?** Decide provisionally: `decide <slug> "<text>" --by jarl --applies-to "<selectors>"`, then `ask "<text>" --kind ratify --issue <id> --by jarl`. It blocks nothing; a rejected choice is undone by a new issue.
 
 To ask, `ask "<text>" --by <who>` with what you found, the options with their cost and your recommendation; `answer <id> "<text>" --by <who>` records his answer as a ruling. `--kind stuck --issue <id>` holds one issue; everything else keeps moving, and the loop neither waits for him nor guesses for him. A worker's `stuck` goes to its director, a coordinator's escalation to the jarl, the jarl's to the owner.
 
-A ruling that reaches every file of one type of code is `decide <slug> "<text>" --by <who> --area <type> --reach <n>` (and `--rule <id>` for a rule of the graph); `close` batches them for the owner (see [Area rulings](commands.md#area-rulings)). A rule for one role, slice, tag or moment takes `--applies-to` and reaches whoever matches it through `resume --as` and `next --as`.
+Every ruling takes `--applies-to`: `history` for a one-off decision that binds nothing later and is not in force, `loop` for every reader, or the selectors of a rule for one role, slice, tag or moment, which reaches whoever matches it through `resume --as` and `next --as`. A ruling that reaches every file of one type of code is `decide <slug> "<text>" --by <who> --applies-to "<selectors>" --area <type> --reach <n>` (and `--rule <id>` for a rule of the graph); `close` batches them for the owner (see [Area rulings](commands.md#area-rulings)).
 
 To the owner: one sentence of state at boot, plain words, no internal names; "how is it going" gets an assessment, not a list. `next --as owner --all` is what is on him.
 

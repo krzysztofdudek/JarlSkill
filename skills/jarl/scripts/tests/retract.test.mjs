@@ -251,7 +251,7 @@ test('show --json and resume leave a retracted note and the reason of its retrac
   assert.match(full, /the owner withdrew the subject/, 'and the reason');
   assert.equal(JSON.parse(full).retractedNotes, undefined);
   const resume = jarl(root, 'resume');
-  assert.doesNotMatch(resume, /second note|subject|withdrew/, 'the log tail leaves out the line of the note and the line that retracts it');
+  assert.doesNotMatch(resume.slice(resume.indexOf('## Last')), /second note|subject|withdrew/, 'the log tail leaves out the line of the note and the line that retracts it');
   assert.match(resume, /^- [^\n]* · 001 evidence · the first note stays$/m, 'the other lines of the tail stay');
   assert.match(resume, /^\(1 note retracted, not shown; the reasons are in the log and in show --full\)$/m);
   const data = JSON.parse(jarl(root, 'resume', '--json'));
@@ -340,7 +340,7 @@ test('a retracted note of one issue hides nothing of another issue\'s notes with
 test('a retracted ruling note of several lines, written by decide or by an answer, hides its own line and nothing that starts like it', () => {
   const root = loop();
   const id = started(root);
-  jarl(root, 'decide', 'the-way', 'we go this way\nand not the other\n# a heading line', '--by', 'jarl', '--settles', id);
+  jarl(root, 'decide', '--applies-to', 'loop', 'the-way', 'we go this way\nand not the other\n# a heading line', '--by', 'jarl', '--settles', id);
   jarl(root, 'ask', 'which way now?', '--issue', id);
   jarl(root, 'answer', 'a-1', 'this way\nfor now', '--by', 'jarl');
   jarl(root, 'evidence', id, 'Ruling the-way (by jarl): we go this way');

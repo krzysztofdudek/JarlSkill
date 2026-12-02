@@ -212,7 +212,7 @@ test('a row, a note, a ruling, an answer, a Deferred reason and a retraction eac
   const root = fresh(2);
   jarl(root, 'evidence', '1', '--line', '1', '--ran', 'npm test', '--saw', 'red');
   jarl(root, 'evidence', '1', 'a free note');
-  jarl(root, 'decide', 'probe-ruling', 'the probe settles on the split', '--settles', '1', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'probe-ruling', 'the probe settles on the split', '--settles', '1', '--by', 'coordinator');
   jarl(root, 'ask', 'keep the split?', '--kind', 'ratify', '--issue', '1');
   jarl(root, 'answer', 'a-1', 'yes, kept', '--by', 'owner');
   jarl(root, 'evidence', '1', '--line', '1', '--ran', 'npm test', '--saw', 'green');
@@ -274,7 +274,7 @@ test('a section that already holds content and no sub-heading is never converted
   // Both writers are the same here: the rows of the section, then the note.
   jarl(root, 'evidence', '1', '--line', '1', '--ran', 'next', '--saw', 'ok');
   jarl(root, 'evidence', '1', 'another note');
-  jarl(root, 'decide', 'u-ruling', 'a ruling', '--settles', '1', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'u-ruling', 'a ruling', '--settles', '1', '--by', 'coordinator');
   jarl(root, 'set', '1', 'deferred', 'wait');
   assert.equal(noMark(evidence(root, 1).trim()), '## Evidence\n\n- **ran:** old · **saw:** ok\n\nan old note\n- **ran:** next · **saw:** ok\n\nanother note\n\nRuling u-ruling (by coordinator): a ruling\n\nDeferred: wait');
   assert.doesNotMatch(evidence(root, 1), /^### /m);
