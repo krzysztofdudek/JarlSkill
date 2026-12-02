@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { jarl, refuses, run, loop as makeLoop, SPAWN_TIMEOUT } from './helpers.mjs';
+import { USAGE } from '../jarl.mjs';
 
 const mcp = await import('../jarl-mcp.mjs');
 
@@ -17,7 +18,10 @@ test('round takes its count of findings as --finding-count, and --findings still
   jarl(root, 'set', '1', 'in-progress', 'go', '--branch', 'jarl/1-work', '--worker', 'w1', '--model', 'm1');
   const old = run(root, ['round', '1', 'the count is off by one', '--findings', '2']);
   assert.equal(old.status, 0, old.stderr);
-  assert.match(old.stderr, /note: --findings is the name round takes its count of findings under; --finding-count is the name to use/);
+  assert.match(old.stderr, /note: --findings is the old name of the count of findings and still works; --finding-count is the current name, use it/);
+  const field = mcp.buildTools().find((t) => t.name === 'jarl_round').inputSchema.properties.findings;
+  assert.match(field.description ?? '', /old name of finding-count/);
+  assert.match(USAGE, /--findings is the old name of the same count/);
   assert.match(refuses(root, 'round', '1', 'red', '--finding-count', 'many'), /--finding-count must be a whole number/);
   assert.match(refuses(root, 'round', '1', 'red', '--findings', 'many'), /--finding-count must be a whole number/);
   assert.match(refuses(root, 'round', '1', 'red', '--findings', '2', '--finding-count', '3'), /--findings and --finding-count are one count/);
