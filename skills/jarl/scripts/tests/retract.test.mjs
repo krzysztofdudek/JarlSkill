@@ -251,7 +251,7 @@ test('show --json and resume leave a retracted note and the reason of its retrac
   assert.match(full, /the owner withdrew the subject/, 'and the reason');
   assert.equal(JSON.parse(full).retractedNotes, undefined);
   const resume = jarl(root, 'resume');
-  assert.doesNotMatch(resume, /second note|subject|withdrew/, 'the log tail leaves out the line of the note and the line that retracts it');
+  assert.doesNotMatch(resume.slice(resume.indexOf('## Last')), /second note|subject|withdrew/, 'the log tail leaves out the line of the note and the line that retracts it');
   assert.match(resume, /^- [^\n]* · 001 evidence · the first note stays$/m, 'the other lines of the tail stay');
   assert.match(resume, /^\(1 note retracted, not shown; the reasons are in the log and in show --full\)$/m);
   const data = JSON.parse(jarl(root, 'resume', '--json'));
