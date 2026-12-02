@@ -316,6 +316,17 @@ test('the library offers no one-off decision and no rule that has ended for prom
   assert.deepEqual([batch.items, batch.filed], [[], []]);
 });
 
+test('the library offers no rule whose scope does not read for promotion, and close --batch lists none', async () => {
+  const R = await import('../record.mjs');
+  const root = loop();
+  jarl(root, 'decide', 'garbled', 'Reports name their branch.', '--applies-to', 'loop', '--by', 'jarl');
+  writeFileSync(join(root, '.jarl', 'decisions.md'), decisionsFile(root).replace('**Applies to:** loop', '**Applies to:** colour blue'));
+  assert.throws(() => R.ask(root, 'what becomes of garbled?', { kind: 'rule', ruling: 'garbled', option: ['carry: next loop', 'drop: with the loop'], by: 'jarl' }), /garbled has a scope that does not read \([^)]+\): only a rule in force is offered for promotion/);
+  assert.equal(R.loadAsks(root).length, 0, 'nothing was filed');
+  const batch = json(root, 'close', '--batch').promotion;
+  assert.deepEqual([batch.items, batch.filed], [[], []]);
+});
+
 test('a plain close that removes the loop names no answer for the promotion questions that left with it', () => {
   const root = loop();
   jarl(root, 'decide', 'standing', 'Reports name their branch.', '--applies-to', 'loop', '--by', 'coordinator');
