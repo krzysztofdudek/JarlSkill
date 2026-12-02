@@ -242,7 +242,7 @@ commands:
                                                  via N"; --slice <coordinator> offers only the
                                                  issues of that coordinator's slice: across slices only leases hold, and
                                                  an open issue reserves its files against the issues of its own slice
-  review <ids> <verdict> --by <reviewer> --model <model-id> [--relayed] [--bot] [--artifact <path>] [--outside "<finding-outside-the-issue>"]... [--field "<name=value>"]... "<text>"
+  review <ids> <verdict> --by <reviewer> --model <model-id> [--relayed] [--bot] [--artifact <path>] [--outside "<finding-outside-the-issue>"]... [--follow-up "<follow-up-finding>"]... [--field "<name=value>"]... "<text>"
                                                  the reviewer's verdict; --model is the model the reviewer was raised on
                                                  (stored as given); --artifact is the render or file the verdict judged:
                                                  the value is a relative path inside the repository the work is in,
@@ -265,8 +265,12 @@ commands:
                                                  own; --bot records it as the verdict of the bot --by names; --outside (repeatable) is a finding outside the issue: each is
                                                  filed as a new issue, Found by the reviewer and Where the review, and
                                                  never turns the verdict to changes, so changes whose only Critical or
-                                                 Important findings are outside is refused; --field (repeatable) is a
-                                                 field the profile declares, on each issue --outside files; every finding
+                                                 Important findings are outside is refused; --follow-up (repeatable,
+                                                 approve only) is a finding of the issue that blocks nothing: each is
+                                                 filed as a new issue the same way, with a Source review-of-<id>#<key>
+                                                 that points back, and the approved issue goes done while it stays
+                                                 open; --field (repeatable) is a
+                                                 field the profile declares, on each issue --outside or --follow-up files; every finding
                                                  passes the filing's checks before anything is written; --by is required, recorded with its kind
                                                  (self for "self" or anyone who has held the issue's lease, across
                                                  takeovers, or the lease of another issue on its Branch — refused on an approve;

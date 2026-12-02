@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A rule scoped to a repository (`decide --applies-to "repo <name-or-path>"`) now reaches the issues that name that repository whether the rule and the issue write it as a name or as a path, and `decide` refuses a repository the loop does not know instead of saving a rule that reaches nobody.
 - On Windows, a brief names a worktree with backslashes, as the platform does.
 - A light issue closes without a review once each of its test, check and compare lines has its worker's row; `next` offers the merge or the close, not a reviewer. A light issue with a read line, and every standard or strong issue, still needs an approve.
+- `review <id> approve --follow-up "<finding>"` files each finding that blocks nothing as a new issue that points back to the reviewed one, so a remark no longer costs a round; the approved issue goes done while those stay open.
 
 - On Windows, the form a refused call prints carries an empty `--root=` as given, instead of naming the loop root by its placeholder.
 - On Windows, the `git` commands Jarl prints for a kept worktree and for a merge that moved past its review are quoted for PowerShell and cmd, and a record file that came back with CRLF keeps its line endings when Jarl writes to it.

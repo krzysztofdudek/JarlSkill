@@ -50,7 +50,7 @@ export function cmdReview(root, rawIds, verdict, findings, flags = {}) {
   needNoOwnersWords('the review', findings, flags);
   need(verdict === 'approve' || verdict === 'changes' || verdict === 'retract', `review takes approve or changes (got "${verdict}")`, () => [...(rawIds === undefined ? [{ arg: 0, value: '<ids>' }] : []), { arg: 1, value: hole('<verdict>') }, ...(findings === undefined ? [{ arg: 2, value: '<what-was-read-and-found>' }] : []), ...(flags.by === undefined ? [{ flag: '--by', value: '<reviewer>' }] : [])]);
   // A retraction takes an approve back and files nothing: a finding outside the issue, or a field for one, goes with a verdict.
-  need(verdict !== 'retract' || (flags.outside === undefined && flags.field === undefined), 'a retraction files no finding outside the issue: a finding outside the issue goes with a verdict, review <ids> <verdict> --outside', () => [{ drop: '--outside' }, { drop: '--field' }]);
+  need(verdict !== 'retract' || (flags.outside === undefined && flags.field === undefined && flags['follow-up'] === undefined), 'a retraction files no finding outside the issue: a finding outside the issue goes with a verdict, review <ids> <verdict> --outside', () => [{ drop: '--outside' }, { drop: '--field' }, { drop: '--follow-up' }]);
   if (verdict === 'retract') return retractReview(root, rawIds, findings, flags);
   need(findings, `review requires "<text>" — what was read and what was found, even when nothing`, () => ({ arg: 2, value: '<what-was-read-and-found>' }));
   const words = String(findings).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
@@ -63,7 +63,11 @@ export function cmdReview(root, rawIds, verdict, findings, flags = {}) {
   if (verdict === 'approve') for (const issue of issues) { const refusal = unattributedRefusal(issue, 'approved'); need(!refusal, issues.length > 1 ? nothingWritten(refusal) : refusal, refiled); }
   const severities = SEVERITIES.filter((s) => findings.includes(s));
   const outside = outsideFindings(flags.outside);
-  need(flags.field === undefined || outside.length, '--field names a field of the issues --outside files, and the call gives no --outside', () => ({ drop: '--field' }));
+  // A finding of the issue that blocks nothing goes with an approve, filed as an issue of its own: a round is for work that
+  // misses its acceptance.
+  const followUps = outsideFindings(flags['follow-up'], FOLLOW_UP);
+  need(verdict === 'approve' || !followUps.length, '--follow-up goes with approve: it files a finding that blocks nothing as a new issue, and a finding that blocks the acceptance is a changes verdict and a round', () => [{ drop: '--follow-up' }, { arg: 1, value: hole('<verdict>') }]);
+  need(flags.field === undefined || outside.length || followUps.length, '--field names a field of the issues --outside files, and the call gives no --outside', () => ({ drop: '--field' }));
   // The model the call named stays in every form it is refused with.
   const withModel = flags.model !== undefined ? [{ flag: '--model', value: hole('<model-id>') }] : [];
   if (verdict === 'changes') {
@@ -98,12 +102,15 @@ export function cmdReview(root, rawIds, verdict, findings, flags = {}) {
   // of them writes nothing at all; then each is filed, as a new issue, and the verdict's entry names the issue it became
   // under the findings of the issue itself. They are filed in the order given, each taking the next number, so each is
   // checked with the number it would take.
-  const numbers = outside.length ? nextIssueNumbers(root, outside.length) : [];
-  outside.forEach((o, k) => fileOutside(root, issues, by, o, flags, withModel, true, numbers[k]));
+  const filings = [...outside, ...followUps.map((o) => ({ ...o, followUp: true }))];
+  const numbers = filings.length ? nextIssueNumbers(root, filings.length) : [];
+  filings.forEach((o, k) => fileOutside(root, issues, by, o, flags, withModel, true, numbers[k]));
   // One verdict given on several issues is one review: each of its lines carries the same batch id.
   const batch = issues.length > 1 ? newIssueKey(stamp()) : null;
   const filed = outside.map((o) => fileOutside(root, issues, by, o, flags, withModel, false));
-  const recorded = filed.length ? `${String(findings).trim()}\n${filed.map((f) => `outside the issue, filed as ${f.id}: ${f.first}`).join('\n')}` : findings;
+  const followed = followUps.map((o) => fileOutside(root, issues, by, { ...o, followUp: true }, flags, withModel, false));
+  const named = [...filed.map((f) => `outside the issue, filed as ${f.id}: ${f.first}`), ...followed.map((f) => `follow-up, filed as ${f.id}: ${f.first}`)];
+  const recorded = named.length ? `${String(findings).trim()}\n${named.join('\n')}` : findings;
   // The whole findings go under the issue's ## Reviews (before Evidence, which stays last); the log keeps the verdict
   // line the gate reads, the first line of the findings and a pointer.
   const day = stamp().slice(0, 10);
@@ -151,7 +158,7 @@ export function cmdReview(root, rawIds, verdict, findings, flags = {}) {
     const text = g ? unclearedText(written, now, g) : null;
     return text ? { text, cause: g.uncleared.cause } : null;
   };
-  return oneOrMany(rawIds, issues.map((issue, n) => ({ id: issue.id, verdict, ...(by ? { by, kind: kinds[n] } : {}), ...(model !== undefined ? { model } : {}), ...(relayed ? { relayed } : {}), ...(batch ? { batch } : {}), ...(artifact !== undefined ? { artifact } : {}), severities, ...(filed.length ? { filed: filed.map((f) => f.id) } : {}), acceptance: (issue.sections.acceptance || '').trim(), ...(flags.caller === 'cli' ? { next: nextAfterVerdict(issue, verdict, kinds[n], loop && verdict === 'approve' ? ownerLineWait(root, loop, issue) : null, modelOf(issue), unclearedOf(issue), closeForm(loop ? loop.profile : loadProfile(root), issue.id)) } : {}), ...noteOf(issue, n) })));
+  return oneOrMany(rawIds, issues.map((issue, n) => ({ id: issue.id, verdict, ...(by ? { by, kind: kinds[n] } : {}), ...(model !== undefined ? { model } : {}), ...(relayed ? { relayed } : {}), ...(batch ? { batch } : {}), ...(artifact !== undefined ? { artifact } : {}), severities, ...(filed.length ? { filed: filed.map((f) => f.id) } : {}), ...(followed.length ? { followUps: followed.map((f) => f.id) } : {}), acceptance: (issue.sections.acceptance || '').trim(), ...(flags.caller === 'cli' ? { next: nextAfterVerdict(issue, verdict, kinds[n], loop && verdict === 'approve' ? ownerLineWait(root, loop, issue) : null, modelOf(issue), unclearedOf(issue), closeForm(loop ? loop.profile : loadProfile(root), issue.id)) } : {}), ...noteOf(issue, n) })));
 }
 
 // An --artifact value: the render or file a verdict judged, stored as given, trimmed of the plain spaces around it. The
@@ -246,12 +253,15 @@ function unprovedNote(loop, issue) {
 }
 
 
-// The findings a review gives outside the issue (--outside, repeatable), each a text with words in it, as written.
-function outsideFindings(raw) {
+// The findings a review files as new issues, each a text with words in it, as written: outside the issue (--outside,
+// repeatable), or of the issue and blocking nothing (--follow-up, repeatable, with FOLLOW_UP).
+const OUTSIDE = { what: 'a finding outside the issue', placeholder: '<finding-outside-the-issue>' };
+const FOLLOW_UP = { what: 'a follow-up finding', placeholder: '<follow-up-finding>' };
+function outsideFindings(raw, kind = OUTSIDE) {
   const given = raw === undefined ? [] : [].concat(raw);
   for (const v of given) {
     const said = (String(v ?? '').match(/[\p{L}\p{N}]/gu) || []).length;
-    need(typeof v === 'string' && said >= 2, `a finding outside the issue needs words — what was found and where (got "${String(v ?? '').trim().slice(0, 20)}")`, () => ({ replace: String(v ?? ''), value: hole('<finding-outside-the-issue>') }));
+    need(typeof v === 'string' && said >= 2, `${kind.what} needs words — what was found and where (got "${String(v ?? '').trim().slice(0, 20)}")`, () => ({ replace: String(v ?? ''), value: hole(kind.placeholder) }));
   }
   return given.map((v) => ({ given: v, text: bodyText(v).trim() }));
 }
@@ -262,13 +272,15 @@ const REVIEW_TAKES = new Set(['--field', '--root']);
 // One finding outside the reviewed issues, filed as a new issue (Found by the reviewer, Where the review of the reviewed
 // issues, ruling outside-finding-found-by-reviewer-where-names-the-review): its title the finding's first line, its What
 // the finding, the fields the review's --field gives (a field the profile defaults takes its default), and the Repo the
-// reviewed issues hold. Dry, it runs every check of the filing with the number it would
+// reviewed issues hold. A follow-up (o.followUp) also carries a Source that points back to each reviewed issue,
+// review-of-<id>#<key>, the key new to this filing. Dry, it runs every check of the filing with the number it would
 // take (`number`) and writes nothing; a refusal names the finding, and ends with the form of the review: the filing's own
 // fix where review takes it, else the finding's place.
 function fileOutside(root, issues, by, o, flags, withModel, dry, number) {
   const first = o.text.split('\n')[0].trim();
   const title = first.length > OUTSIDE_TITLE_CHARS ? `${first.slice(0, OUTSIDE_TITLE_CHARS - 1)}…` : first;
-  const opts = { what: o.text, 'found-by': by, where: `the review of ${issues.map((i) => i.id).join(', ')}`, ...(flags.field !== undefined ? { field: flags.field } : {}) };
+  const source = o.followUp ? { source: issues.map((i) => `review-of-${i.id}#${newIssueKey(stamp())}`).join(',') } : {};
+  const opts = { what: o.text, 'found-by': by, where: `the review of ${issues.map((i) => i.id).join(', ')}`, ...source, ...(flags.field !== undefined ? { field: flags.field } : {}) };
   const from = { dry, repoOf: issues.map((i) => i.file), ...(dry ? { number } : {}) };
   if (!dry) return { id: cmdNew(root, title, opts, from).id, first };
   try { cmdNew(root, title, opts, from); } catch (e) {
@@ -276,12 +288,13 @@ function fileOutside(root, issues, by, o, flags, withModel, dry, number) {
     const fixes = [].concat(e.ready);
     const kept = fixes.every((f) => f && typeof f === 'object' && REVIEW_TAKES.has(f.flag));
     const shown = first.length > 60 ? `${first.slice(0, 59)}…` : first;
+    const kind = o.followUp ? FOLLOW_UP : OUTSIDE;
     // A field's tag pair in the finding: the filing's reason names a flag of new, which review does not take.
     const tag = /holds an opening and a closing (\w+) tag in angle brackets/.exec(e.reason);
     const why = tag ? `it holds an opening and a closing ${tag[1]} tag in angle brackets, which the text of an issue never holds: write the finding without the tag pair, or put the tags in backticks` : e.reason;
     // A reason that names a view ends with that view and the call's own form, as import does.
     const view = fixes.find((f) => f && typeof f === 'object' && f.first);
-    refuse(`the finding outside the issue "${shown}" cannot be filed: ${why}${/nothing was written/.test(why) ? '' : ' — nothing was written'}`, view ? [{ first: view.first }, { retry: true }] : [...(kept ? fixes : [{ replace: String(o.given), value: hole('<finding-outside-the-issue>') }]), { flag: '--by', value: hole('<reviewer>') }, ...withModel]);
+    refuse(`${o.followUp ? 'the follow-up finding' : 'the finding outside the issue'} "${shown}" cannot be filed: ${why}${/nothing was written/.test(why) ? '' : ' — nothing was written'}`, view ? [{ first: view.first }, { retry: true }] : [...(kept ? fixes : [{ replace: String(o.given), value: hole(kind.placeholder) }]), { flag: '--by', value: hole('<reviewer>') }, ...withModel]);
   }
   return null;
 }
