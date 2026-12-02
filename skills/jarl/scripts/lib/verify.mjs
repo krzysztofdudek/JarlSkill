@@ -214,12 +214,12 @@ function retractionChecks(events, add) {
 // machine. A Repo that holds a path is not a name and is not checked here.
 function repositoryChecks(root, loop, add, notes, profile) {
   const named = new Map();
-  const live = new Set();
+  const live = new Map();
   for (const i of loop.issues) {
     for (const v of reposNamed(i)) {
       if (repoValueKind(root, v) !== 'name') continue;
       named.set(v, [...(named.get(v) || []), i.id]);
-      if (profile.unfinished(i.status)) live.add(v);
+      if (profile.unfinished(i.status) && !live.has(v)) live.set(v, i);
     }
   }
   for (const name of new Set([...named.keys(), ...declaredNames(root)])) {
@@ -227,7 +227,9 @@ function repositoryChecks(root, loop, add, notes, profile) {
     const cited = named.get(name) ? ` (named by issue ${named.get(name).join(', ')})` : '';
     // A name only finished issues hold needs no declaration: no command acts on their code, and retract takes it back.
     if (id.state === 'undeclared' && !live.has(name)) continue;
-    if (id.state === 'undeclared') add('repositories', name, `is named${cited} but has no declaration in ${REPOS_DECLARED_IN}${id.fix ? `; ${id.fix}` : ''}`);
+    // A name recorded where its checkout was not is declared by writing the Repo again where the checkout is.
+    const declare = () => { const i = live.get(name); return `the checkout is here, and writing the Repo of ${i.id} again declares it: ${jarlLine('field', i.id, 'Repo', fieldText(i.fields.repo), '--by', hole('<who>'))}`; };
+    if (id.state === 'undeclared') add('repositories', name, `is named${cited} but has no declaration in ${REPOS_DECLARED_IN}; ${id.fix ?? declare()}`);
     else if (id.state === 'missing') add('repositories', name, `is declared and does not resolve on this machine — ${id.fix}`);
     else if (id.state === 'mismatch') add('repositories', name, id.fix);
     else if (id.state === 'unverified') add('repositories', name, `cannot be verified: ${id.notes.join('; ')}`);
