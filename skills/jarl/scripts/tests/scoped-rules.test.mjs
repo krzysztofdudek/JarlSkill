@@ -290,6 +290,17 @@ test('a second close --batch lists a rule offered for promotion only under promo
   assert.equal(third.batch.filed.length, 1);
 });
 
+test('a promotion question goes to the owner only: the library refuses any other to, and the command line takes no ruling', async () => {
+  const R = await import('../record.mjs');
+  const root = loop();
+  jarl(root, 'decide', 'standing', 'Reports name their branch.', '--applies-to', 'loop', '--by', 'jarl');
+  const offer = (to) => R.ask(root, 'promote?', { kind: 'rule', ruling: 'standing', ...(to ? { to } : {}), option: ['carry: next loop', 'instructions: agent instructions'], by: 'jarl' });
+  assert.throws(() => offer('jarl'), /a rule of the loop offered for promotion is the owner's to place: it goes to the owner \(got "jarl"\)/);
+  assert.match(refuses(root, 'ask', 'promote?', '--kind', 'rule', '--ruling', 'standing', '--to', 'jarl', '--by', 'jarl'), /unknown flag --ruling for ask/);
+  assert.equal(offer('owner').to, 'owner');
+  assert.equal(R.loadAsks(root).length, 1, 'only the question to the owner was filed');
+});
+
 test('a plain close that removes the loop names no answer for the promotion questions that left with it', () => {
   const root = loop();
   jarl(root, 'decide', 'standing', 'Reports name their branch.', '--applies-to', 'loop', '--by', 'coordinator');
