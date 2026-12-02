@@ -257,7 +257,7 @@ test('owner returns: one command prints in one message every entry on the owner,
   jarl(root, 'ask', 'which way?', '--issue', '5', '--by', 'jarl');                                      // a-1, stuck: holds 5 and 6
   jarl(root, 'ask', 'may the root go?', '--issue', '1', '--by', 'jarl');                                // a-2: holds 1 and its three
   jarl(root, 'ask', 'stop everything, the goal changes', '--kind', 'stop', '--issue', '7', '--by', 'jarl');  // a-3
-  jarl(root, 'decide', 'a-provisional-call', 'The names stay as they are.', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'a-provisional-call', 'The names stay as they are.', '--by', 'jarl');
   jarl(root, 'ask', 'ratify a-provisional-call', '--kind', 'ratify', '--by', 'jarl');                  // a-4
   const rows = json(root, 'next', '--as', 'owner', '--all').rows;
   assert.deepEqual(ids(rows), ['a-3', 'a-2', 'a-1', 'a-4'], 'the stop first, then by how much each holds up, what to ratify last');
@@ -280,7 +280,7 @@ test('one agent alone: a loop runs from init to close with no goal line beyond t
   jarl(dir, 'set', '1', 'in-progress', 'go', '--branch', 'jarl/1-export', '--worker', 'me', '--model', 'm', '--by', 'jarl');
   commitOn('jarl/1-export', 'export.mjs');
   jarl(dir, 'evidence', '1', '--line', '1', '--ran', 'node --test', '--saw', 'pass 1', '--by', 'me');
-  jarl(dir, 'decide', 'the-export-keeps-its-name', 'The name stays: two callers import it.', '--by', 'jarl');
+  jarl(dir, 'decide', '--applies-to', 'loop', 'the-export-keeps-its-name', 'The name stays: two callers import it.', '--by', 'jarl');
 
   // The agent cannot approve its own code, and it cannot raise a fresh agent here: Jarl says so and names the ask.
   assert.match(refuses(dir, 'review', '1', 'approve', '--by', 'me', '--model', 'm', APPROVE_TEXT), /is a self-approve/);

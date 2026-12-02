@@ -282,7 +282,7 @@ function closedAfterLanding({ clears, how, deleted }) {
   jarl(root, 'set', '1', 'in-progress', '--branch', 'jarl/1-x', '--worker', 'w1');
   row(root, 1);
   if (clears === 'approve') jarl(root, 'review', '1', 'approve', '--by', 'rev1', 'read the diff, nothing found');
-  else jarl(root, 'decide', 'no-review-for-1', 'Issue 1 closes without a review: the comparison is enough.', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', '1');
+  else jarl(root, 'decide', '--applies-to', 'loop', 'no-review-for-1', 'Issue 1 closes without a review: the comparison is enough.', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', '1');
   const tip = g('rev-parse', 'jarl/1-x').trim();
   if (how === 'squash') { g('merge', '-q', '--squash', 'jarl/1-x'); g('commit', '-qm', 'the work, squashed'); } else g('merge', '-q', '--no-ff', 'jarl/1-x', '-m', 'merge the work');
   const sha = g('rev-parse', 'main').trim();

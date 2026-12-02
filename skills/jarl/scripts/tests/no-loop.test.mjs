@@ -18,7 +18,7 @@ const WRITING = [
   ['split', '1'], ['base', 'name', 'main'], ['merged', '1', '--sha', 'abcd1234'], ['evidence', '1', 'a note'],
   ['retract', '1', '1', 'it was read wrongly', '--by', 'w'], ['review', '1', 'approve', 'read the diff and found nothing', '--by', 'r'],
   ['round', '1', 'the test failed again'], ['tick', '1', 'a line', '--by', 'owner'], ['ask', 'a question'], ['answer', 'a-1', 'yes', '--by', 'owner'],
-  ['log', 'a note'], ['decide', 'a-slug', 'a ruling', '--by', 'jarl'], ['goal', '--set', 'a goal'], ['archive', 'a-slug'], ['mode', 'manual'], ['close'],
+  ['log', 'a note'], ['decide', '--applies-to', 'loop', 'a-slug', 'a ruling', '--by', 'jarl'], ['goal', '--set', 'a goal'], ['archive', 'a-slug'], ['mode', 'manual'], ['close'],
 ];
 // The view that reads it and refuses where none is; the other views read an empty loop there.
 const READING = [['resume']];

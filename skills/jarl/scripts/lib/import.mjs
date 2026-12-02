@@ -3,6 +3,7 @@
 import { existsSync } from 'node:fs';
 import { resolve, dirname, basename, relative, isAbsolute } from 'node:path';
 import { KEPT_KINDS, KINDS, PRIORITIES, Refusal, fieldText, hole, isFix, jarlLine, need, refuse, slugify, splitList } from './base.mjs';
+import { unscopedText } from './rules.mjs';
 import { git } from './git.mjs';
 import { canonical } from './where.mjs';
 import { readText } from './files.mjs';
@@ -400,6 +401,7 @@ export function renderStatus(o, profile = DEFAULT_PROFILE) {
     ...(o.closedNoCheck && o.closedNoCheck.length ? [closedNoCheckText(o.closedNoCheck)] : []),
     ...(profile.with('closes-record').some((st) => countOf(o, st)) ? [gateLine(profile, o.reviews, 'done reviewed by')] : []),
     ...(o.uncommitted ? [`${o.uncommitted} loop file(s) not committed — commit .jarl/ in the loop's repository`] : []),
+    ...(o.unscopedRulings ? [unscopedText(o.unscopedRulings)] : []),
     ...o.toRatify.map((a) => `ratify a-${a.id}${a.issue ? ` (issue ${a.issue})` : ''} · ${fieldText(a.question)}`),
     ...(o.waitingIds.some((id) => !onSubs.has(id)) ? [`waiting (After not settled): ${o.waitingIds.filter((id) => !onSubs.has(id)).join(', ')}`] : []),
     ...(o.waitingOnSubs ? [`waiting on their sub-issues: ${o.waitingOnSubs.map((w) => `${w.id} (${w.subs.join(', ')})`).join(', ')}`] : []),

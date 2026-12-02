@@ -291,12 +291,12 @@ test('every write that records a judgement names its author: review, answer, dec
   const before = readFileSync(join(root, '.jarl', 'log.md'), 'utf8');
   assert.match(refuses(root, 'review', '1', 'approve', 'read the diff, nothing found'), /a verdict needs --by <reviewer>/);
   assert.equal(refuses(root, 'answer', 'a-1', 'this way').trim(), "answer records who answered with --by, owner for the owner\njarl.mjs answer \"<question>\" \"<text>\" --by \"<who>\"");
-  assert.equal(refuses(root, 'decide', 'the-way', 'we go this way').trim(), `decide records who ruled with --by, jarl under a mandate, owner with --quote "<his-own-words>"\njarl.mjs decide "<slug>" "<a-ruling>" --by "<who>"`);
+  assert.equal(refuses(root, 'decide', '--applies-to', 'loop', 'the-way', 'we go this way').trim(), `decide records who ruled with --by, jarl under a mandate, owner with --quote "<his-own-words>"\njarl.mjs decide "<slug>" "<a-ruling>" --applies-to "<selectors>" --by "<who>"`);
   assert.match(refuses(root, 'retract', '1', '1', 'the row was wrong'), /needs --by <who>/);
   assert.match(refuses(root, 'tick', '1', '1'), /--by owner/);
   assert.equal(readFileSync(join(root, '.jarl', 'log.md'), 'utf8'), before, 'nothing was written');
   jarl(root, 'answer', 'a-1', 'this way', '--by', 'owner');
-  jarl(root, 'decide', 'the-way', 'we go this way', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'the-way', 'we go this way', '--by', 'jarl');
   assert.match(jarl(root, 'decisions'), /the-way · by jarl/);
 });
 
@@ -387,7 +387,7 @@ test('the form a removed command ends with, filled with values the one quoting f
   assert.match(tail(t).join('\n'), /1 field Priority · 3 · was 2 · by w2/);
   jarl(t, 'ask', 'which?');
   runFilled(t, formOf(refuses(t, 'answer', 'a-1', nasty[0])), { '<question>': 'a-1', '<text>': nasty[0], '<who>': 'owner' });
-  runFilled(t, formOf(refuses(t, 'decide', 'the-way', nasty[1], '--settles', '1')), { '<slug>': 'the-way', '<a-ruling>': nasty[1], '<who>': 'jarl', '<ids>': '1' });
+  runFilled(t, formOf(refuses(t, 'decide', '--applies-to', 'loop', 'the-way', nasty[1], '--settles', '1')), { '<slug>': 'the-way', '<a-ruling>': nasty[1], '<selectors>': 'loop', '<who>': 'jarl', '<ids>': '1' });
   const rulings = readFileSync(join(t, '.jarl', 'decisions.md'), 'utf8');
   assert.ok(rulings.includes(nasty[0]) && rulings.includes(nasty[1]), 'the answer and the ruling hold the text as written');
   assert.match(R.findIssue(t, '1').sections.evidence, /Ruling the-way \(by jarl\)/, '--settles was carried');

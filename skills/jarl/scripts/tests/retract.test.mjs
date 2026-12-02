@@ -340,7 +340,7 @@ test('a retracted note of one issue hides nothing of another issue\'s notes with
 test('a retracted ruling note of several lines, written by decide or by an answer, hides its own line and nothing that starts like it', () => {
   const root = loop();
   const id = started(root);
-  jarl(root, 'decide', 'the-way', 'we go this way\nand not the other\n# a heading line', '--by', 'jarl', '--settles', id);
+  jarl(root, 'decide', '--applies-to', 'loop', 'the-way', 'we go this way\nand not the other\n# a heading line', '--by', 'jarl', '--settles', id);
   jarl(root, 'ask', 'which way now?', '--issue', id);
   jarl(root, 'answer', 'a-1', 'this way\nfor now', '--by', 'jarl');
   jarl(root, 'evidence', id, 'Ruling the-way (by jarl): we go this way');

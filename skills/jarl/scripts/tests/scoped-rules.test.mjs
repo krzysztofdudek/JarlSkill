@@ -28,11 +28,11 @@ test('decide --applies-to writes the scope as the first line of the ruling\'s cl
 
 test('decide --applies-to refuses a selector it does not know, a role or a moment it does not know, and --until alone', () => {
   const root = loop();
-  assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'colour blue', '--by', 'coordinator'), /"colour blue" is not a selector of --applies-to: loop, or selectors joined by "and"/);
+  assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'colour blue', '--by', 'coordinator'), /"colour blue" is not a selector of --applies-to: history \(a one-off decision that binds nothing later\), loop, or selectors joined by "and"/);
   assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'role painter', '--by', 'coordinator'), /role painter is not a role a rule reaches: jarl, coordinator, worker, reviewer, merger, takeover/);
   assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'moment lunch', '--by', 'coordinator'), /moment lunch is not a moment of work: filing, start, review, round, merge, done, close/);
   assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'loop and role worker', '--by', 'coordinator'), /loop takes no other selector/);
-  assert.match(refuses(root, 'decide', 'x', 'text', '--until', '2999-01-01', '--by', 'coordinator'), /--until ends a rule with a scope: it needs --applies-to/);
+  assert.match(refuses(root, 'decide', 'x', 'text', '--until', '2999-01-01', '--by', 'coordinator'), /every ruling takes a scope with --applies-to/);
   assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'loop', '--until', 'soon', '--by', 'coordinator'), /--until is a date \(yyyy-mm-dd\)/);
   assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'issue 9', '--by', 'coordinator'), /no such issue: 9/);
   assert.equal(json(root, 'decisions').length, 0, 'nothing was written');
@@ -45,7 +45,7 @@ test('a rule ends after its date, when its issue closes, or when a ruling supers
   jarl(root, 'decide', 'future', 'Standing rule.', '--applies-to', 'loop', '--until', '2999-01-01', '--by', 'coordinator');
   jarl(root, 'decide', 'while-1', 'Rule while the work is open.', '--applies-to', 'role worker', '--until', '1', '--by', 'coordinator');
   jarl(root, 'decide', 'revoked', 'A rule taken back.', '--applies-to', 'role reviewer', '--by', 'coordinator');
-  jarl(root, 'decide', 'revoke-it', 'The rule revoked is no longer needed.', '--supersedes', 'revoked', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'revoke-it', 'The rule revoked is no longer needed.', '--supersedes', 'revoked', '--by', 'coordinator');
   const live = () => json(root, 'decisions', '--live').map((d) => d.slug);
   assert.deepEqual(live(), ['future', 'while-1', 'revoke-it']);
   assert.match(jarl(root, 'decisions'), /past · by coordinator · applies to loop · until 2000-01-01 · ENDED: ended 2000-01-01/);
@@ -198,7 +198,7 @@ test('close offers each rule of the loop for promotion, on the owner, with four 
   jarl(root, 'decide', 'standing', 'Reports name their branch.', '--applies-to', 'loop', '--by', 'coordinator');
   jarl(root, 'decide', 'for-reviewers', 'Reviewers run the suite.', '--applies-to', 'role reviewer', '--by', 'coordinator');
   jarl(root, 'decide', 'old', 'Gone.', '--applies-to', 'loop', '--until', '2000-01-01', '--by', 'coordinator');
-  jarl(root, 'decide', 'plain', 'A ruling with no scope.', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'history', 'plain', 'A one-off decision.', '--by', 'coordinator');
   const out = json(root, 'close', '--batch');
   assert.deepEqual(out.promotion.items.map((i) => i.ruling), ['standing', 'for-reviewers']);
   const text = jarl(root, 'close', '--batch');

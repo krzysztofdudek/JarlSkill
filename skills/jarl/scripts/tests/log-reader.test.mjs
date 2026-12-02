@@ -274,8 +274,8 @@ test('an issue closed before a converted line is counted by the approve it close
 
 test('an issue filed after the conversion that cites a superseded ruling is a finding: the note is for what the conversion left', () => {
   const root = loop();
-  R.decide(root, 'old-way', 'the old way', { by: 'jarl' });
-  R.decide(root, 'new-way', 'the new way', { by: 'jarl', supersedes: 'old-way' });
+  R.decide(root, 'old-way', 'the old way', { 'applies-to': 'loop', by: 'jarl' });
+  R.decide(root, 'new-way', 'the new way', { 'applies-to': 'loop', by: 'jarl', supersedes: 'old-way' });
   appendFileSync(logFile(root), '- 2030-01-01 00:01 by the-converter · converted\n');
   R.newIssue(root, 'cites it afresh', { tier: 'light', why: 'as old-way says', acceptance: '[read] it works' });
   const report = L.cmdVerify(root);
@@ -286,16 +286,16 @@ test('an issue filed after the conversion that cites a superseded ruling is a fi
 
 test('verify leaves a citation of a superseded ruling written before the conversion as a note; a ruling superseded later, or text written later, stays a finding', () => {
   const root = loop();
-  R.decide(root, 'old-way', 'the old way', { by: 'jarl' });
-  R.decide(root, 'new-way', 'the new way', { by: 'jarl', supersedes: 'old-way' });
-  R.decide(root, 'later-way', 'kept for now', { by: 'jarl' });
+  R.decide(root, 'old-way', 'the old way', { 'applies-to': 'loop', by: 'jarl' });
+  R.decide(root, 'new-way', 'the new way', { 'applies-to': 'loop', by: 'jarl', supersedes: 'old-way' });
+  R.decide(root, 'later-way', 'kept for now', { 'applies-to': 'loop', by: 'jarl' });
   const id = R.newIssue(root, 'cites rulings', { tier: 'light', what: 'as old-way and later-way say', acceptance: '[read] it works' }).id;
   const superseded = () => L.cmdVerify(root).checks.find((c) => c.name === 'superseded').findings.map((f) => f.what);
   assert.equal(superseded().length, 1, 'with no conversion the citation is a finding');
   appendFileSync(logFile(root), '- 2030-01-01 00:01 by the-converter · converted\n');
   assert.deepEqual(superseded(), []);
   assert.match(L.cmdVerify(root).notes.map((n) => n.what).join('\n'), /old-way/);
-  R.decide(root, 'latest-way', 'the latest way', { by: 'jarl', supersedes: 'later-way' });
+  R.decide(root, 'latest-way', 'the latest way', { 'applies-to': 'loop', by: 'jarl', supersedes: 'later-way' });
   assert.match(superseded().join('\n'), /later-way/, 'a ruling superseded after the conversion is still found');
   assert.doesNotMatch(superseded().join('\n'), /old-way/);
   R.setBody(root, id, { what: 'as old-way says, written after the conversion' });

@@ -15,7 +15,7 @@ import { tipLinesOf } from './repositories.mjs';
 import { readLoop } from './loop.mjs';
 import { sliceNamed } from './slices.mjs';
 import { issuesFor } from './shared.mjs';
-import { appliesToLine, loopRules, needKnownRepos, needRuleRole, parseScope, parseUntil, ruleReachesRole, underText, withUnder } from './rules.mjs';
+import { SCOPE_SHAPE, appliesToLine, isHistory, loopRules, needKnownRepos, needRuleRole, parseScope, parseUntil, ruleReachesRole, underText, withUnder } from './rules.mjs';
 
 // ---- questions to the owner and the handoff -------------------------------------------------
 
@@ -306,6 +306,7 @@ function scopeOf(root, flags) {
   need(typeof flags['applies-to'] === 'string', '--applies-to names whom the rule applies to, as text', () => ({ flag: '--applies-to', value: '<selectors>' }));
   const groups = parseScope(flags['applies-to']);
   needKnownRepos(root, readLoop(jarlDir(root)), groups, fieldText(flags['applies-to']));
+  need(flags.until === undefined || !isHistory(groups), '--until ends a rule; history is a one-off decision that binds nothing later, so it takes no end', () => ({ rename: '--until', to: '<no-flag-here>' }));
   const until = flags.until === undefined ? null : parseUntil(String(flags.until));
   if (until && until.issue) [{ id: until.issue }] = issuesFor(root, until.issue);
   for (const s of groups.flat().filter((x) => x.word === 'issue')) [{ id: s.value }] = issuesFor(root, s.value);
@@ -339,6 +340,7 @@ function copiedQuestion(ask) {
 export function cmdDecide(root, slug, ruling, flags = {}) {
   if (slug && ruling === undefined && flags['applies-to'] !== undefined) return setScope(root, slug, flags);
   need(slug && ruling, `decide requires <slug> "<text>"`, () => [...(slug ? [] : [{ arg: 0, value: '<slug>' }]), ...(ruling ? [] : [{ arg: 1, value: '<text>' }])]);
+  need(flags['applies-to'] !== undefined, `every ruling takes a scope with --applies-to: ${SCOPE_SHAPE}`, () => ({ flag: '--applies-to', value: '<selectors>' }));
   const by = flags.by === undefined ? 'coordinator' : rulingAuthor(flags.by);
   const byOwner = by === OWNER;
   need(flags.quote === undefined || typeof flags.quote === 'string', '--quote is the owner\'s own words, as text', () => ({ flag: '--quote', value: '<his-own-words>' }));
@@ -513,11 +515,13 @@ export const PROMOTION_OPTIONS = Object.freeze([
   { label: 'drop', effect: 'dropped with the loop' },
 ]);
 // The promotion offer: every open question offering a rule of the loop for promotion, and new ones filed, on the owner, for
-// each rule of the loop in force (its own, not Jarl's) that no question has offered yet. Nothing here blocks anything.
+// each rule of the loop in force (its own, not Jarl's) that no question has offered yet. An area ruling is not offered: its
+// ratification is how it goes on. Nothing here blocks anything.
 export function promotionBatch(root) {
   const loop = readLoop(jarlDir(root));
   const offered = new Set(loop.asks.filter((a) => a.kind === 'rule' && a.ruling).map((a) => a.ruling));
-  const rules = loopRules(loop, today()).filter((r) => !r.ended && !r.unread && !offered.has(r.slug));
+  const areas = new Set(loop.decisions.filter((d) => d.area).map((d) => d.slug));
+  const rules = loopRules(loop, today()).filter((r) => !r.ended && !r.unread && !offered.has(r.slug) && !areas.has(r.slug));
   const filed = rules.map((r) => cmdAsk(root, `rule ${r.slug} · ${r.scope}: "${firstSentence(r.text)}" — what becomes of it when the loop closes`, { kind: 'rule', ruling: r.slug, to: OWNER, option: PROMOTION_OPTIONS.map((o) => `${o.label}: ${o.effect}`) }).id);
   const items = loadAsks(root).filter((a) => a.kind === 'rule' && a.ruling && a.state === 'open').map((a) => ({ ask: `a-${a.id}`, ruling: a.ruling, question: a.question }));
   return { items, filed: filed.map((id) => `a-${id}`) };
@@ -570,7 +574,7 @@ export function renderDecisions(rows) {
     const quoted = d.quote ? ` · ${quoteShown(d.quote.split('\n')[0].slice(0, 160))}` : '';
     const answered = answeredLines(d);
     const shown = answered ? `${answered.answer.slice(0, 160)} · ${answered.question.slice(0, 160)}` : (d.ruling.split('\n').find((l) => l.trim()) || '').slice(0, 160);
-    const scope = d.appliesTo ? ` · applies to ${d.appliesTo}${d.ended ? ` · ENDED: ${d.ended}` : ''}${d.unread ? ` · reaches no one: ${d.unread}` : ''}` : '';
+    const scope = d.appliesTo ? ` · applies to ${d.appliesTo}${d.ended && d.appliesTo !== 'history' ? ` · ENDED: ${d.ended}` : ''}${d.unread ? ` · reaches no one: ${d.unread}` : ''}` : '';
     return `${d.date} · ${d.slug}${d.by ? ` · by ${d.by}` : ''}${d.under ? ` · ${underText(d)}` : ''}${scope}${area}${d.supersededBy ? ` · SUPERSEDED by ${d.supersededBy}` : ''}${d.supersedes ? ` · supersedes ${d.supersedes}` : ''} — ${shown}${quoted}`;
   }).join('\n');
 }

@@ -15,7 +15,7 @@ test('decide without --applies-to is refused, and the refusal lists the scopes, 
   const root = loop();
   const said = refuses(root, 'decide', 'pick-a', 'We take library a.', '--by', 'jarl');
   assert.match(said, /^every ruling takes a scope with --applies-to: history \(a one-off decision that binds nothing later\), loop, or selectors joined by "and"/);
-  assert.match(said, /\njarl\.mjs decide pick-a "We take library a\." --by jarl --applies-to "<selectors>"\n$/);
+  assert.match(said, /\njarl\.mjs decide "<slug>" "<a-ruling>" --by "<who>" --applies-to "<selectors>"\n$/);
   assert.equal(json(root, 'decisions').length, 0, 'nothing was written');
 });
 
@@ -54,7 +54,7 @@ test('a loop that holds old rulings with no scope still works, and status and re
   jarl(root, 'decide', 'scoped', 'Reports name their branch.', '--applies-to', 'loop', '--by', 'jarl');
   writeFileSync(decisionsPath(root), `${readFileSync(decisionsPath(root), 'utf8')}\n## 2026-01-02 · old-one\nWe keep the old flag.\n\n**By:** jarl\n\n## 2026-01-03 · old-two\nThe export stays in CSV.\n\n**By:** jarl\n`);
   assert.deepEqual(json(root, 'decisions', '--live').map((d) => d.slug), ['scoped', 'old-one', 'old-two']);
-  const line = /2 ruling\(s\) in force have no scope and reach no one: give each a scope with jarl\.mjs decide <slug> --applies-to "<selectors>" --by "<who>"/;
+  const line = /2 ruling\(s\) in force have no scope and reach no one: give each a scope with jarl\.mjs decide "<slug>" --applies-to "<selectors>" --by "<who>"/;
   assert.match(jarl(root, 'status'), line);
   assert.match(jarl(root, 'resume'), line);
   assert.equal(json(root, 'status').unscopedRulings, 2);

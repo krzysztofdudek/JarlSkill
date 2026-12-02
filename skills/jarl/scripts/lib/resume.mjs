@@ -18,7 +18,7 @@ import { reasonWord } from './shared.mjs';
 import { waitingOn, waitsOf } from './after.mjs';
 import { handoffAge, handoffPath, unsettledRulings, unsettledText } from './questions.mjs';
 import { answeredLines } from './journal.mjs';
-import { loopRules, ruleLines, withUnder } from './rules.mjs';
+import { loopRules, ruleLines, unscopedText, withUnder } from './rules.mjs';
 import { jarlDir, today } from './where.mjs';
 import { IN_FLIGHT_MARKS, closedGateFlags, leaseWriter, retractedNotesText, leasedByText, modelText, nextRows, resourceAgeText, statusOf, subsText, uncommittedLoopFiles } from './evidence.mjs';
 import { cmdQueue, renderQueue } from './queue.mjs';
@@ -173,6 +173,7 @@ export function renderResume(o, profile = DEFAULT_PROFILE, note = null, asked = 
     ...head,
     // The rulings are counted, not printed: a reader is given the rules that match it, and decisions --live lists them all.
     `${o.rulings.length} ruling(s) in force: ${jarlLine('decisions', '--live')}${asked ? '' : '; resume reads as the jarl, resume --as <who> as whoever asks'}`,
+    ...(st.unscopedRulings ? [unscopedText(st.unscopedRulings)] : []),
     '',
     ...sec(`Rulings whose issues are not closed (${(o.unsettled || []).length})`, (o.unsettled || []).map((u) => `- ${u.slug} · ${unsettledText(u)}`)),
     ...(asked ? [] : sec(`Rules for the jarl (${o.rules.length})`, o.rules.flatMap(ruleLines), '- (none)')),

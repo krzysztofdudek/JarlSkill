@@ -1002,7 +1002,7 @@ function dispatchCall(root, commandName, rest, flags) {
         need(typeof rest[0] === 'string' && rest[0].trim(), 'log requires "<text>"', () => ({ arg: 0, value: '<text>' }));
         out = R.appendLog(root, rest[0]); text = 'logged'; break;
       case 'decide':
-        need(flags.by !== undefined, 'decide records who ruled with --by, jarl under a mandate, owner with --quote "<his-own-words>"', () => ([{ flag: '--by', value: '<who>' }, ...(rest[1] === undefined && flags['applies-to'] === undefined ? [{ arg: 1, value: '<a-ruling>' }] : [])]));
+        need(flags.by !== undefined, 'decide records who ruled with --by, jarl under a mandate, owner with --quote "<his-own-words>"', () => ([{ flag: '--by', value: '<who>' }, ...(rest[1] === undefined && flags['applies-to'] === undefined ? [{ arg: 1, value: '<a-ruling>' }] : []), ...(flags['applies-to'] === undefined ? [{ flag: '--applies-to', value: '<selectors>' }] : [])]));
         out = R.decide(root, rest[0], rest[1], flags); text = renderDecide(out); decideNotes(root, rest[0], out.by, flags, warn, rest[1]); break;
       case 'decisions': out = R.decisions(root, flags); text = renderDecisions(out); break;
       case 'goal': out = flags.set === undefined ? cmdGoal(root) : cmdGoalSet(root, flags.set); text = flags.set === undefined ? out.goal : out.unchanged ? `goal line unchanged: ${out.shown}` : `goal line ${out.replaced ? 'changed' : 'added'}: ${out.shown}${out.replaced ? ` (was ${out.was})` : ''}`; break;
@@ -1085,11 +1085,11 @@ function askText(out) {
   return [`asked a-${out.id}`, out.question, ...out.options.map((o) => `- ${o.label}: ${o.effect}`), 'answer with --option <option>, or in your own words'].join('\n');
 }
 
-// The notes a decide says on stderr: a ruling that reads as an instruction and names no one it applies to, and the open issues
+// The notes a decide says on stderr: a one-off decision (history) that reads as an instruction, and the open issues
 // that name the ruling a supersession replaces, so the jarl rewrites them now.
 function decideNotes(root, slug, by, flags, warn, text) {
-  if (flags['applies-to'] === undefined && typeof text === 'string' && readsAsInstruction(text)) {
-    warn.push(`note: ${slug} reads as an instruction and has no --applies-to, so no brief or view hands it to anyone — a ruling that is a record needs nothing; to make it a rule for agents, give it a scope, which keeps its slug and text: ${jarlLine('decide', slug, '--applies-to', '<selectors>', '--by', '<who>')}`);
+  if (typeof flags['applies-to'] === 'string' && /^\s*history\s*$/i.test(flags['applies-to']) && typeof text === 'string' && readsAsInstruction(text)) {
+    warn.push(`note: ${slug} reads as an instruction and its scope is history, so no brief or view hands it to anyone — a one-off decision needs nothing; to make it a rule for agents, give it a scope, which keeps its slug and text: ${jarlLine('decide', slug, '--applies-to', '<selectors>', '--by', '<who>')}`);
   }
   for (const old of flags.supersedes === undefined ? [] : [].concat(flags.supersedes).flatMap((v) => String(v).split(',')).map((x) => x.trim()).filter(Boolean)) {
     const open = issuesNaming(root, old);

@@ -51,6 +51,6 @@ test('"and" binds tighter than "or"; loop stays alone, and a group that does not
   assert.ok(holds(scope, reader('reviewer', '3')));
   assert.ok(!holds(scope, reader('worker', '2')));
   assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'loop or tag a', '--by', 'coordinator'), /loop takes no other selector/);
-  assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'tag a or colour blue', '--by', 'coordinator'), /"colour blue" is not a selector of --applies-to: loop, or selectors joined by "and", groups of them joined by "or"/);
+  assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'tag a or colour blue', '--by', 'coordinator'), /"colour blue" is not a selector of --applies-to: history \(a one-off decision that binds nothing later\), loop, or selectors joined by "and", groups of them joined by "or"/);
   assert.match(refuses(root, 'decide', 'x', 'text', '--applies-to', 'tag a or issue 9', '--by', 'coordinator'), /no such issue: 9/);
 });

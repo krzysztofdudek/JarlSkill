@@ -15,10 +15,10 @@ function rulingsLoop() {
   jarl(root, 'review', '2', 'approve', '--by', 'rev-2', FINDINGS);
   jarl(root, 'set', '2', 'done', 'the gate holds', '--by', 'jarl');
   jarl(root, 'set', '3', 'dropped', 'not needed', '--by', 'jarl');
-  jarl(root, 'decide', 'waits-on-work', 'Do the first two.', '--by', 'jarl', '--settles', '1,2');
-  jarl(root, 'decide', 'all-settled', 'Do the last two.', '--by', 'jarl', '--settles', '2,3');
-  jarl(root, 'decide', 'old-word', 'Do the first one the old way.', '--by', 'jarl', '--settles', '1');
-  jarl(root, 'decide', 'new-word', 'Do it the new way.', '--by', 'jarl', '--supersedes', 'old-word');
+  jarl(root, 'decide', '--applies-to', 'loop', 'waits-on-work', 'Do the first two.', '--by', 'jarl', '--settles', '1,2');
+  jarl(root, 'decide', '--applies-to', 'loop', 'all-settled', 'Do the last two.', '--by', 'jarl', '--settles', '2,3');
+  jarl(root, 'decide', '--applies-to', 'loop', 'old-word', 'Do the first one the old way.', '--by', 'jarl', '--settles', '1');
+  jarl(root, 'decide', '--applies-to', 'loop', 'new-word', 'Do it the new way.', '--by', 'jarl', '--supersedes', 'old-word');
   return root;
 }
 

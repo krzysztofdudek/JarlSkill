@@ -3,14 +3,14 @@
 // every view reads the new scope.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { jarl, refuses, run, loop as makeLoop } from './helpers.mjs';
 import { mergeDecisionsTexts } from '../jarl-lib.mjs';
 
 const loop = () => makeLoop({ prefix: 'jarl-scope-change-', via: 'cli', dotGit: false });
 const json = (root, ...args) => JSON.parse(jarl(root, ...args, '--json'));
-const decisionsFile = (root) => readFileSync(join(root, '.jarl', 'decisions.md'), 'utf8');
+const decisionsFile = (root) => (existsSync(join(root, '.jarl', 'decisions.md')) ? readFileSync(join(root, '.jarl', 'decisions.md'), 'utf8') : '# Decisions\n');
 const logLines = (root) => readFileSync(join(root, '.jarl', 'log.md'), 'utf8').split('\n').filter((l) => l.includes('scope of '));
 const slugs = (o) => o.rules.map((r) => r.slug);
 
@@ -18,7 +18,8 @@ function ownersRuling() {
   const root = loop();
   jarl(root, 'new', 'the work', '--acceptance', '[read] it works');
   jarl(root, 'set', '1', 'in-progress', 'go', '--worker', 'w1', '--branch', 'jarl/1-work');
-  jarl(root, 'decide', 'suite-first', 'Run the whole suite before a report.', '--by', 'owner', '--quote', 'najpierw cały zestaw');
+  // A ruling of the owner's written before every ruling took a scope: it has none.
+  writeFileSync(join(root, '.jarl', 'decisions.md'), `${decisionsFile(root)}\n## 2026-11-01 · suite-first\nRun the whole suite before a report.\n\nThe owner's words: "najpierw cały zestaw"\n\n**By:** owner\n`);
   return root;
 }
 
@@ -68,9 +69,9 @@ test('a scope change is refused, writing nothing, for a ruling that is not in fo
   assert.equal(logLines(root).length, 0);
 });
 
-test('a ruling that reads as an instruction and has no scope is told the call that gives it one, keeping its slug', () => {
+test('a one-off decision that reads as an instruction is told the call that gives it a scope, keeping its slug', () => {
   const root = loop();
-  const r = run(root, ['decide', 'no-scope', 'Never push on a Friday.', '--by', 'jarl']);
+  const r = run(root, ['decide', 'no-scope', 'Never push on a Friday.', '--applies-to', 'history', '--by', 'jarl']);
   assert.equal(r.status, 0);
   assert.match(r.stderr, /to make it a rule for agents, give it a scope, which keeps its slug and text: jarl\.mjs decide no-scope --applies-to "<selectors>" --by "<who>"/);
 });
