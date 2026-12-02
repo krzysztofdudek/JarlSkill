@@ -266,6 +266,27 @@ test('field Repo and new --repo record a name whose checkout is not on this mach
   }
 });
 
+test('retract <name> declaration takes back a repository no unfinished issue names, and verify is clean after it; while one names it, it is refused naming that issue', () => {
+  const w = world('Old');
+  neu(w.hub, 'kept on it', '--repo', 'Old');
+  neu(w.hub, 'given up', '--repo', 'Old');
+  assert.match(w.decl(), /^- \*\*Old\*\* · /m);
+  renameSync(w.Old, join(w.parent, 'New'));
+  assert.equal(run(w.hub, ['verify']).status, 2);
+  const refused = refuses(w.hub, 'retract', 'Old', 'declaration', 'renamed to New', '--by', 'jarl');
+  assert.match(refused, /issue 1/);
+  assert.match(w.decl(), /^- \*\*Old\*\* · /m, 'a refused call writes nothing');
+  jarl(w.hub, 'field', '1', 'Repo', '--clear');
+  jarl(w.hub, 'set', '2', 'dropped', 'the repository was renamed');
+  const done = run(w.hub, ['retract', 'Old', 'declaration', 'renamed to New', '--by', 'jarl']);
+  assert.equal(done.status, 0, done.stderr);
+  assert.doesNotMatch(w.decl(), /Old/);
+  assert.match(w.log(), /^- .* · repo Old declaration retracted · renamed to New · was roots [0-9a-f]+/m);
+  const verify = run(w.hub, ['verify']);
+  assert.equal(verify.status, 0, verify.stdout);
+  assert.match(refuses(w.hub, 'retract', 'Old', 'declaration', 'again', '--by', 'jarl'), /Old is not declared in this loop/);
+});
+
 test('a loop opened in a linked worktree resolves its siblings beside the main checkout', () => {
   const parent = tmp('jarl-linked-');
   const hub = repoAt(join(parent, 'hub'));
