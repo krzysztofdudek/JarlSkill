@@ -93,7 +93,8 @@ export function cmdRepo(root, rawId, path, { clear = false, dry = false, by } = 
 
 // retract <name> declaration "<why>": the declaration of a repository taken back, for one renamed or removed. An unfinished
 // issue that names it keeps it, and the refusal names that issue.
-export function cmdRetractDeclaration(root, name, why) {
+export function cmdRetractDeclaration(root, name, why, flags = {}) {
+  need(flags.by !== undefined && fieldText(flags.by), 'a retraction needs --by <who> — whoever retracts it is recorded with the reason', () => ({ flag: '--by', value: '<who>' }));
   need(fieldText(why ?? ''), 'retract of a declaration says why it is taken back', () => ({ arg: 2, value: hole('<why>') }));
   const known = declaredNames(root);
   need(known.includes(name), `${name} is not declared in this loop${known.length ? ` — it declares ${known.join(', ')}` : ''}`, () => ({ arg: 0, value: hole('<name>') }));

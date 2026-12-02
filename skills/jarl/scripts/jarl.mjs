@@ -293,6 +293,8 @@ function formOf(c, dashes) {
   for (let i = 0; i < Math.min(needs.most, Math.max(needs.args, Math.min(c.args.length, names.length))); i += 1) {
     const v = c.args[i];
     if (tick && i === 1) { args.push(hole('<tick-n>')); continue; }
+    // A take-back of a repository's declaration names the repository, and its entry is the word declaration.
+    if (c.cmd === 'retract' && i < 2 && c.args[1] === 'declaration') { args.push(i === 0 ? hole('<name>') : 'declaration'); continue; }
     // A placeholder the shape put in stands, but the generic one, where the argument has its own.
     if (isPlaceholder(v) && v.trim() !== '<value>') args.push(v.trim());
     else if (c.cmd === 'field' && i === 1 && typeof v === 'string' && v.trim()) args.push(v.trim());
@@ -960,7 +962,7 @@ function dispatchCall(root, commandName, rest, flags) {
       // number, the tick by the number of its acceptance line.
       case 'retract':
         if (rest[1] === 'supersession') { out = cmdWithdrawSupersession(root, rest[0], rest[2], flags); text = renderWithdrawn(out); break; }
-        if (rest[1] === 'declaration') { out = cmdRetractDeclaration(root, rest[0], rest[2]); text = `declaration of ${out.name} taken back: .jarl/repos.md does not declare it`; break; }
+        if (rest[1] === 'declaration') { out = cmdRetractDeclaration(root, rest[0], rest[2], flags); text = `declaration of ${out.name} taken back: .jarl/repos.md does not declare it`; break; }
         need(rest[1] === 'review' || /^(note-|tick-)?\d+$/.test(rest[1] ?? ''), `retract takes review (the newest approve) or the number of an evidence row, note-<n> for a note, tick-<n> for the owner's tick of acceptance line n, supersession for the slug of a ruling superseded by mistake, or declaration for the name of a repository renamed or removed, got "${rest[1] ?? ''}"`, () => [...(rest[0] === undefined ? [{ arg: 0, value: '<id>' }] : []), { arg: 1, value: '<review-n-or-note-n>' }, ...(rest[2] === undefined ? [{ arg: 2, value: '<what-was-wrong>' }] : []), ...(flags.by === undefined ? [{ flag: '--by', value: '<who>' }] : [])]);
         if (/^tick-/.test(rest[1])) { out = cmdRetractTick(root, rest[0], rest[1], rest[2], flags); text = `${out.id} the owner's tick of acceptance line ${out.line} of ${out.retracted} taken back by ${out.by} at ${out.at}`; } else if (rest[1] === 'review') { out = R.review(root, rest[0], 'retract', rest[2], { by: flags.by, caller: 'cli' }); text = each(out, renderReview); warn = [].concat(out).filter((o) => o.note).map((o) => `note: ${o.note}`); } else { out = R.addEvidence(root, rest[0], rest[2], { retract: rest[1], by: flags.by }); text = each(out, renderEvidence); }
         break;
