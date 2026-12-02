@@ -123,9 +123,9 @@ test('every rule Jarl ships is quoted whole from the reference it names, and eac
   for (const r of BUILTIN_RULES) {
     assert.ok(r.slug.startsWith('jarl:'), r.slug);
     assert.ok(flat(skillText(r.source)).includes(flat(r.text)), `${r.slug} is not quoted from ${r.source}`);
-    assert.ok(r.selectors.length > 0);
+    assert.ok(r.groups.length > 0);
   }
-  const of = (role) => BUILTIN_RULES.filter((r) => r.selectors.some((s) => s.word === 'role' && s.value === role)).length;
+  const of = (role) => BUILTIN_RULES.filter((r) => r.groups.flat().some((s) => s.word === 'role' && s.value === role)).length;
   assert.deepEqual([of('reviewer'), of('worker'), of('coordinator')], [3, 1, 3]);
 });
 
@@ -145,7 +145,7 @@ test('a selector of files matches a path, a directory and a pattern; of a reposi
   jarl(root, 'new', 'in lib', '--acceptance', '[read] it works', '--files', 'src/lib/a.mjs', '--kind', 'bug');
   const loopRead = readLoop(join(root, '.jarl'));
   const reader = { roles: new Set(['worker']), slice: null, moments: new Set(['start']), issues: [loopRead.byId.get('1')] };
-  const holds = (scope) => ruleMatches(root, { selectors: parseScope(scope) }, reader);
+  const holds = (scope) => ruleMatches(root, { groups: parseScope(scope) }, reader);
   assert.ok(holds('files src/lib/a.mjs'));
   assert.ok(holds('files src/lib'));
   assert.ok(holds('files src/**/*.mjs'));

@@ -304,12 +304,12 @@ function scopeOf(root, flags) {
     return null;
   }
   need(typeof flags['applies-to'] === 'string', '--applies-to names whom the rule applies to, as text', () => ({ flag: '--applies-to', value: '<selectors>' }));
-  const selectors = parseScope(flags['applies-to']);
-  needKnownRepos(root, readLoop(jarlDir(root)), selectors, fieldText(flags['applies-to']));
+  const groups = parseScope(flags['applies-to']);
+  needKnownRepos(root, readLoop(jarlDir(root)), groups, fieldText(flags['applies-to']));
   const until = flags.until === undefined ? null : parseUntil(String(flags.until));
   if (until && until.issue) [{ id: until.issue }] = issuesFor(root, until.issue);
-  for (const s of selectors.filter((x) => x.word === 'issue')) [{ id: s.value }] = issuesFor(root, s.value);
-  return appliesToLine(selectors, until);
+  for (const s of groups.flat().filter((x) => x.word === 'issue')) [{ id: s.value }] = issuesFor(root, s.value);
+  return appliesToLine(groups, until);
 }
 
 // The owner's words as a row ends with them: after the separator, the last thing in the line.
@@ -520,7 +520,7 @@ export function cmdDecisions(root, flags = {}) {
   const live = flags.live ? all.filter((d) => !d.supersededBy && !d.ended) : all;
   if (flags.as === undefined) return live;
   const role = needRuleRole(flags.as);
-  return live.filter((d) => ruleReachesRole(ends.get(d.slug) ?? { selectors: null }, role));
+  return live.filter((d) => ruleReachesRole(ends.get(d.slug) ?? { groups: null }, role));
 }
 // The rulings in force, as decisions --live counts them, whose Settles names an issue the loop holds that is neither done
 // nor dropped (in a status that settles none of the issues waiting on it), each with those issues and their status: work

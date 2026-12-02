@@ -399,7 +399,8 @@ commands:
                                                  words read as an instruction; --applies-to makes it
                                                  a rule with a scope, printed whole to every reader it matches: loop, or
                                                  selectors joined by "and" (role, slice, moment, issue, tag, kind, tier,
-                                                 files, repo, each with one value); --until ends it after a date or when
+                                                 files, repo, each with one value), groups of them joined by "or", "and"
+                                                 binding tighter; --until ends it after a date or when
                                                  an issue closes, and a ruling that supersedes it revokes it; --area marks a ruling
                                                  about a whole type of code, --reach how many files that type holds,
                                                  --rule the graph's rule it admits on that type (its id):
