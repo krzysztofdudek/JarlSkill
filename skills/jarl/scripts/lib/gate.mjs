@@ -52,12 +52,12 @@ export function carriesCode(issue) { return Boolean(fieldText(issue.fields.branc
 // A light issue closes on the rows of whoever held its lease: done asks it for no approve and its lines no reviewer's row,
 // unless a read line asks for a judgement only a reviewer gives, or no test, check or compare line is there for rows to
 // prove. Every tier and every acceptance line the issue has held since its first lease count, so a raise during the lease
-// stands whatever is lowered after it, and so do the tiers of every issue above it, which a split takes lines from. A loop whose done gate declares its own clears, or a reviewer rule that judges an
-// approve's model, keeps it on every issue. A standard
-// or strong issue is reviewed.
+// stands whatever is lowered after it, and so do the tiers of every issue above it, which a split takes lines from. A
+// loop whose done gate writes its own approve, clears or a reviewer rule that judges an approve's model keeps the review
+// on every issue. A standard or strong issue is reviewed.
 export const LIGHT_TIER = 'light';
 export function closesOnRows(loop, issue) {
-  if (loop.profile.doneGate.clears || reviewerRule(loop.profile) !== 'agent') return false;
+  if (loop.profile.doneGate.clears || loop.profile.doneGate.approveWritten || reviewerRule(loop.profile) !== 'agent') return false;
   // A line a split moved here from an issue above it keeps that issue's review: every issue above it in the tree counts
   // with every tier it held.
   const above = issue.tree ? issue.tree.ancestors : [];

@@ -264,6 +264,9 @@ export function validateProfile(json, where = 'the profile') {
         Object.assign(gate, validateSlots(g, kindField && kindField.enum ? kindField.enum : KINDS, say));
       }
       if (gate.approve === 'none' && gate['requires-merged'] !== true) say('"done-gate": "approve": "none" is allowed only with "requires-merged": true — with neither an approve nor a landed merge, nothing would stand behind a closed issue');
+      // Whether the file writes "approve" itself: a loop that asks for the fresh approve in words keeps it on light work
+      // (see closesOnRows). Not enumerable, so the gate reads and prints as it did.
+      if (g.approve !== undefined) Object.defineProperty(gate, 'approveWritten', { value: true, enumerable: false });
       if (bad.length === before) doneGate = Object.freeze(gate);
     }
   }
