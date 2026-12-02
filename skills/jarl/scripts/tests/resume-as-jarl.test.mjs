@@ -26,3 +26,15 @@ test('SKILL.md\'s first moves name the call that shows the director its rules', 
   const moves = skill.slice(skill.indexOf('## First moves'), skill.indexOf('## The roles'));
   assert.match(moves, /`resume`[^\n]*the jarl's rules/);
 });
+
+test('plain resume and next --as jarl leave the coordinator\'s escalation rule out for the jarl, and resume --as a coordinator still prints it', () => {
+  const root = loop();
+  jarl(root, 'new', 'open work', '--acceptance', '[read] it works');
+  jarl(root, 'goal', '--set', 'Coordinators: Ada');
+  const own = json(root, 'next', '--as', 'jarl').rules.map((r) => r.slug);
+  assert.ok(own.includes('jarl:coordinator-scope-holds'), 'the jarl is the coordinator of the issues in no slice');
+  assert.ok(!own.includes('jarl:coordinator-escalates'));
+  assert.ok(!json(root, 'resume').rules.some((r) => r.slug === 'jarl:coordinator-escalates'));
+  assert.doesNotMatch(jarl(root, 'resume'), /jarl:coordinator-escalates/);
+  assert.match(jarl(root, 'resume', '--as', 'Ada'), /\n- jarl:coordinator-escalates · role coordinator · references\/jarl\.md — /);
+});
