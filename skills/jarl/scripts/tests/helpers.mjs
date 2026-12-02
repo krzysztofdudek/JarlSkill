@@ -63,7 +63,7 @@ export function withNames(args, { bare = false } = {}) {
   const cmd = call.cmd;
   if (cmd === undefined || !J.MUTATING.has(cmd)) return args;
   const has = (flag) => call.flags.some(([k]) => k === flag);
-  if (cmd === 'goal' && !has('set')) return args;
+  if (cmd === 'goal' && !has('set') && !has('paragraph')) return args;
   const add = [];
   // The writes that name a judgement (who ruled, answered, took back or ticked) name it themselves, as they always did.
   if (!['decide', 'answer', 'retract', 'tick', 'review'].includes(cmd) && !has('by')) add.push('--by', cmd === 'set' ? 'jarl' : TEST_WRITER);
