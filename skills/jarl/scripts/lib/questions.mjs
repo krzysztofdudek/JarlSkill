@@ -484,9 +484,9 @@ function firstSentence(text) {
 // that no item has asked about yet — the widest reach first (a ruling with no count last, then oldest first) — up to
 // RATIFY_BATCH open in all. A ruling already ratified or rejected is never asked again. Nothing here blocks anything.
 export function ratificationBatch(root) {
-  const asks = loadAsks(root);
-  const asked = new Set(asks.filter((a) => a.ruling).map((a) => a.ruling));
-  const pending = asks.filter((a) => a.ruling && a.state === 'open');
+  const asks = loadAsks(root).filter((a) => a.kind === 'ratify' && a.ruling);
+  const asked = new Set(asks.map((a) => a.ruling));
+  const pending = asks.filter((a) => a.state === 'open');
   const rulings = loadDecisions(root);
   const candidates = rulings
     .filter((d) => d.area && !d.supersededBy && !d.ratified && !d.rejected && !asked.has(d.slug))
@@ -502,7 +502,7 @@ export function ratificationBatch(root) {
     return cmdAsk(root, `area ${d.area}${d.rule ? ` · rule ${d.rule}` : ''} · ${reach} · ${d.slug}: "${firstSentence(d.ruling)}" — yes (tak) to admit it into the type's decisions${scope}, reject (nie) to leave it a ruling of this loop`, { kind: 'ratify', ruling: d.slug }).id;
   });
   const bySlug = new Map(rulings.map((d) => [d.slug, d]));
-  const items = loadAsks(root).filter((a) => a.ruling && a.state === 'open').map((a) => {
+  const items = loadAsks(root).filter((a) => a.kind === 'ratify' && a.ruling && a.state === 'open').map((a) => {
     const d = bySlug.get(a.ruling);
     return { ask: `a-${a.id}`, ruling: a.ruling, area: d?.area ?? null, reach: d?.reach ?? null, rule: d?.rule ?? null, question: a.question };
   });
