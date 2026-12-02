@@ -270,7 +270,9 @@ export function formNeeds(cmd, given) {
   const flags = [...(Object.hasOwn(AUTHOR_REQUIRED, cmd) || (cmd === 'goal' && has('set')) ? ['by'] : []), ...(cmd === 'renumber' ? ['key'] : []), ...(cmd === 'merged' && !has('ci') ? ['sha'] : []), ...(cmd === 'review' && !has('bot') ? ['model'] : [])];
   for (let grew = true; grew;) {
     grew = false;
-    for (const k of [...given, ...flags]) for (const w of GOES_WITH[cmd]?.[k] || []) if (!flags.includes(w)) { flags.push(w); grew = true; }
+    // A file that names a check line (--line) is no attachment of a slot, and takes no --slot.
+    const goes = (k) => (cmd === 'evidence' && k === 'file' && has('line') ? [] : GOES_WITH[cmd]?.[k] || []);
+    for (const k of [...given, ...flags]) for (const w of goes(k)) if (!flags.includes(w)) { flags.push(w); grew = true; }
   }
   const valued = { field: !has('clear'), answer: !has('option'), evidence: !['ran', 'saw', 'file', 'slot'].some(has) }[cmd];
   const required = (COMMAND_ARGS[cmd] || []).filter((a) => !/[?.]$/.test(a)).length;

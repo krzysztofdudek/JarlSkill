@@ -173,6 +173,16 @@ export function attachmentOf(ran) {
   if (!sha || !size || !SLOT_NAME_RE.test(p[1]) || p[2] === '' || plainRelative(p[2])) return null;
   return { slot: p[1], path: p[2], sha256: sha[1], size: Number(size[1]) };
 }
+// The file facts of a row that attaches a file to a check line, `attach <path> sha256:<hex> size:<bytes>`, as { path,
+// sha256, size }; null for any other command. evidence --file --line writes it, naming the line.
+export function lineFileOf(ran) {
+  const p = String(ran).split(' ');
+  if (p.length !== 4 || p[0] !== 'attach') return null;
+  const sha = /^sha256:([0-9a-f]{64})$/.exec(p[2]);
+  const size = /^size:(\d{1,12})$/.exec(p[3]);
+  if (!sha || !size || p[1] === '' || plainRelative(p[1])) return null;
+  return { path: p[1], sha256: sha[1], size: Number(size[1]) };
+}
 // A description change of the title or a section, `<part> · was … [· by <who>]`:
 // the part and its author, the --by of the call (null when it named nobody). A value in the line holds no separator (the writer puts a stand-in for one),
 // so each segment is read by its place.

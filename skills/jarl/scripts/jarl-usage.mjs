@@ -103,7 +103,7 @@ commands:
                                                  --tags, --repo and --only repeat, or take a comma list
   sources [<findings.json>...] [--source <report-dir>] per report: its findings, the issues filed from them and their
                                                  status; with a findings file, the findings nobody filed too
-  evidence <ids> "<text>" --by who | --ran "<command>" --saw "<what-it-printed>" --line <line-number> --by who | <id> --file <path> --slot <name> --by who
+  evidence <ids> "<text>" --by who | --ran "<command>" --saw "<what-it-printed>" --line <line-number> --by who | <id> --file <path> --slot <name> --by who | <id> --file <path> --line <line-number> --by who
                                                  append a free-text note (under ### Notes), or one checkable row per --ran/--saw
                                                  pair (repeatable; under ### Proof, after the last row);
                                                  --line names the acceptance lines each row of the call proves, 1 for
@@ -116,7 +116,9 @@ commands:
                                                  size; nothing is copied. The slot is one the profile's done gate requires of
                                                  the issue's kind, and the file lies at the slot's place, has an allowed
                                                  extension and at least the minimum size (at most 64 MiB); done checks every
-                                                 required slot again on the disk
+                                                 required slot again on the disk; --file --line records the file a
+                                                 [check] line was judged on by eye (a screenshot) as a Proof row that
+                                                 names that line, with the file's sha256 and size; a note proves no line
   retract <id> review|<n>|note-<n>|tick-<n> --by <who> "<text>"  take a record back by an appended entry that says who and why; review retracts
                                                  the newest approve not yet retracted (never a "changes" verdict), and the
                                                  approve stays, struck through; <n> retracts the n-th evidence row (the

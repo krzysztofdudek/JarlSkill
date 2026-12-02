@@ -15,7 +15,7 @@ const lined = () => {
   for (const by of ['w1', 'rev1']) jarl(root, 'evidence', '1', '--ran', 'npm test', '--saw', 'pass 1', '--line', '2', '--by', by);
   return root;
 };
-const states = (root) => JSON.parse(jarl(root, 'show', '1', '--json')).lines.map((l) => l.state);
+const states = (root) => [...jarl(root, 'show', '1').matchAll(/^line \d \[\w+\] (\w+)/gm)].map((m) => m[1]);
 
 test('a check line is proved by a row that attaches the file it was judged on and names the line', () => {
   const root = lined();

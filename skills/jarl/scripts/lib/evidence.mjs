@@ -11,7 +11,7 @@ import { cmpId, isBulk } from './ids.mjs';
 import { PARENT_FIELD, SLOT_NAME_RE, clearsOf, clearsWords, loadProfile } from './profile.mjs';
 import { appendLog, appendLogLines, firstLine, goalLines, readGoal } from './journal.mjs';
 import { outOfGit } from './loop-git.mjs';
-import { attachmentOf, journalById, rowLinesText } from './log.mjs';
+import { attachmentOf, journalById, lineFileOf, rowLinesText } from './log.mjs';
 import { acceptanceLineCount, acceptanceLines, alignRows, bodyText, evidenceNotes, evidenceParts, evidenceTable, loadIssues, mergedOf, noteLogText, noteText, parseIssue, placeEvidence, removeFields, reviewEntries, setSection, sharedMark, struckNote } from './issues.mjs';
 import { fileKeysOf, repoNames, reposWhere, tipLinesOf, whereLines, whereOf } from './repositories.mjs';
 import { approveKind, carriesCode, closesOnRows, inFlightMark, roundSinceLease, sentBack, unmergedCode, unmergedText, gateOf, gateState, reviewSplit, waiverVoid, worksInPlace } from './gate.mjs';
@@ -28,21 +28,24 @@ import { rowsOf } from './merged.mjs';
 import { waitingOn, waitsOf } from './after.mjs';
 import { handoffAge, loadAsks, promotionBatch, ratificationBatch } from './questions.mjs';
 import { ownerLineNotes, ownerLineWait } from './owner-lines.mjs';
-import { lineCounts, lineDigest, lineRowForm, lineStates, lineStateText, noRowOwed, provedByRows, shownRowLines, unprovedMechanical } from './lines.mjs';
+import { lineCounts, lineDigest, lineRowForm, lineStates, lineStateText, noRowOwed, provedByRows, readLine, shownRowLines, unprovedMechanical } from './lines.mjs';
 
 // ---- commands: evidence ------------------------------------------------------------------------------
 
 export function cmdEvidence(root, rawIds, text, flags) {
   needNoOwnersWords('the evidence', text, flags);
   const attaching = Boolean(flags) && (flags.file !== undefined || flags.slot !== undefined);
+  // A file with --line and no --slot proves a check line by eye: the file it was judged on, attached to that line.
+  const lineFile = attaching && flags.slot === undefined && flags.line !== undefined;
   need(!attaching || (text === undefined && flags.ran === undefined && flags.saw === undefined && flags.retract === undefined), 'evidence takes an attachment (--file with --slot), or free text, or --ran/--saw rows, or a retraction, not both: one call for each', () => ([{ drop: '--file' }, { drop: '--slot' }]));
   if (flags && flags.retract !== undefined) return retractEvidence(root, rawIds, text, flags);
   let rows = null;
-  if (attaching) rows = attachmentRow(root, rawIds, flags);
+  if (attaching) rows = lineFile ? lineFileRow(root, rawIds, flags) : attachmentRow(root, rawIds, flags);
   else if (flags && (flags.ran !== undefined || flags.saw !== undefined)) {
     rows = rowsOf(flags);
     // The log stores a command trimmed and cut to its first line, so the shape is judged on that, in any case.
-    need(!rows.some((r) => attachmentOf(String(r.ran).replace(/\r\n?/g, '\n').trim().split('\n')[0].trim().toLowerCase())),'a row shaped as an attachment is written only by --file and --slot, which read the file and record its hash', () => ([{ drop: '--ran' }, { drop: '--saw' }, { flag: '--file', value: hole('<path>') }, { flag: '--slot', value: hole('<slot>') }]));
+    const shaped = (ran) => { const first = String(ran).replace(/\r\n?/g, '\n').trim().split('\n')[0].trim().toLowerCase(); return attachmentOf(first) || lineFileOf(first); };
+    need(!rows.some((r) => shaped(r.ran)),'a row shaped as an attachment is written only by --file and --slot, or --file and --line for a check line, which read the file and record its hash', () => ([{ drop: '--ran' }, { drop: '--saw' }, { flag: '--file', value: hole('<path>') }, { flag: '--slot', value: hole('<slot>') }]));
     need(text === undefined, `evidence takes free text or --ran/--saw rows, not both (got "${text}" as well) — a value starting with -- goes after a bare --, and a command of several words is one quoted --ran`, () => ({ truncate: 2 }));
   } else {
     need(text, 'evidence requires a note or a row', () => ({ arg: 1, value: '<text>' }));
@@ -70,7 +73,8 @@ export function cmdEvidence(root, rawIds, text, flags) {
 // proof names at least one line, every row of the call names them all, an attachment names none, and a note proves none.
 function provedLines(root, flags, rows, issues) {
   if (!flags) return null;
-  const attachment = flags.file !== undefined;
+  const attachment = flags.slot !== undefined;
+  const lineFile = flags.file !== undefined && !attachment;
   if (flags.line === undefined) {
     // A promise or a wait with no line is kept, not worked: the first row records what came, and has no line to name.
     const kept = (i) => loadProfile(root).keptKind(i.kind) && !acceptanceLineCount(i);
@@ -89,6 +93,8 @@ function provedLines(root, flags, rows, issues) {
     const over = numbers.filter((n) => n > lines.length);
     if (!lines.length) refuse(`${issue.id} has no acceptance line, so a row of it can name none: write the acceptance first, ${jarlLine('field', issue.id, 'Acceptance', '<line>')}${nothing}`, ['jarl.mjs', 'field', hole('<id>'), 'Acceptance', hole('<line>')]);
     need(!over.length, `${issue.id} has ${lines.length} acceptance line${lines.length === 1 ? '' : 's'}: there is no line ${over.join(', ')}${nothing}`, () => ({ flag: '--line', value: hole('<line-number>') }));
+    const other = lineFile ? numbers.find((n) => readLine(lines[n - 1]).method !== 'check') : undefined;
+    need(other === undefined, `line ${other} of ${issue.id} is a [${other === undefined ? '' : readLine(lines[other - 1]).method}] line: a file proves a [check] line alone, judged by eye — record the run of any other line with --ran and --saw${nothing}`, () => ({ flag: '--line', value: hole('<line-number>') }));
     digests.set(issue.id, [...new Set(numbers.map((n) => lineDigest(lines[n - 1])))]);
   }
   return { numbers, digests };
@@ -738,6 +744,17 @@ export function cmdClose(root, flags = {}) {
     for (const entry of readdirSync(jarlDir(root))) if (!ARCHIVE_KEEPS.has(entry)) rmSync(join(jarlDir(root), entry), { recursive: true, force: true });
   } else rmSync(jarlDir(root), { recursive: true, force: true });
   return { closed: true, removed: jarlDir(root), archiveKept: keepArchive ? archive : null, archiveRemoved: archived.length ? archived : null, kept: null, leftOpen: left.map((i) => i.id), deferred, uncommitted: files === null ? null : files.length, batch, promotion };
+}
+
+// The row `evidence <id> --file <path> --line <n>` writes for a check line judged by eye, after every check: the file under
+// the loop root, read as an attachment is, with its hash and size. Nothing is written here.
+function lineFileRow(root, rawIds, flags) {
+  need(!isBulk(rawIds), `a file names one issue, not ${rawIds}: ${jarlLine('evidence', '<id>', '--file', '<path>', '--line', '<line-number>')}`, () => ({ arg: 0, value: hole('<id>') }));
+  need(typeof flags.file === 'string', '--file takes one value: the path of the file, relative to the loop root', () => ({ flag: '--file', value: '<path-under-the-loop-root>' }));
+  const [issue] = issuesFor(root, rawIds);
+  const read = inspectAttachment(root, issue.id, null, flags.file, 'is no such file');
+  need(!read.problem, read.missing ? `no such file: ${flags.file}, under the loop root; e.g. --file <path-under-the-loop-root>` : read.problem, () => ({ flag: '--file', value: '<path-under-the-loop-root>' }));
+  return [{ ran: `attach ${read.name} sha256:${read.sha256} size:${read.size}`, saw: `${read.name}: ${read.size} bytes` }];
 }
 
 // The row `evidence <id> --file <path> --slot <name>` writes, after every check; nothing is written here.
