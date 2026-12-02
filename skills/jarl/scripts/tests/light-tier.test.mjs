@@ -88,3 +88,16 @@ test('a loop whose done gate declares its own clears keeps it on a light issue',
   jarl(root, 'review', id, 'approve', '--by', 'coderabbit', 'read the diff, nothing found');
   assert.equal(run(root, ['set', id, 'done', 'cleared']).status, 0);
 });
+
+test('a raise during the lease holds: a tier or a read line the issue held at any point since its first lease keeps the review', () => {
+  const tier = proved(null, 'light');
+  jarl(tier.root, 'field', tier.id, 'Tier', 'standard', '--by', 'jarl');
+  jarl(tier.root, 'field', tier.id, 'Tier', 'light', '--by', 'w1');
+  assert.doesNotMatch(jarl(tier.root, 'next', '--as', 'jarl'), /owes no review/);
+  assert.match(refuses(tier.root, 'set', tier.id, 'done'), /line 1 \[test\] unproved: a counted row naming it by a name that has not held the lease/);
+  const read = proved(null, 'light');
+  jarl(read.root, 'field', read.id, 'Acceptance', '[read] the file reads well', '--add', '--by', 'jarl');
+  jarl(read.root, 'field', read.id, 'Acceptance', LINES.join('\n'), '--by', 'w1');
+  assert.doesNotMatch(jarl(read.root, 'next', '--as', 'jarl'), /owes no review/);
+  assert.match(refuses(read.root, 'set', read.id, 'done'), /line 1 \[test\] unproved: a counted row naming it by a name that has not held the lease/);
+});
