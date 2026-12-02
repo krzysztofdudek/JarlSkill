@@ -137,8 +137,8 @@ test('list, queue, next, show, set, after, ranges, review and the log work acros
 
 test('the same commands work by the MCP tool', () => {
   const root = loopAt999();
-  assert.match(tool(root, 'jarl_new', { title: 'thousand', acceptance: ['[read] works'] }), /1000/);
-  assert.match(tool(root, 'jarl_new', { title: 'thousand one' }), /1001/);
+  assert.match(tool(root, 'jarl_new', { kind: 'bug', title: 'thousand', acceptance: ['[read] works'] }), /1000/);
+  assert.match(tool(root, 'jarl_new', { kind: 'bug', title: 'thousand one' }), /1001/);
   const ids = JSON.parse(tool(root, 'jarl_list', { json: true })).map((r) => r.id);
   assert.deepEqual(ids, ['998', '999', '1000', '1001']);
   assert.match(tool(root, 'jarl_show', { id: '1000' }), /^# 1000 · thousand/);

@@ -186,7 +186,7 @@ const FLAG_MEANINGS = {
   'at-lease': ['prints the lines as they were at the lease and as they are now', ['show']],
   limit: ['how many ready issues', ['next']], as: ['the one whose list is asked for: a holder, or for decisions a role whose rules are listed', ['next', 'resume', 'status', 'decisions']], slice: ['a coordinator\'s slice', ['next', 'ask', 'resume', 'status', 'brief']],
   role: ['the role a brief is written for', ['brief']],
-  relayed: ['a verdict recorded in the reviewer\'s name', ['review']], bot: ['a verdict recorded as a bot\'s', ['review']], artifact: ['the render or file a verdict judged', ['review']], outside: ['a finding outside the reviewed issue, filed as a new issue', ['review']], 'finding-count': ['how many findings a red round left', ['round']], findings: ['the same count under its other name', ['round']], with: ['another loop to read', ['models']], archives: ['this loop\'s archives read too', ['models']],
+  relayed: ['a verdict recorded in the reviewer\'s name', ['review']], bot: ['a verdict recorded as a bot\'s', ['review']], artifact: ['the render or file a verdict judged', ['review']], outside: ['a finding outside the reviewed issue, filed as a new issue', ['review']], 'finding-count': ['how many findings a red round left', ['round']], findings: ['that count, deprecated', ['round']], with: ['another loop to read', ['models']], archives: ['this loop\'s archives read too', ['models']],
   base: ['the base branch a branch is held against', ['scope', 'branches', 'resume']], 'stale-hours': ['how long a lease may idle', ['branches', 'status']],
   sha: ['the merge commit', ['merged']], ci: ['the CI state of a merge', ['merged']], gh: ['the CI of each tip asked of gh', ['resume', 'handoff']], red: ['the issue a red landing is tracked by', ['merged']], keep: ['the worktree and branch kept', ['merged']],
   target: ['what a lower question weakens', ['ask']], issue: ['the issue a question is about', ['ask']], option: ['an option of a question', ['ask', 'answer']],
@@ -194,7 +194,7 @@ const FLAG_MEANINGS = {
   log: ['how many log lines', ['resume', 'handoff']], ready: ['how many ready issues', ['resume', 'handoff']], summary: ['a summary, written nowhere', ['handoff']], next: ['a next step, written nowhere', ['handoff']],
   settles: ['the issues a ruling settles', ['decide']], 'waives-review': ['the issues an owner\'s ruling closes without a review', ['decide']], quote: ['the owner\'s own words', ['decide']], under: ['the ruling a ruling rests on', ['decide']], supersedes: ['the ruling a ruling replaces', ['decide']],
   area: ['the type of code a ruling reaches', ['decide']], reach: ['how many files that type holds', ['decide']], rule: ['the graph rule a ruling admits', ['decide']],
-  live: ['only the rulings in force', ['decisions']], set: ['a machine line of the goal', ['goal']], found: ['the issues found by others', ['report']], metrics: ['the metrics alone', ['report']],
+  live: ['only the rulings in force', ['decisions']], set: ['a machine line of the goal', ['goal']], paragraph: ['the paragraph of the goal', ['goal']], found: ['the issues found by others', ['report']], metrics: ['the metrics alone', ['report']],
   force: ['close with work left', ['close']], batch: ['the ratification batch alone', ['close']],
 };
 

@@ -110,7 +110,7 @@ export const PLACEHOLDERS = Object.freeze([
   '<the-new-worker>', '<the-worktree-of-the-lease>', '<model-id>', '<path>', '<paths>', '<path-under-the-loop-root>', '<slot>',
   '<findings.json>', '<profile.json>', '<report-dir>', '<report-dir#finding-id>', '<finding-ids>', '<template>', '<the-main-checkout>',
   '<loop-root>', '<selectors>', '<selector>', '<role>', '<moment>', '<date-or-event>', '<date-or-id>', '<material>', '<what-to-check>', '<yyyy-mm-dd>', '<type>', '<rule-id>', '<number-of-files>', '<whole-number>',
-  '<count>', '<hours>', '<minutes>', '<rounds>', '<machine-line>', '<from-to>', '<section-or-field>', '<resource-name>', '<a-row-the-log-matches>', '<a-flag-it-takes-or-none>',
+  '<count>', '<hours>', '<minutes>', '<rounds>', '<machine-line>', '<goal-paragraph>', '<from-to>', '<section-or-field>', '<resource-name>', '<a-row-the-log-matches>', '<a-flag-it-takes-or-none>',
   '<no-flag-here>', '<--handover-or-none>', '<one-kind-of-evidence-per-call>', '<a-jarl-command>', '<nothing-to-do>',
   '<the-command-of-the-tool-that-runs-this-loop>', '<as-the-view-shows>', '<as-the-reason-says>', '<a-jarl-that-reads-this-format>', '<placeholder>', '<path-of-jarl.mjs>',
 ]);
@@ -176,7 +176,7 @@ export function globalWords(k, v, spelt, shell = 'posix') {
 }
 // The commands that write the record. goal writes only when it is given --set.
 export const MUTATING = new Set(['init', 'new', 'renumber', 'import', 'set', 'field', 'split', 'base', 'merged', 'evidence', 'retract', 'review', 'round', 'tick', 'ask', 'answer', 'log', 'decide', 'goal', 'archive', 'mode', 'close', 'extend']);
-export const writes = (words) => MUTATING.has(words[1]) && !(words[1] === 'goal' && !words.some((w) => w === '--set' || String(w).startsWith('--set=')));
+export const writes = (words) => MUTATING.has(words[1]) && !(words[1] === 'goal' && !words.some((w) => ['--set', '--paragraph'].includes(w) || /^--(set|paragraph)=/.test(String(w))));
 // A printed write names its writer: the words of a command with --by added where they name none, before a bare --.
 export function signedWords(words, by = hole('<who>')) {
   const end = words.indexOf('--') === -1 ? words.length : words.indexOf('--');

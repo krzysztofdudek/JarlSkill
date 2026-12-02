@@ -1511,7 +1511,7 @@ test('check --branch refuses a branch no issue holds, and says how many commits 
   jarl(root, 'new', 'one', '--acceptance', '[read] it works', '--files', 'a.txt');
   git('git checkout -q -b feature && echo more >> a.txt && git commit -qam work && git checkout -q main');
   const msg = refuses(root, 'scope', '--branch', 'feature', '--base', 'main');
-  assert.match(msg, /^no issue records branch feature: it carries 1 commit\(s\) beyond main and no issue holds it \(work without an issue\) — file the issue, then set it in-progress --branch feature\njarl\.mjs new "<what-the-branch-does>" --tier "<tier>" --by "<who>"\njarl\.mjs set "<the-id-new-prints>" in-progress "<why>" --branch feature --by "<who>"\njarl\.mjs scope --branch "<worker-branch>" --base "<base-branch>"\n$/);
+  assert.match(msg, /^no issue records branch feature: it carries 1 commit\(s\) beyond main and no issue holds it \(work without an issue\) — file the issue, then set it in-progress --branch feature\njarl\.mjs new "<what-the-branch-does>" --kind "<kind>" --tier "<tier>" --by "<who>"\njarl\.mjs set "<the-id-new-prints>" in-progress "<why>" --branch feature --by "<who>"\njarl\.mjs scope --branch "<worker-branch>" --base "<base-branch>"\n$/);
   assert.match(refuses(root, 'scope', '--branch', 'jarl/none'), /^no issue records branch jarl\/none — name one/);
 });
 

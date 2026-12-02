@@ -7,7 +7,7 @@ import { jarlDir } from './where.mjs';
 import { branchNameProblem } from './ids.mjs';
 import { loadProfile } from './profile.mjs';
 import { acceptanceLineCount, loadIssues } from './issues.mjs';
-import { fileKeysOf, isGitRepo, issuePlaces, issueRepoPaths, repoLabel, worktreesOf } from './repositories.mjs';
+import { fileKeysOf, isGitRepo, issuePlaces, issueRepoPaths, repoLabel, whereOf, worktreesOf } from './repositories.mjs';
 import { activeSlices, sliceOf } from './slices.mjs';
 import { leaseConflictOf } from './gate.mjs';
 import { readLoop } from './loop.mjs';
@@ -167,7 +167,8 @@ export function needWorktreeOfLease(root, issue, branch, path) {
   if (!existsSync(path)) return;
   const repos = issueRepoPaths(root, issue).filter(isGitRepo);
   const listed = repos.flatMap((r) => (worktreesOf(r) || []).filter((w) => sameDir(w.path, path)));
-  need(listed.length > 0, `--worktree ${path} is not a worktree of ${repos.length ? repos.map((r) => repoLabel(r)).join(' or ') : 'a repository of ' + issue.id} — a lease is its branch, and the worktree is found through it`, () => ({ flag: '--worktree', value: '<the-worktree-of-the-lease>' }));
+  const missing = listed.length ? [] : whereOf(root, issue).repos.filter((r) => r.state === 'missing').map((r) => r.fix);
+  need(listed.length > 0, `--worktree ${path} is not a worktree of ${repos.length ? repos.map((r) => repoLabel(r)).join(' or ') : 'a repository of ' + issue.id} — a lease is its branch, and the worktree is found through it${missing.length ? `; ${missing.join('; ')}` : ''}`, () => ({ flag: '--worktree', value: '<the-worktree-of-the-lease>' }));
   need(!branch || listed.some((w) => w.branch === branch), `--worktree ${path} has ${listed[0].branch ?? 'no branch'} checked out, not ${branch}, the branch of the lease`, () => ({ flag: '--worktree', value: '<the-worktree-of-the-lease>' }));
 }
 

@@ -499,6 +499,33 @@ export function cmdGoalSet(root, text) {
   appendLog(root, `goal line ${next.replaced ? 'changed' : 'added'} · ${next.shown}${next.replaced ? ` · was ${noSeparators(next.was)}` : ''}`);
   return { shown: next.shown, replaced: next.replaced, was: next.replaced ? next.was : null, unchanged: false };
 }
+// goal --paragraph "<text>": the goal's paragraph, the one every resume and brief opens with, replaced. The paragraph is the
+// first run of lines after the heading and before the first section, blank line or machine line; the format mark, the
+// machine lines and the sections stay as they are. The log line holds the paragraph's first line and the first line of the
+// one it replaced.
+export function cmdGoalParagraph(root, text) {
+  const dir = jarlDir(root);
+  const old = readGoal(dir);
+  need(old !== null, 'the loop has no goal: open it with init "<goal>"', () => (['jarl.mjs', 'init', '<goal>']));
+  const given = String(text ?? '').replace(/\r\n?/g, '\n').trim().split('\n').map((l) => l.trimEnd());
+  need(given.join('').trim(), 'goal --paragraph needs the text of the paragraph', () => ({ flag: '--paragraph', value: hole('<goal-paragraph>') }));
+  need(given.every((l) => l.trim()), 'goal --paragraph takes one paragraph: a blank line in it is refused', () => ({ flag: '--paragraph', value: hole('<goal-paragraph>') }));
+  need(!given.some((l) => l.startsWith('#')), 'goal --paragraph takes the paragraph alone: a heading in it is refused', () => ({ flag: '--paragraph', value: hole('<goal-paragraph>') }));
+  need(!given.some((l) => goalLineOf(l) || l.trim() === FORMAT_MARK), 'goal --paragraph takes the paragraph alone: a machine line is set with goal --set', () => ['jarl.mjs', 'goal', '--set', hole('<machine-line>')]);
+  const lines = old.replace(/\r\n?/g, '\n').split('\n');
+  const head = lines.findIndex((l, i) => i > 0 && l.startsWith('#'));
+  const region = head === -1 ? lines.length : head;
+  const isText = (l) => l.trim() && !goalLineOf(l) && l.trim() !== FORMAT_MARK;
+  let start = lines.findIndex((l, i) => i > 0 && i < region && l.trim());
+  if (start !== -1 && !isText(lines[start])) start = -1;
+  const end = start === -1 ? -1 : lines.findIndex((l, i) => i > start && (!l.trim() || l.startsWith('#') || !isText(l)));
+  const was = start === -1 ? [] : lines.slice(start, end === -1 ? lines.length : end);
+  if (was.join('\n') === given.join('\n')) return { shown: given[0], was: given[0], unchanged: true, added: false };
+  const next = start === -1 ? [lines[0], '', ...given, ...lines.slice(1)] : [...lines.slice(0, start), ...given, ...(end === -1 ? [] : lines.slice(end))];
+  writeAtomic(goalPath(dir), next.join('\n'));
+  appendLog(root, `goal paragraph ${start === -1 ? 'added' : 'changed'} · ${noSeparators(given[0])}${start === -1 ? '' : ` · was ${noSeparators(was[0])}`}`);
+  return { shown: given[0], was: start === -1 ? null : was[0], unchanged: false, added: start === -1 };
+}
 // The Range line goal --set writes: one that parses and shares no number with another declared range, and that keeps the
 // numbers of this checkout's issue files where they are: the ones the range held stay in it, and it takes in none filed
 // outside it. Returns the range's name as the goal already writes it, or as given for a new one.

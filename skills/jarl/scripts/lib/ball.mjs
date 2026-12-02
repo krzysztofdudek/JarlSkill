@@ -453,7 +453,7 @@ function rulingRows(ctx) {
     if (live || named.some((i) => !i.missing && closedOn(loop, i, d.slug))) continue;
     out.push({ what: 'ruling', ruling: d.slug, title: d.slug, holder: JARL_HOLDER,
       says: `ruling in force; the work it settles has no live issue: ${named.map((i) => (i.missing ? `${i.id} is not in the loop` : `${i.id} is ${i.status}`)).join(', ')}; file the work and settle it`,
-      command: `${jarlLine('new', '<title>')}, then ${jarlLine('decide', '<slug>', '<text>', '--by', 'jarl', '--supersedes', d.slug, '--settles', '<id>', '--applies-to', '<selectors>')}` });
+      command: `${jarlLine('new', '<title>', '--kind', '<kind>')}, then ${jarlLine('decide', '<slug>', '<text>', '--by', 'jarl', '--supersedes', d.slug, '--settles', '<id>', '--applies-to', '<selectors>')}` });
   }
   return out;
 }

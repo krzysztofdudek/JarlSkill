@@ -42,7 +42,7 @@ Testing, stress and research sessions are the same loop with a different mix: so
 
 ## Filing
 
-A good issue has a Why, checkable lines with methods, Files or Resources, a Tier and After where it waits; many lines on one issue are normal. `new "<title>" --why "<text>" --acceptance "<test-check-compare-read-or-owner-line>"... --by <who>`, or `field <id> <part> "<value>" --by <who>` later. A finding with a reproduction or a broken line is an issue; wording or taste stays a Minor point of a verdict; in doubt, a defect.
+A good issue has a Why, checkable lines with methods, Files or Resources, a Tier and After where it waits; many lines on one issue are normal. `new "<title>" --kind <kind> --why "<text>" --acceptance "<test-check-compare-read-or-owner-line>"... --by <who>`, or `field <id> <part> "<value>" --by <who>` later. A finding with a reproduction or a broken line is an issue; wording or taste stays a Minor point of a verdict; in doubt, a defect.
 
 **Every line carries one method**, chosen by whoever files it, never by the worker on the lease: the cheapest that can actually fail. A `test` must be shown red first; a `check` must name a command whose result depends on the change. If no method can fail, the line is `read`.
 

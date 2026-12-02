@@ -13,14 +13,15 @@ commands:
                                                  .jarl/.permanent, and is not tied to a feature branch: close (below)
                                                  keeps the directory instead of removing it; --profile checks the
                                                  profile file (see profile below) and stores it as .jarl/profile.json
-  new "<title>" [--kind k] [--prio 1|2|3] [--tier light|standard|strong] [--tags a,b] [--files p,q] [--repo <name-or-path>] [--found-by who]
+  new "<title>" --kind <kind> [--prio 1|2|3] [--tier light|standard|strong] [--tags a,b] [--files p,q] [--repo <name-or-path>] [--found-by who]
       [--where "<text>"] [--what "<text>"] [--why "<text>"] [--acceptance "<line>"]... [--changelog "<changelog-entry>"]...
       [--source <report-dir#finding-id>,...] [--after <ids>] [--template <name>] [--field "<name=value>"]... [--section "<name=value>"]...
       [--person "<name>" --check-when "<date-or-event>"] [--range <name>] --by who
                                                  file an issue under the next free number outside every range the goal
                                                  declares, or with --range under the next free number of that range
-                                                 (a Range line of the goal);
-                                                 without --tier it records
+                                                 (a Range line of the goal); --kind names the kind of the work, and without
+                                                 it new is refused with the kinds of the loop, unless the loop's profile
+                                                 declares a default kind, which it then records; without --tier it records
                                                  standard and says so on stderr, with what each tier is for (light: a check
                                                  or test decides; strong: unknown cause, design, record format, security);
                                                  --repo names the repository
@@ -127,7 +128,10 @@ commands:
                                                  his tick of acceptance line n, and done waits for his tick again;
                                                  retract <slug> supersession --by <who> "<text>" takes back the
                                                  supersession of a ruling written by mistake: the ruling is in force
-                                                 again, the line saying who and why is appended to it and logged
+                                                 again, the line saying who and why is appended to it and logged;
+                                                 retract <name> declaration --by <who> "<text>" takes the declaration of a
+                                                 repository renamed or removed out of .jarl/repos.md, the log line holding
+                                                 what it declared; refused while an unfinished issue names it, naming that issue
   list [--status s] [--kind k] [--tag t] [--prio p] [--grep re] [--match "<field=value>"]... [--all]
                                                  the issues not finished (open and in-progress) by default; --all for
                                                  every status; --match keeps those whose header field holds the value;
@@ -281,8 +285,8 @@ commands:
                                                  a verdict on several ids is one review: each of its lines carries one
                                                  batch id
   round <ids> "<text>" [--finding-count <n>] [--findings <n>] --by who
-                                                 one red round on each, with the count of findings it left if given (--findings is the same count
-                                                 under its other name, and says to use --finding-count); every third round,
+                                                 one red round on each, with the count of findings it left if given (--findings is deprecated:
+                                                 the same count; --finding-count is the current name, and the call says to write it); every third round,
                                                  or every n-th where the goal's "Takeover (<kind>): <n>" line for the issue's kind
                                                  or its bare "Takeover: <n>" line says so, prints the takeover block for a fresh
                                                  worker: a tier up, another model or a changed approach. The limit is read from the
@@ -414,7 +418,8 @@ commands:
                                                  (a rule scoped to an issue, a moment or a slice is kept, because it
                                                  reaches the role on the work it matches)
   goal                                           the goal as goal.md holds it
-  goal --set "<machine-line>" --by who         one machine line of the goal set, with a log line that says what it
+  goal [--set "<machine-line>"] [--paragraph "<text>"] --by who
+                                                 --set: one machine line of the goal set, with a log line that says what it
                                                  was and what it is: "Check (<name>): <command>" or a bare
                                                  "Check: <command>", "Model (<tier>): <model-id>" (a tier the profile
                                                  declares), "Coordinators: <names>" (each name a coordinator, which runs the slice of
@@ -429,6 +434,10 @@ commands:
                                                  numbers new --range <name> files under: no two ranges share a number, and a
                                                  range keeps the numbers it holds and takes in none filed outside it); the
                                                  rest of goal.md stays as written
+                                                 --paragraph, in a call of its own: the goal's paragraph (the one resume and every brief
+                                                 open with) replaced, with a log line that holds its first line and the first line of the one
+                                                 it replaced; the format mark, the machine lines and the sections stay as
+                                                 they are, and a blank line, a heading or a machine line in the text is refused
   status [--stale-hours n] [--group repo|tag|kind|prio|<name>] [--tag <tag>] [--as <who>] [--slice <coordinator>]
                                                  --tag computes every part of status over the issues carrying that tag only;
                                                  --slice the same over one coordinator's slice (the issues tagged

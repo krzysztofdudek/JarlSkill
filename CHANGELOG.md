@@ -6,8 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- `round` counts its findings with `--finding-count <n>`; `--findings` keeps working, on the command line and in the tool, and the call says plainly that `--findings` is deprecated and `--finding-count` is the current name.
 - Every new ruling takes a scope: `decide` without `--applies-to` is refused, and the refusal lists the scopes. A script or an agent that calls `decide` without one adds `--applies-to history` for a one-off decision, or the scope of the rule it means. `history` keeps the decision in the record without binding anything later: `decisions --live`, `resume` and `next` leave it out. Rulings written earlier with no scope stay as they are, and `status` and `resume` say how many are in force.
-- `round` counts its findings with `--finding-count <n>`; `--findings` keeps working, on the command line and in the tool, and the call says to use `--finding-count`.
 - `set --worktree` says whether it checked the path: a path that is not on this machine is not checked, and the note says so instead of saying it was checked.
 - `decide --by owner` with his words no longer prints a note about a missing question.
 - `decide` says on stderr when a ruling scoped `history` reads as an instruction, so a rule meant for agents is not left as a record that reaches nobody, and names the call that makes it a rule. A rule is handed to an agent as its instruction alone: the `Made under:` line and the owner's words stay in the record.
@@ -21,6 +21,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On Windows, the form a refused call prints carries an empty `--root=` as given, instead of naming the loop root by its placeholder.
 - On Windows, the `git` commands Jarl prints for a kept worktree and for a merge that moved past its review are quoted for PowerShell and cmd, and a record file that came back with CRLF keeps its line endings when Jarl writes to it.
 - Changing an issue's title, description or acceptance no longer fails when the old text ends with the words "owner's word" and a full stop.
+- `jarl help` prints what `jarl --help` prints, and `jarl help <command>` the usage of that command.
+- The note that offers the `Model` lines names the three tiers of issues, `Model (light)`, `Model (standard)` and `Model (strong)`, and says that a reviewer runs on the tier above its worker.
+- `goal --paragraph "<text>" --by <who>` replaces the goal's paragraph, keeps the machine lines and the sections, and logs the first line of the paragraph it replaced and who replaced it. `goal "<text>"` is refused with that form.
+- `new` without `--kind` is refused and lists the kinds of the loop, instead of filing the issue as a bug. A loop whose profile declares a default kind still files under that default.
+- `field <id> Repo <name>` and `new --repo <name>` record a repository whose checkout is not on this machine, with a note saying so, so a loop shared between machines can name it. Commands that work on its code still refuse and say where its checkout goes, and `verify` names it.
+- `retract <name> declaration --by <who> "<why>"` takes back the declaration of a repository that was renamed or removed, so `verify` is clean again; it is refused while an unfinished issue names the repository, and names that issue. `verify` does not ask for a declaration of a repository that only finished issues name.
 - A rule's scope can join groups of selectors with `or`, so one rule reaches two parts of a project: `--applies-to "tag a or tag b"`. `and` binds tighter than `or`.
 - A ruling in force gets a scope, or a new one, under its own slug: `decide <slug> --applies-to "<selectors>" --by <who>` with no text. Its text and the owner's words stay, the log keeps the scope it had, and briefs and views read the new scope at once. Giving a scope no longer means writing the ruling again under a new slug.
 - `resume` without `--as` reads as the jarl: it prints the rules of role jarl and of the issues in play the jarl holds, the same rules `next --as jarl` prints, instead of only the rules of the whole loop.

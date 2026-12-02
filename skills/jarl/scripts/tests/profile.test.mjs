@@ -335,7 +335,7 @@ function fieldedLoop() {
 
 test('new writes the declared fields after Where, the extra sections after Acceptance, under the profile\'s heading', () => {
   const root = fieldedLoop();
-  assert.match(refuses(root, 'new', 't'), /^Area-2 is required by this loop's profile — give it \(one of: core, cli\)\njarl\.mjs new "<title>" --by "<who>" --field "<name=value>"\n$/);
+  assert.match(refuses(root, 'new', 't'), /^Area-2 is required by this loop's profile — give it \(one of: core, cli\)\njarl\.mjs new "<title>" --by "<who>" --kind "<kind>" --field "<name=value>"\n$/);
   assert.match(refuses(root, 'new', 't', '--field', 'Area-2=web'), /Area-2 must be one of: core, cli \(got "web"\)/);
   assert.match(refuses(root, 'new', 't', '--field', 'Bogus=1'), /Bogus is not a field this loop's profile declares — it declares Area-2, Class, Note/);
   assert.match(refuses(root, 'new', 't', '--field', 'Area-2'), /--field takes <name>=<value>/);

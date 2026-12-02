@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { jarl, refuses, run, loop as makeLoop, SPAWN_TIMEOUT } from './helpers.mjs';
+import { USAGE } from '../jarl.mjs';
 
 const mcp = await import('../jarl-mcp.mjs');
 
@@ -17,7 +18,10 @@ test('round takes its count of findings as --finding-count, and --findings still
   jarl(root, 'set', '1', 'in-progress', 'go', '--branch', 'jarl/1-work', '--worker', 'w1', '--model', 'm1');
   const old = run(root, ['round', '1', 'the count is off by one', '--findings', '2']);
   assert.equal(old.status, 0, old.stderr);
-  assert.match(old.stderr, /note: --findings is the name round takes its count of findings under; --finding-count is the name to use/);
+  assert.match(old.stderr, /note: --findings is deprecated and gives the same count; --finding-count is the current name of the count of findings, the one to write/);
+  const field = mcp.buildTools().find((t) => t.name === 'jarl_round').inputSchema.properties.findings;
+  assert.match(field.description ?? '', /Deprecated: the same count as finding-count, the current name/);
+  assert.match(USAGE, /--findings is deprecated:\s+the same count;\s+--finding-count is the current name/);
   assert.match(refuses(root, 'round', '1', 'red', '--finding-count', 'many'), /--finding-count must be a whole number/);
   assert.match(refuses(root, 'round', '1', 'red', '--findings', 'many'), /--finding-count must be a whole number/);
   assert.match(refuses(root, 'round', '1', 'red', '--findings', '2', '--finding-count', '3'), /--findings and --finding-count are one count/);
@@ -29,14 +33,14 @@ test('round takes its count of findings as --finding-count, and --findings still
   assert.match(log, /1 round 2 \(count 2 of 3\) · findings 3 · and again/);
 });
 
-test('the round tool takes findings under its other name, records the same count and gives the notice', () => {
+test('the round tool takes findings, deprecated, records the same count and gives the notice', () => {
   const root = mkdtempSync(join(tmpdir(), 'jarl-round-tool-'));
   mkdirSync(join(root, '.git'));
   mcp.callTool('jarl_init', { by: 'test-writer', goal: 'g', root });
-  mcp.callTool('jarl_new', { by: 'test-writer', title: 'one', acceptance: ['[read] it works'], tier: 'light', root });
+  mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 'one', acceptance: ['[read] it works'], tier: 'light', root });
   mcp.callTool('jarl_set', { by: 'test-writer', ids: '1', status: 'in-progress', text: 'go', branch: 'jarl/1-one', worker: 'w1', model: 'm1', root });
   const viaAlias = mcp.callTool('jarl_round', { by: 'test-writer', id: '1', text: 'red one', findings: '4', root });
-  assert.match(JSON.stringify(viaAlias), /--finding-count is the name to use/);
+  assert.match(JSON.stringify(viaAlias), /--findings is deprecated and gives the same count; --finding-count is the current name of the count of findings, the one to write/);
   mcp.callTool('jarl_round', { by: 'test-writer', id: '1', text: 'red two', 'finding-count': '5', root });
   const log = readFileSync(join(root, '.jarl', 'log.md'), 'utf8');
   assert.match(log, /findings 4 · red one/);

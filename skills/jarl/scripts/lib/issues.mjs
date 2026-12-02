@@ -270,7 +270,7 @@ export function headerReadText(id, filings, file) {
 export function unattributedRefusal(issue, what) {
   if (!issue.byHeader) return null;
   const id = issue.id;
-  return `${id} cannot be ${what}: the log files ${id} ${issue.byHeader.filings} times, so it cannot tell which issue the rows, approves, rounds and merges under ${id} belong to, and an issue under this number is never closed or approved. File the work again under a new number (${jarlLine('new', '<title>')}) and carry it on there; this one can then be dropped (${jarlLine('set', id, 'dropped', '<text>')})`;
+  return `${id} cannot be ${what}: the log files ${id} ${issue.byHeader.filings} times, so it cannot tell which issue the rows, approves, rounds and merges under ${id} belong to, and an issue under this number is never closed or approved. File the work again under a new number (${jarlLine('new', '<title>', '--kind', '<kind>')}) and carry it on there; this one can then be dropped (${jarlLine('set', id, 'dropped', '<text>')})`;
 }
 // The one issue `rawId` names among `issues`, or null when none does. A number two files carry is refused, with both files
 // named: a move or an edit by that number would land on each of them in the log.

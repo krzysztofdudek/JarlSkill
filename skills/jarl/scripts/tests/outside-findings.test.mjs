@@ -184,7 +184,7 @@ test('a finding outside an issue that names an undeclared repository is filed na
   assert.equal(json(root, 'show', '2').fields.repo, 'tool');
   const said = run(root, ['verify']).stdout;
   assert.match(said, /^verify: 1 finding$/m, said);
-  assert.match(said, /^\s*tool: is named \(named by issue 1, 2\) but has no declaration in \.jarl\/repos\.md$/m, 'one finding names the pair');
+  assert.match(said, /^\s*tool: is named \(named by issue 1, 2\) but has no declaration in \.jarl\/repos\.md; the repository tool is not on this machine — put its checkout, or a symlink to it, at \S+$/m, 'one finding names the pair');
 });
 
 test('the library\'s newIssue writes no Repo it did not check, and its review refuses a finding outside the issue on a retraction', () => {

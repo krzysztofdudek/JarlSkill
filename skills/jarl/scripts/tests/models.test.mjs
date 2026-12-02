@@ -273,29 +273,29 @@ test('a review that names another spelling of a model the record holds says whic
 
 test('new without --tier says on the command line which tier it used and the criteria; with --tier, or from the library, nothing', () => {
   const root = loop();
-  const w = notes(root, 'new', ['a thing'], {});
+  const w = notes(root, 'new', ['a thing'], { kind: 'bug' });
   assert.match(w, /tier standard/);
   assert.match(w, /light: a check or test decides/);
   assert.match(w, /strong: unknown cause/);
   assert.equal(w.split('\n').filter((l) => l.includes('no --tier given')).length, 1, 'the tier note is one line');
   assert.equal(notes(root, 'new', ['another thing'], { tier: 'strong', kind: 'bug', prio: '2', why: 'it matters' }), '');
   assert.equal(R.newIssue(root, 'third', { acceptance: '[read] it works', }).note, undefined);
-  const real = cli(root, 'new', 'fourth thing');
+  const real = cli(root, 'new', 'fourth thing', '--kind', 'bug');
   assert.equal(real.status, 0);
   assert.match(real.stderr, /tier standard/);
 });
 
-test('new without --kind or --prio says on the command line that each was defaulted and names the flag; with both, neither', () => {
+test('new without --prio says on the command line that it was defaulted and names the flag, and without --kind it is refused; with both, nothing', () => {
   const root = loop();
-  const w = notes(root, 'new', ['a film'], { tier: 'standard' });
-  assert.match(w, /no --kind given, so kind bug was recorded/);
-  assert.match(w, /name it with --kind/);
+  assert.throws(() => notes(root, 'new', ['a film'], { tier: 'standard' }), /new names the kind of the work with --kind, one of: bug, gap/);
+  const w = notes(root, 'new', ['a film'], { tier: 'standard', kind: 'bug' });
+  assert.doesNotMatch(w, /--kind/);
   assert.match(w, /no --prio given, so priority 2 was recorded/);
   assert.match(w, /name it with --prio/);
   assert.equal(notes(root, 'new', ['another film'], { tier: 'standard', kind: 'bug', prio: '1', why: 'it matters' }), '');
   const real = cli(root, 'new', 'fourth film', '--tier', 'standard');
   assert.equal(real.status, 0);
-  assert.match(real.stderr, /--kind/);
+  assert.doesNotMatch(real.stderr, /--kind/);
   assert.match(real.stderr, /--prio/);
   const named = cli(root, 'new', 'fifth film', '--tier', 'standard', '--kind', 'bug', '--prio', '1');
   assert.equal(named.status, 0);

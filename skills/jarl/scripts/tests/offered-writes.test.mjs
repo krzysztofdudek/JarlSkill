@@ -21,7 +21,7 @@ const SAMPLES = {
   '<command>': 'npm test', '<what-it-printed>': 'pass 3', '<line-number>': '1', '<sha>': 'abc1234', '<model-id>': 'a-model-id', '<branch>': 'jarl/new', '<worker-branch>': 'jarl/new',
   '<verdict>': 'approve', '<status>': 'deferred', '<title>': 'a title', '<goal>': 'a goal', '<line>': '[read] it works', '<paths>': 'new.mjs', '<tag>': 'docs', '<prio>': '2', '<tier>': 'standard',
   '<ids-it-waits-on>': '1', '<another-issue>': '1', '<value>': 'a value', '<question>': 'a-1', '<slug>': 'a-slug', '<a-ruling>': 'a ruling that says enough', '<machine-line>': 'Check: npm test',
-  '<ci-state>': 'green', '<part>': 'Where', '<kind>': 'task', '<changelog-entry>': 'Fixed: a thing', '<date-or-event>': 'Friday', '<slot>': 'before', '<path>': 'a.png', '<option>': 'A', '<ask-kind>': 'stuck',
+  '<ci-state>': 'green', '<part>': 'Where', '<kind>': 'bug', '<changelog-entry>': 'Fixed: a thing', '<date-or-event>': 'Friday', '<slot>': 'before', '<path>': 'a.png', '<option>': 'A', '<ask-kind>': 'stuck',
   '<findings.json>': 'findings.json', '<report-dir>': 'reports/one', '<key>': 'abc', '<section-or-field>': 'section', '<line=id>': '1=2', '<coordinator>': 'odin', '<yes-or-reject-first>': 'yes',
   '<name-or-path>': '.', '<resource-name>': 'db', '<mode>': 'permanent', '<a-ruling-in-force>': 'no-subagents', '<selectors>': 'role worker', '<date-or-id>': 'Friday', '<report-dir#finding-id>': 'reports/one#F-1',
 };

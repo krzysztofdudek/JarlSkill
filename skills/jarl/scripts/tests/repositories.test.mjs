@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import * as R from '../record.mjs';
-import { run, jarl, refuses, SCRIPT, SPAWN_TIMEOUT } from './helpers.mjs';
+import { run, jarl, refuses, refusesBare, SCRIPT, SPAWN_TIMEOUT } from './helpers.mjs';
 import { fileThreeDigits } from './helpers.mjs';
 
 const L = await import('../jarl-lib.mjs');
@@ -234,10 +234,74 @@ test('a name that does not resolve is shown with its fix, refused by the command
   assert.deepEqual(where.repos.map((r) => [r.value, r.name, r.state]), [['tool', 'tool', 'missing']]);
   assert.match(where.repos[0].fix, new RegExp(escaped(fix)));
   assert.match(jarl(w.hub, 'status', '--group', 'repo'), new RegExp(`^ {2}tool {2}the repository tool is not on this machine — ${escaped(fix)}$`, 'm'));
-  for (const args of [['scope', '1', '--branch', 'x'], ['new', 'x', '--tier', 'light', '--repo', 'tool'], ['field', '1', 'Repo', 'tool'], ['merged', '1', '--sha', 'abcd', '--repo', 'tool'], ['branches', '--repo', 'tool']]) {
+  for (const args of [['scope', '1', '--branch', 'x'], ['merged', '1', '--sha', 'abcd', '--repo', 'tool'], ['branches', '--repo', 'tool']]) {
     assert.match(refuses(w.hub, ...args), new RegExp(escaped(fix)), args.join(' '));
   }
+  for (const args of [['new', 'x', '--tier', 'light', '--repo', 'tool'], ['field', '1', 'Repo', 'tool']]) {
+    const r = run(w.hub, args);
+    assert.equal(r.status, 0, `${args.join(' ')}: ${r.stderr}`);
+    assert.match(r.stderr, new RegExp(escaped(fix)), args.join(' '));
+  }
   for (const view of [['branches'], ['resume'], ['status'], ['next', '--all'], ['report']]) assert.equal(run(w.hub, view).status, 0, view.join(' '));
+});
+
+test('field Repo and new --repo record a name whose checkout is not on this machine, and the commands that act on its code say it is missing', () => {
+  const w = world();
+  neu(w.hub, 'shared between machines');
+  const fix = `put its checkout, or a symlink to it, at ${join(w.parent, 'BoardMate')}`;
+  const set = run(w.hub, ['field', '1', 'Repo', 'BoardMate']);
+  assert.equal(set.status, 0, set.stderr);
+  assert.match(w.issue(1), /^\*\*Repo:\*\* BoardMate$/m);
+  assert.match(set.stderr, new RegExp(`the repository BoardMate is not on this machine — ${escaped(fix)}`));
+  assert.ok(!existsSync(join(w.hub, '.jarl', 'repos.md')) || !/BoardMate/.test(w.decl()), 'a name with no checkout here is not declared');
+  const filed = neu(w.hub, 'another', '--repo', 'BoardMate');
+  assert.equal(filed.status, 0, filed.stderr);
+  assert.match(w.issue(2), /^\*\*Repo:\*\* BoardMate$/m);
+  const verify = run(w.hub, ['verify']);
+  assert.equal(verify.status, 2);
+  assert.match(verify.stdout, new RegExp(`BoardMate[^\n]*not on this machine — ${escaped(fix)}`));
+  mkdirSync(join(w.parent, 'wt'));
+  for (const args of [['scope', '1', '--branch', 'x'], ['merged', '1', '--sha', 'abcd'], ['set', '1', 'in-progress', 'go', '--branch', 'jarl/1-x', '--worktree', join(w.parent, 'wt')]]) {
+    assert.match(refuses(w.hub, ...args), new RegExp(escaped(fix)), args.join(' '));
+  }
+});
+
+test('retract <name> declaration takes back a repository no unfinished issue names, and verify is clean after it; while one names it, it is refused naming that issue', () => {
+  const w = world('Old');
+  neu(w.hub, 'kept on it', '--repo', 'Old');
+  neu(w.hub, 'given up', '--repo', 'Old');
+  assert.match(w.decl(), /^- \*\*Old\*\* · /m);
+  renameSync(w.Old, join(w.parent, 'New'));
+  assert.equal(run(w.hub, ['verify']).status, 2);
+  const refused = refuses(w.hub, 'retract', 'Old', 'declaration', 'renamed to New', '--by', 'jarl');
+  assert.match(refused, /issue 1/);
+  assert.match(w.decl(), /^- \*\*Old\*\* · /m, 'a refused call writes nothing');
+  jarl(w.hub, 'field', '1', 'Repo', '--clear');
+  jarl(w.hub, 'set', '2', 'dropped', 'the repository was renamed');
+  const done = run(w.hub, ['retract', 'Old', 'declaration', 'renamed to New', '--by', 'jarl']);
+  assert.equal(done.status, 0, done.stderr);
+  assert.doesNotMatch(w.decl(), /Old/);
+  assert.match(w.log(), /^- .* · repo Old declaration retracted · renamed to New · was roots [0-9a-f]+/m);
+  const verify = run(w.hub, ['verify']);
+  assert.equal(verify.status, 0, verify.stdout);
+  assert.match(refuses(w.hub, 'retract', 'Old', 'declaration', 'again', '--by', 'jarl'), /Old is not declared in this loop/);
+});
+
+test('retract <name> declaration names its writer: without --by it is refused, by the command line and the tool, its form naming declaration, and nothing is written', async () => {
+  const w = world('Old');
+  neu(w.hub, 'given up', '--repo', 'Old');
+  jarl(w.hub, 'field', '1', 'Repo', '--clear');
+  const decl = w.decl();
+  const log = w.log();
+  const said = refusesBare(w.hub, 'retract', 'Old', 'declaration', 'renamed to New');
+  assert.match(said, /a retraction needs --by <who>/);
+  assert.equal(said.trim().split('\n').at(-1), 'jarl.mjs retract "<name>" declaration "<why>" --by "<who>"');
+  const mcp = await import('../jarl-mcp.mjs');
+  const r = mcp.callTool('jarl_retract', { id: 'Old', entry: 'declaration', text: 'renamed to New', root: w.hub });
+  assert.equal(r.isError, true);
+  assert.equal(w.decl(), decl);
+  assert.equal(w.log(), log);
+  assert.match(refusesBare(w.hub, 'retract', 'Old', 'declaration', '--by', 'jarl'), /^jarl\.mjs retract "<name>" declaration "<why>" --by "<who>"$/m);
 });
 
 test('a loop opened in a linked worktree resolves its siblings beside the main checkout', () => {

@@ -176,7 +176,7 @@ function editList(root, rawIds, key, value, mode, flags) {
   // resource in any case.
   // An item added is written as the field stores it (a repository as its name or its path), and one the issue holds
   // already, in any spelling of it, is not added again.
-  const adds = mode !== 'add' ? [] : key === 'repo' ? repoList(root, items.join(',')).map((p) => p.value) : items;
+  const adds = mode !== 'add' ? [] : key === 'repo' ? repoList(root, items.join(','), { absent: true }).map((p) => p.value) : items;
   const sameItem = (a, b) => (key === 'after' ? idKey(a) === idKey(b) : key === 'resources' ? a.toLowerCase() === b.toLowerCase() : key === 'files' ? normalPath(a) === normalPath(b) : a === b);
   const removes = mode !== 'remove' ? null : (() => {
     if (key === 'repo') {

@@ -14,7 +14,7 @@ export { findRoot, LOOP_WALK_DEPTH, LOOP_WALK_DIRS, loopsUnder, discoverLoop, cm
 export { readText, RENAME_RETRY_MS, renameRetry, writeAtomic } from './lib/files.mjs';
 export { ID_SRC, idKey, cmpId, writtenForms, writtenId, newNumber, expandIds, idsNamed } from './lib/ids.mjs';
 export { STATUS_FLAGS, flagWord, BUILTIN_STATUSES, PROFILE_VERSION, PARENT_FIELD, PROFILE_KEYS, PROFILE_FIELD_KEYS, PROFILE_STATUS_KEYS, SET_BY, LIFECYCLE_KEYS, LIFECYCLE_OPS, DEFAULT_LIFECYCLE, DONE_GATE_KEYS, SLOT_KEYS, ATTACH_MAX_BYTES, DONE_GATE_APPROVE, DEFAULT_DONE_GATE, TOOL_FIELDS, BUILTIN_SECTIONS, PROFILE_FIELD_RE, PROFILE_STATUS_RE, RESERVED_STATUS_NAMES, profilePath, validateProfile, DEFAULT_PROFILE, loadProfile, profileAt, readProfileFile, describeProfile, renderProfile, cmdProfile } from './lib/profile.mjs';
-export { RECORD_FORMAT, FORMAT_MARK, CONVERSION_FILE, UNRECORDED, needRecordFormat, logPath, appendLog, writeWhole, appendLogLines, withWriter, firstLine, SLUG_RE, loadDecisions, appendDecision, goalLines, goalLineOf, goalWithLine, cmdGoal, cmdGoalSet } from './lib/journal.mjs';
+export { RECORD_FORMAT, FORMAT_MARK, CONVERSION_FILE, UNRECORDED, needRecordFormat, logPath, appendLog, writeWhole, appendLogLines, withWriter, firstLine, SLUG_RE, loadDecisions, appendDecision, goalLines, goalLineOf, goalWithLine, cmdGoal, cmdGoalSet, cmdGoalParagraph } from './lib/journal.mjs';
 export { JARL_GITIGNORE, JARL_GITIGNORE_COMMITTED, outOfGit, decisionsDriverCommand, JARL_SCRIPT, JARL_GITATTRIBUTES, ensureLoopMerge } from './lib/loop-git.mjs';
 export { LOCK_STALE_MS, LOCK_REUSED_PID_MS, LOCK_EMPTY_MS, LOCK_BREAK_STALE_MS, LOCK_WAIT_MS, withLock, isEntry } from './lib/lock.mjs';
 export { leaseOfMove, attachmentOf, parseEvent, appendNote, loopEvents, eventsById, journalById, issueState, mergeLineOf } from './lib/log.mjs';
@@ -36,7 +36,7 @@ export { sourceList, waitingOn, waitsOf } from './lib/after.mjs';
 export { editorOf, cmdBody, cmdSource, cmdAfter } from './lib/body.mjs';
 export { TIER_CRITERIA, cmdNew, cmdRenumber } from './lib/new.mjs';
 export { cmdList } from './lib/list.mjs';
-export { cmdTag, cmdPrio, cmdFiles, cmdRepo } from './lib/tags.mjs';
+export { cmdTag, cmdPrio, cmdFiles, cmdRepo, cmdRetractDeclaration } from './lib/tags.mjs';
 export { cmdSplit } from './lib/split.mjs';
 export { cmdExtend, cmdField } from './lib/field.mjs';
 export { cmdSetStatus, cmdSetField, cmdSet } from './lib/set.mjs';
