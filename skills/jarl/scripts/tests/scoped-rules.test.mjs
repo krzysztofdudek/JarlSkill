@@ -275,6 +275,21 @@ test('the library refuses to offer an area ruling for promotion while it waits f
   assert.deepEqual(json(root, 'close', '--batch').promotion.items.map((i) => i.ruling), ['kept-here']);
 });
 
+test('a second close --batch lists a rule offered for promotion only under promotion, and the ratification batch at its limit still files an area ruling', () => {
+  const root = loop();
+  jarl(root, 'new', 'work', '--acceptance', '[read] it works');
+  for (let n = 1; n <= 10; n += 1) jarl(root, 'decide', `rule-${n}`, `Rule ${n}.`, '--applies-to', 'loop', '--by', 'jarl');
+  assert.equal(json(root, 'close', '--batch').promotion.filed.length, 10);
+  const again = json(root, 'close', '--batch');
+  assert.deepEqual(again.batch.items, []);
+  assert.equal(again.promotion.items.length, 10);
+  assert.doesNotMatch(jarl(root, 'close', '--batch'), /to ratify/);
+  jarl(root, 'decide', 'area-rule', 'Every service validates its input.', '--applies-to', 'loop', '--area', 'svc', '--reach', '3', '--by', 'jarl');
+  const third = json(root, 'close', '--batch');
+  assert.deepEqual(third.batch.items.map((i) => i.ruling), ['area-rule']);
+  assert.equal(third.batch.filed.length, 1);
+});
+
 test('a plain close that removes the loop names no answer for the promotion questions that left with it', () => {
   const root = loop();
   jarl(root, 'decide', 'standing', 'Reports name their branch.', '--applies-to', 'loop', '--by', 'coordinator');
