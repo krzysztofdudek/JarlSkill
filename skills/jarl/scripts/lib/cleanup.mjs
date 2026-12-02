@@ -2,7 +2,7 @@
 
 import { existsSync } from 'node:fs';
 import { relative, isAbsolute } from 'node:path';
-import { fieldText, printCommand, splitList } from './base.mjs';
+import { fieldText, jarlLine, printCommand, splitList } from './base.mjs';
 import { git, gitRun } from './git.mjs';
 import { canonical } from './where.mjs';
 import { loadProfile } from './profile.mjs';
@@ -48,7 +48,8 @@ export function cleanUpAfterMerge(root, issues, sha, repoPath, named = []) {
     const base = baseOf(root, repo);
     const result = { repo: repoLabel(repo), branch };
     const keep = (reason, extra = {}) => results.push({ ...result, ...extra, kept: reason });
-    const unsafe = whyNotDeletable(root, repo, [...on.flatMap((i) => splitList(i.fields.repo)), ...named], on);
+    const ids = on.map((i) => i.id).join(',');
+    const unsafe = whyNotDeletable(root, repo, [...on.flatMap((i) => splitList(i.fields.repo)), ...named], on, `merged on ${ids} again removes the branch and the worktree: ${jarlLine('merged', ids, '--sha', sha)}`);
     if (unsafe) { keep(unsafe); continue; }
     if (TRUNK_NAME.test(branch) || branch === base) { keep('it is the base or a release branch'); continue; }
     const others = everyone.filter((i) => !called.has(i.id) && fieldText(i.fields.branch) === branch && profile.unfinished(i.status) && issueRepos(root, i).includes(repo)).map((i) => i.id);

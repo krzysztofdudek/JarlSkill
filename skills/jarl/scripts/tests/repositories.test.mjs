@@ -333,7 +333,7 @@ test('merged on a repository whose name was recorded without its checkout keeps 
   const out = jarl(w.hub, 'merged', '1', '--sha', sha);
   const kept = out.split('\n').find((l) => /^kept jarl\/1-x/.test(l.trim())) ?? out;
   assert.match(kept, /kept jarl\/1-x — the checkout under the name BoardMate is not verified as that repository \(undeclared\), so nothing is deleted in it; [^\n]*jarl\.mjs field 1 Repo BoardMate --by "<who>"/);
-  const again = new RegExp(`after it, merged on 1 again removes the branch and the worktree: jarl\\.mjs merged 1 --sha ${sha}$`);
+  const again = new RegExp(`after it, merged on 1 again removes the branch and the worktree: jarl\\.mjs merged 1 --sha ${sha} --by "<who>"$`);
   assert.match(kept, again);
   assert.equal(branchesOf(board).includes('jarl/1-x'), true);
   jarl(w.hub, 'field', '1', 'Repo', 'BoardMate', '--by', 'jarl');
