@@ -51,17 +51,24 @@ export function carriesCode(issue) { return Boolean(fieldText(issue.fields.branc
 
 // A light issue closes on the rows of whoever held its lease: done asks it for no approve and its lines no reviewer's row,
 // unless a read line asks for a judgement only a reviewer gives, or no test, check or compare line is there for rows to
-// prove. The tier and the lines are read as they are now and as they were at the first lease, so neither lowered after the
-// lease opens it. A loop whose done gate declares its own clears keeps it on every issue. A standard or strong issue is
-// reviewed.
+// prove. Every tier and every acceptance line the issue has held since its first lease count, so a raise during the lease
+// stands whatever is lowered after it. A loop whose done gate declares its own clears keeps it on every issue. A standard
+// or strong issue is reviewed.
 export const LIGHT_TIER = 'light';
 export function closesOnRows(loop, issue) {
   if (loop.profile.doneGate.clears) return false;
-  const light = (tier, lines) => {
-    const methods = lines.map((l) => readLine(l).method);
-    return tier === LIGHT_TIER && !methods.includes('read') && methods.some((m) => MECHANICAL.has(m));
-  };
-  return light(issue.tier, acceptanceLines(issue)) && light(tierAtFirstLease(loop, issue), linesAtFirstLease(loop, issue));
+  const tiers = [issue.tier, ...heldSinceLease(loop, issue).tiers];
+  const held = [...acceptanceLines(issue), ...heldSinceLease(loop, issue).lines].map((l) => readLine(l).method);
+  return tiers.every((t) => t === LIGHT_TIER) && !held.includes('read') && acceptanceLines(issue).some((l) => MECHANICAL.has(readLine(l).method));
+}
+// The tiers and the acceptance lines an issue has held since its first lease, read from the log, which keeps every old
+// value: the tier at the lease and each it was changed to, and every line of each acceptance it held before a change.
+function heldSinceLease(loop, issue) {
+  const start = firstLease(loop, issue);
+  if (!start) return { tiers: [], lines: [] };
+  const tiers = tierChanges(loop, issue).flatMap((c) => [c.was, c.now]);
+  const lines = (loop.eventsById.get(issue.id) || []).filter((e) => e.type === 'body' && e.part === 'acceptance' && e.n > start.n && e.was !== null).flatMap((e) => acceptanceLines({ sections: { acceptance: e.was } }));
+  return { tiers: tiers.map((t) => t.trim()), lines };
 }
 
 // The first move of an issue into a status that holds the claim: where the work began, which a handover or a renewal
