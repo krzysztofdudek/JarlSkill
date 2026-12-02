@@ -52,11 +52,13 @@ export function cmdAsk(root, question, flags) {
   const path = asksPath(jarlDir(root));
   const target = kind === 'lower' ? ` · target ${flags.target}` : '';
   // flags.ruling is not a flag of the command line: the close's ratification batch passes it, and so may a library
-  // caller filing its own batch (record.mjs ask). It names an area ruling in force that no item has asked about yet.
+  // caller filing its own batch (record.mjs ask). It names an area ruling in force that no item has asked about yet, or, on
+  // a promotion, a rule of the loop that none has offered yet: an area ruling only once the owner has rejected it.
   if (flags.ruling !== undefined) {
     need(kind === 'ratify' || kind === 'rule', `a question naming a ruling is that ruling's ratification item — kind ratify — or its promotion — kind rule (got "${kind}")`, () => ({ flag: '--kind', value: '<ask-kind>' }));
     const d = loadDecisions(root).find((x) => x.slug === String(flags.ruling));
     need(d && (kind === 'rule' ? d.appliesTo : d.area), kind === 'rule' ? `no rule with a scope ${flags.ruling} in ${DECISIONS_FILE} to offer for promotion` : `no area ruling ${flags.ruling} in ${DECISIONS_FILE} to put to ratification`, () => afterView(['jarl.mjs', 'decisions', '--live']));
+    need(kind !== 'rule' || !d.area || d.ratified || d.rejected, `${flags.ruling} goes on through its ratification: an area ruling is offered for promotion only once the owner has rejected it`, () => afterView(['jarl.mjs', 'decisions']));
     need(!d.supersededBy && !d.ratified && !(d.rejected && kind === 'ratify'), `${flags.ruling} is ${d.supersededBy ? `superseded by ${d.supersededBy}` : d.ratified ? 'already ratified' : 'already rejected'} — nothing to ratify`, () => afterView(['jarl.mjs', 'decisions']));
     need(!loadAsks(root).some((x) => x.ruling === d.slug && x.kind === kind), `${flags.ruling} has been ${kind === 'rule' ? 'offered for promotion' : 'put to ratification'} already`, () => afterView(['jarl.mjs', 'status']));
   }
