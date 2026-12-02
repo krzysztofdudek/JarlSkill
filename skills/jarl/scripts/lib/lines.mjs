@@ -11,7 +11,7 @@ import { acceptanceLines, alignRows, evidenceTable, findIssue } from './issues.m
 import { jarlDir } from './where.mjs';
 import { carriesDeclared, declaredFor } from './metrics.mjs';
 import { repoNames } from './repositories.mjs';
-import { LIGHT_TIER, closesOnRows, gateOf } from './gate.mjs';
+import { closesOnRows, firstLease, gateOf, tierChanges } from './gate.mjs';
 import { readLoop } from './loop.mjs';
 import { needOwnerLine, ownerLineStates } from './owner-lines.mjs';
 import { MARK, MECHANICAL, METHODS, PAIR, SEPARATOR, noRowOwed, readLine } from './line-read.mjs';
@@ -104,9 +104,10 @@ export function lineStates(loop, issue, g = gateOf(loop, issue.id)) {
   if (!texts.length) return [];
   const holders = [...g.workers];
   const heldBy = (name) => holders.some((w) => sameName(w, name));
-  // A light issue is proved by the holder's rows alone, so a red round spends them as it spends an approve.
-  const light = issue.tier === LIGHT_TIER;
-  const rows = countedRows(issue, g).filter((r) => !light || r.n === undefined || r.n > g.roundN);
+  // An issue that closes on its rows (see closesOnRows) is proved by the holder's rows alone, so a red round spends them as
+  // it spends an approve.
+  const byRows = closesOnRows(loop, issue);
+  const rows = countedRows(issue, g).filter((r) => !byRows || r.n === undefined || r.n > g.roundN);
   const owner = new Map(ownerLineStates(loop.root, loop, issue).map((s) => [s.n, s]));
   return texts.map((text, k) => {
     const n = k + 1;
@@ -133,7 +134,7 @@ export function lineStates(loop, issue, g = gateOf(loop, issue.id)) {
     const byHolder = named.filter((r) => heldBy(r.by));
     if (holders.length) {
       if (!byHolder.length) missing.push('a counted row naming it by the holder of the lease');
-      if (!light && !named.some((r) => !heldBy(r.by))) missing.push('a counted row naming it by a name that has not held the lease');
+      if (!byRows && !named.some((r) => !heldBy(r.by))) missing.push('a counted row naming it by a name that has not held the lease');
     } else if (!named.length) missing.push('a counted row by a named writer');
     if (line.method === 'compare') {
       const counts = new Map();
@@ -146,27 +147,6 @@ export function lineStates(loop, issue, g = gateOf(loop, issue.id)) {
 }
 // The live rows counted for an issue's lines, each with its own command, so a brief can offer them to re-run.
 export function countedRowsOf(issue, loop) { return countedRows(issue, gateOf(loop, issue.id)); }
-// The first move of an issue into a status that holds the claim: where the work began, which a handover or a renewal
-// after it never moves, so the base an examiner reads holds however the lease changes hands.
-function firstLease(loop, issue) {
-  const events = loop.eventsById.get(issue.id) || [];
-  return events.find((e) => e.type === 'move' && loop.profile.is(e.to, 'holds-claim')) ?? null;
-}
-const TIER_CHANGE = / field Tier · ([^·]+?) · was ([^·]+?)(?: · by (.+))?$/;
-// The tier changes of an issue after its first lease, each { at, by, was, now }, read from the log, which keeps the old value.
-function tierChanges(loop, issue) {
-  const start = firstLease(loop, issue);
-  if (!start) return [];
-  return (loop.eventsById.get(issue.id) || []).filter((e) => e.n > start.n).flatMap((e) => {
-    const m = TIER_CHANGE.exec(e.text);
-    return m ? [{ at: e.at, by: m[3] ?? e.writer ?? null, now: m[1], was: m[2] }] : [];
-  });
-}
-// The tier an issue held at its first lease.
-export function tierAtFirstLease(loop, issue) {
-  const changes = tierChanges(loop, issue);
-  return changes.length ? changes[0].was : issue.tier;
-}
 // The changes of an issue's lines and tier since its first lease, in the order they were made: { at, by, removed, added } each
 // read from the old text the log keeps whole, or { at, by, tier: { was, now } }. None for an issue no lease has held.
 export function lineChanges(loop, issue) {
@@ -183,13 +163,6 @@ export function lineChanges(loop, issue) {
   }).filter((c) => c.removed.length || c.added.length);
   const tiers = tierChanges(loop, issue).map(({ at, by, was, now }) => ({ at, by, tier: { was, now } }));
   return [...lines, ...tiers].sort((a, b) => String(a.at).localeCompare(String(b.at)));
-}
-// The lines an issue held at its first lease, or as they are now where no lease has held it.
-export function linesAtFirstLease(loop, issue) {
-  const start = firstLease(loop, issue);
-  if (!start) return acceptanceLines(issue);
-  const change = (loop.eventsById.get(issue.id) || []).find((e) => e.type === 'body' && e.part === 'acceptance' && e.n > start.n && e.was !== null);
-  return change ? acceptanceLines({ sections: { acceptance: change.was } }) : acceptanceLines(issue);
 }
 
 // The numbers of the lines an issue's worker still owes a row for, before a review is offered: test and compare lines, and
@@ -208,7 +181,7 @@ export function workerRowsMissing(loop, issue, g = gateOf(loop, issue.id)) {
 // The lines whose rows done still asks for: the mechanical lines the rows and the landing leave unproved.
 export const unprovedMechanical = (states) => states.filter((s) => MECHANICAL.has(s.method) && s.state === 'unproved');
 // Whether a light issue that closes on its rows (see closesOnRows) has them: every test, check and compare line proved.
-export const provedByRows = (loop, issue) => closesOnRows(issue) && !unprovedMechanical(lineStates(loop, issue)).length;
+export const provedByRows = (loop, issue) => closesOnRows(loop, issue) && !unprovedMechanical(lineStates(loop, issue)).length;
 // One line's state as a line of text, the way show and the refusals say it.
 export const lineStateText = (s) => `line ${s.n} [${s.method}] ${s.state}${s.missing ? `: ${s.missing}` : ''}`;
 const BY_METHOD = () => Object.fromEntries(METHODS.map((m) => [m, 0]));

@@ -101,7 +101,7 @@ export function cmdMerged(root, rawIds, flags) {
   }
   if (sha && loadProfile(root).doneGate.approve !== 'none') {
     const loop = readLoop(jarlDir(root));
-    for (const issue of issues.filter((i) => !closesOnRows(i))) {
+    for (const issue of issues.filter((i) => !closesOnRows(loop, i))) {
       const g = gateOf(loop, issue.id);
       const uncleared = g.fresh ? null : unclearedText(loop, issue, g);
       if (uncleared) notes.push(`MERGED WITHOUT AN APPROVE THAT CLEARS IT — ${uncleared}; recorded as given, get that approve now: ${jarlLine('review', issue.id, '<verdict>', '--by', '<reviewer>', '--model', '<model-id>', '<text>')}`);

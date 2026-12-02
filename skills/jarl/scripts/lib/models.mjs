@@ -256,7 +256,7 @@ const CLEARED_MARKS = new Set(['approved', 'merged', 'merged-ci']);
 // no model of one is judged.
 function gatedMark(loop, issue, lines = null, provedByRows = false) {
   const mark = inFlightMark(loop, issue, provedByRows);
-  if (!CLEARED_MARKS.has(mark) || reviewerRule(loop.profile) === 'agent' || closesOnRows(issue)) return { mark };
+  if (!CLEARED_MARKS.has(mark) || reviewerRule(loop.profile) === 'agent' || closesOnRows(loop, issue)) return { mark };
   const missing = modelRefusalOf(loop.root, loop, issue, { lines: lines ?? modelLinesIn(loop.goalLines, loop.profile) });
   return missing ? { mark: 'approved-model-refused', missing } : { mark };
 }

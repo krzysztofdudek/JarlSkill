@@ -38,6 +38,7 @@ test('a standard or strong issue with the same rows, a reviewer\'s row besides, 
 
 test('a light issue still waits for a reviewer where a read line asks for judgement, or a changes verdict stands', () => {
   const { root, id } = proved(null, 'light', [...LINES, '[read] the file reads well']);
+  jarl(root, 'evidence', id, '--ran', 'npm test', '--saw', 'pass 3', '--line', '1,2', '--by', 'rev1');
   assert.match(refuses(root, 'set', id, 'done'), new RegExp(`^${id} has no approving review newer than its last round`));
   const other = proved(root, 'light').id;
   jarl(root, 'review', other, 'changes', '--by', 'rev1', 'Important: the csv drops the header row');

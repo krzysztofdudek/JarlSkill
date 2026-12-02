@@ -623,7 +623,7 @@ const CHANGES_NO_ROW = 'changes requested — back with the worker, who fixes it
 const stepOf = (loop, mark, issue) => (mark === 'approved' && worksInPlace(issue) ? APPROVED_IN_PLACE : mark === 'approved' && !carriesCode(issue) ? APPROVED_NO_CODE : mark === 'approved' ? approvedStep(loop, issue) : sentBack(loop, issue, mark) ? SENT_BACK : IN_FLIGHT_MARKS[mark]);
 const PROVED_BY_ROWS = 'proved by its worker\'s rows, a light issue that owes no review';
 const inFlightStep = (loop, mark, issue) => {
-  if (mark === 'approved' && closesOnRows(issue)) return `${PROVED_BY_ROWS} — next ${worksInPlace(issue) ? 'its files are committed, a row names the commit, and it is set done' : carriesCode(issue) ? 'the merger lands it, then set it done' : 'set it done'}`;
+  if (mark === 'approved' && closesOnRows(loop, issue)) return `${PROVED_BY_ROWS} — next ${worksInPlace(issue) ? 'its files are committed, a row names the commit, and it is set done' : carriesCode(issue) ? 'the merger lands it, then set it done' : 'set it done'}`;
   if (noRowOwed(issue)) {
     if (sentBack(loop, issue, mark) || (mark === 'no-rows' && roundSinceLease(loop, issue))) return SENT_BACK_NO_ROW;
     if (mark === 'no-rows') return NO_ROW_OWED;
@@ -805,7 +805,7 @@ export function closedGateFlags(loop) {
       // rewritten after the close.
       for (const s of unprovedMechanical(lineStates(loop, issue, g))) flag(`acceptance ${lineStateText(s)}`, lineRowForm(id));
       for (const p of slotProblems(loop.root, profile, issue, g, false)) flag(`slot ${p.slot}: ${p.what}`, p.fix);
-      if (profile.doneGate.approve !== 'none' && !closesOnRows(issue)) {
+      if (profile.doneGate.approve !== 'none' && !closesOnRows(loop, issue)) {
         const fresh = jarlLine('review', id, 'approve', '--by', '<a-fresh-reviewer>', '--model', '<model-id>', '<text>');
         const kind = approveKind(g);
         if (g.selfApproved) flag('its live approve is by a worker of this issue or its branch', fresh);

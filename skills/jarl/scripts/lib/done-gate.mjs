@@ -62,7 +62,7 @@ export function doneGateIn(root, loop, issue, base) {
   };
   if (profile.doneGate.approve === 'none') return panel() ?? owner();
   const code = carriesCode(issue);
-  const byRows = closesOnRows(issue);
+  const byRows = closesOnRows(loop, issue);
   if (!byRows && g.selfApproved) return { cause: 'approve', text: `${issue.id}'s live approve is by a worker of this issue or its branch — a self-approve does not count as review: ${jarlLine('review', issue.id, '<verdict>', '--by', '<a-fresh-reviewer>', '--model', '<model-id>', '<text>')}${code ? '' : ' (or jarl, on an issue that carries no code)'}` };
   // A changes verdict with no approve after it is named as the cause, with its reviewer and day, so whoever is refused
   // sees the review that stands in the way.

@@ -49,7 +49,7 @@ A light issue needs no reviewer. Its test, check and compare lines are proved by
 
 An issue whose read line names its reviewers (`· reviewers: <names>`) waits for a live approve from each of them, under any done gate, and `done` names the ones with none.
 
-Two light issues still wait for an approve: one with a read line, because only a reviewer's judgement proves that line, and one with no test, check or compare line for rows to prove. `next` offers a proved light issue to the merger or for the close, and the merge queue lists its branch, both without raising a reviewer.
+Three light issues are reviewed as a standard one is, an approve and a reviewer's row on each test, check and compare line: one with a read line, because only a reviewer's judgement proves that line; one with no test, check or compare line for rows to prove; and one in a loop whose done gate declares its own `"clears"`, which holds on every issue. The tier and the lines are read as they are now and as they were at the first lease, so a tier lowered to light or a read line taken out after the lease leaves the review in place. `next` offers a proved light issue to the merger or for the close, and the merge queue lists its branch, both without raising a reviewer.
 
 ## The window of the done gate
 

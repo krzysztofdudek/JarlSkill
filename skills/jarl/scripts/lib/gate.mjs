@@ -49,15 +49,50 @@ function waiverNoteRetracted(loop, slug, id) {
 // fresh approve; an issue with neither — a ruling, a note, a hub document — is still cleared by the coordinator.
 export function carriesCode(issue) { return Boolean(fieldText(issue.fields.branch) || fieldText(issue.fields.merged)); }
 
-// A light issue closes on the rows of whoever held its lease: done asks it for no approve, unless a read line asks for a
-// judgement only a reviewer gives, or no test, check or compare line is there for rows to prove. A standard or strong
-// issue is reviewed.
+// A light issue closes on the rows of whoever held its lease: done asks it for no approve and its lines no reviewer's row,
+// unless a read line asks for a judgement only a reviewer gives, or no test, check or compare line is there for rows to
+// prove. The tier and the lines are read as they are now and as they were at the first lease, so neither lowered after the
+// lease opens it. A loop whose done gate declares its own clears keeps it on every issue. A standard or strong issue is
+// reviewed.
 export const LIGHT_TIER = 'light';
-export function closesOnRows(issue) {
-  if (issue.tier !== LIGHT_TIER) return false;
-  const methods = acceptanceLines(issue).map((l) => readLine(l).method);
-  return !methods.includes('read') && methods.some((m) => MECHANICAL.has(m));
+export function closesOnRows(loop, issue) {
+  if (loop.profile.doneGate.clears) return false;
+  const light = (tier, lines) => {
+    const methods = lines.map((l) => readLine(l).method);
+    return tier === LIGHT_TIER && !methods.includes('read') && methods.some((m) => MECHANICAL.has(m));
+  };
+  return light(issue.tier, acceptanceLines(issue)) && light(tierAtFirstLease(loop, issue), linesAtFirstLease(loop, issue));
 }
+
+// The first move of an issue into a status that holds the claim: where the work began, which a handover or a renewal
+// after it never moves, so the base an examiner reads holds however the lease changes hands.
+export function firstLease(loop, issue) {
+  const events = loop.eventsById.get(issue.id) || [];
+  return events.find((e) => e.type === 'move' && loop.profile.is(e.to, 'holds-claim')) ?? null;
+}
+const TIER_CHANGE = / field Tier · ([^·]+?) · was ([^·]+?)(?: · by (.+))?$/;
+// The tier changes of an issue after its first lease, each { at, by, was, now }, read from the log, which keeps the old value.
+export function tierChanges(loop, issue) {
+  const start = firstLease(loop, issue);
+  if (!start) return [];
+  return (loop.eventsById.get(issue.id) || []).filter((e) => e.n > start.n).flatMap((e) => {
+    const m = TIER_CHANGE.exec(e.text);
+    return m ? [{ at: e.at, by: m[3] ?? e.writer ?? null, now: m[1], was: m[2] }] : [];
+  });
+}
+// The tier an issue held at its first lease.
+export function tierAtFirstLease(loop, issue) {
+  const changes = tierChanges(loop, issue);
+  return changes.length ? changes[0].was : issue.tier;
+}
+// The lines an issue held at its first lease, or as they are now where no lease has held it.
+export function linesAtFirstLease(loop, issue) {
+  const start = firstLease(loop, issue);
+  if (!start) return acceptanceLines(issue);
+  const change = (loop.eventsById.get(issue.id) || []).find((e) => e.type === 'body' && e.part === 'acceptance' && e.n > start.n && e.was !== null);
+  return change ? acceptanceLines({ sections: { acceptance: change.was } }) : acceptanceLines(issue);
+}
+
 
 // The reviewers an issue's read lines name, each once (compared in any case), in the order the lines name them.
 export function panelOf(issue) {
@@ -348,7 +383,8 @@ export function gateOf(loop, id) {
     rowLog: evidence, trail,
     // The reviewers the issue's read lines name that hold no live approve, in the order the lines name them.
     awaiting,
-    // The log line of the issue's last red round, -1 for none: a light issue's rows count only after it (see closesOnRows).
+    // The log line of the issue's last red round, -1 for none: the rows of an issue that closes on them count only after it
+    // (see closesOnRows).
     roundN: events.reduce((n, e) => (e.type === 'round' ? Math.max(n, e.n) : n), -1),
     lastReview: last ? last.verdict : null,
     lastApprove: [...reviews].reverse().find((r) => r.verdict === 'approve' && r.kind !== 'waived') || null,
@@ -490,7 +526,7 @@ export function renderSplit(s) {
 // lines; a light issue so proved reads as cleared without an approve (see closesOnRows), while no changes verdict stands.
 export function inFlightMark(loop, issue, provedByRows = false) {
   const g = gateOf(loop, issue.id);
-  const byRows = provedByRows && closesOnRows(issue);
+  const byRows = provedByRows && closesOnRows(loop, issue);
   if (g.approved && !byRows) {
     // The same reading the done gate and the merge queue take: an issue that carries code is cleared by a fresh approve
     // only, and an approve the loop's definition of an approved issue does not accept clears nothing.

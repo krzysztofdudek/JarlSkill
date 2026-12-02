@@ -179,7 +179,7 @@ function issueRows(ctx) {
       continue;
     }
     // A light issue its rows prove is cleared with no approve: said so, where any other is approved.
-    const cleared = closesOnRows(i) ? 'proved by its rows, a light issue that owes no review' : 'approved';
+    const cleared = closesOnRows(loop, i) ? 'proved by its rows, a light issue that owes no review' : 'approved';
     if (mark === 'approved' && carriesCode(i)) {
       const again = mergeAgainWhy(loop, i);
       const landed = !again && !mergedOf(i) && branchInItsTarget(ctx.root, loop, i);
