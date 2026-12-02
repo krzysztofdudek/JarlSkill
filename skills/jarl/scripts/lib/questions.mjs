@@ -57,8 +57,8 @@ export function cmdAsk(root, question, flags) {
     need(kind === 'ratify' || kind === 'rule', `a question naming a ruling is that ruling's ratification item — kind ratify — or its promotion — kind rule (got "${kind}")`, () => ({ flag: '--kind', value: '<ask-kind>' }));
     const d = loadDecisions(root).find((x) => x.slug === String(flags.ruling));
     need(d && (kind === 'rule' ? d.appliesTo : d.area), kind === 'rule' ? `no rule with a scope ${flags.ruling} in ${DECISIONS_FILE} to offer for promotion` : `no area ruling ${flags.ruling} in ${DECISIONS_FILE} to put to ratification`, () => afterView(['jarl.mjs', 'decisions', '--live']));
-    need(!d.supersededBy && !d.ratified && !d.rejected, `${flags.ruling} is ${d.supersededBy ? `superseded by ${d.supersededBy}` : d.ratified ? 'already ratified' : 'already rejected'} — nothing to ratify`, () => afterView(['jarl.mjs', 'decisions']));
-    need(!loadAsks(root).some((x) => x.ruling === d.slug), `${flags.ruling} has been put to ratification already`, () => afterView(['jarl.mjs', 'status']));
+    need(!d.supersededBy && !d.ratified && !(d.rejected && kind === 'ratify'), `${flags.ruling} is ${d.supersededBy ? `superseded by ${d.supersededBy}` : d.ratified ? 'already ratified' : 'already rejected'} — nothing to ratify`, () => afterView(['jarl.mjs', 'decisions']));
+    need(!loadAsks(root).some((x) => x.ruling === d.slug && x.kind === kind), `${flags.ruling} has been ${kind === 'rule' ? 'offered for promotion' : 'put to ratification'} already`, () => afterView(['jarl.mjs', 'status']));
   }
   const ruling = (kind === 'ratify' || kind === 'rule') && flags.ruling ? ` · ruling ${flags.ruling}` : '';
   const proposed = kind === 'rule' ? ` · to ${to}${appliesTo ? ` · applies to ${appliesTo}` : ''}` : '';
@@ -515,12 +515,12 @@ export const PROMOTION_OPTIONS = Object.freeze([
   { label: 'drop', effect: 'dropped with the loop' },
 ]);
 // The promotion offer: every open question offering a rule of the loop for promotion, and new ones filed, on the owner, for
-// each rule of the loop in force (its own, not Jarl's) that no question has offered yet. An area ruling is not offered: its
-// ratification is how it goes on. Nothing here blocks anything.
+// each rule of the loop in force (its own, not Jarl's) that no question has offered yet. An area ruling is not offered while
+// its ratification is how it goes on; one the owner rejected stays a rule of this loop, and is. Nothing here blocks anything.
 export function promotionBatch(root) {
   const loop = readLoop(jarlDir(root));
   const offered = new Set(loop.asks.filter((a) => a.kind === 'rule' && a.ruling).map((a) => a.ruling));
-  const areas = new Set(loop.decisions.filter((d) => d.area).map((d) => d.slug));
+  const areas = new Set(loop.decisions.filter((d) => d.area && !d.rejected).map((d) => d.slug));
   const rules = loopRules(loop, today()).filter((r) => !r.ended && !r.unread && !offered.has(r.slug) && !areas.has(r.slug));
   const filed = rules.map((r) => cmdAsk(root, `rule ${r.slug} · ${r.scope}: "${firstSentence(r.text)}" — what becomes of it when the loop closes`, { kind: 'rule', ruling: r.slug, to: OWNER, option: PROMOTION_OPTIONS.map((o) => `${o.label}: ${o.effect}`) }).id);
   const items = loadAsks(root).filter((a) => a.kind === 'rule' && a.ruling && a.state === 'open').map((a) => ({ ask: `a-${a.id}`, ruling: a.ruling, question: a.question }));
