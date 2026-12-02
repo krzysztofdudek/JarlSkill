@@ -16,7 +16,7 @@ import { reasonWord } from './shared.mjs';
 import { waitingOn } from './after.mjs';
 import { mergeAgainWhy, nextRows } from './evidence.mjs';
 import { ownerLineStates } from './owner-lines.mjs';
-import { loopRules, ruleLines, rulesFor } from './rules.mjs';
+import { isHistory, loopRules, ruleLines, rulesFor } from './rules.mjs';
 import { jarlDir, today } from './where.mjs';
 import { ago, leaseLiveness, livenessOf, takeoverDue, thresholdText } from './rounds.mjs';
 import { LINE_FORM, noRowOwed, workerRowsMissing } from './lines.mjs';
@@ -446,13 +446,15 @@ export function askHolder(loop, a) {
 function rulingRows(ctx) {
   const { loop, profile } = ctx;
   const out = [];
-  const ended = new Set(loopRules(loop, today()).filter((r) => r.ended).map((r) => r.slug));
+  const rules = loopRules(loop, today());
+  const ended = new Set(rules.filter((r) => r.ended && !isHistory(r.groups)).map((r) => r.slug));
+  const oneOff = new Set(rules.filter((r) => isHistory(r.groups)).map((r) => r.slug));
   for (const d of loop.decisions.filter((x) => !x.supersededBy && !ended.has(x.slug) && x.settles.length)) {
     const named = d.settles.map((id) => loop.issues.find((i) => idKey(i.id) === idKey(id)) || { id, missing: true });
     const live = named.some((i) => !i.missing && (!profile.is(i.status, 'terminal') || profile.is(i.status, 'closes-record')));
     if (live || named.some((i) => !i.missing && closedOn(loop, i, d.slug))) continue;
     out.push({ what: 'ruling', ruling: d.slug, title: d.slug, holder: JARL_HOLDER,
-      says: `ruling in force; the work it settles has no live issue: ${named.map((i) => (i.missing ? `${i.id} is not in the loop` : `${i.id} is ${i.status}`)).join(', ')}; file the work and settle it`,
+      says: `${oneOff.has(d.slug) ? 'one-off decision' : 'ruling in force'}; the work it settles has no live issue: ${named.map((i) => (i.missing ? `${i.id} is not in the loop` : `${i.id} is ${i.status}`)).join(', ')}; file the work and settle it`,
       command: `${jarlLine('new', '<title>', '--kind', '<kind>')}, then ${jarlLine('decide', '<slug>', '<text>', '--by', 'jarl', '--supersedes', d.slug, '--settles', '<id>', '--applies-to', '<selectors>')}` });
   }
   return out;

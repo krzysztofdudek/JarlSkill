@@ -103,7 +103,8 @@ export function ruleEnd(rule, loop, today) {
 }
 
 // The rules Jarl ships: its own role guidance, each quoted whole from the reference that holds it, which stays its one
-// source (a test holds every quote to its reference). Their slugs start with jarl: so they never meet a ruling's.
+// source (a test holds every quote to its reference). Their slugs start with jarl: so they never meet a ruling's. notFor
+// names a role that is never handed the rule: the jarl coordinates the issues in no slice, and has no one to escalate to.
 export const BUILTIN_RULES = Object.freeze([
   { slug: 'jarl:reviewer-every-round', scope: 'role reviewer and moment round', source: 'references/jarl.md',
     text: 'Every round, re-check every acceptance line of the issue, not only the findings of the round before.' },
@@ -113,7 +114,7 @@ export const BUILTIN_RULES = Object.freeze([
     text: "The verdict judges the issue's acceptance and what the change itself broke; a finding outside that is filed as a new issue and never turns the verdict to changes." },
   { slug: 'jarl:worker-only-the-issue', scope: 'role worker', source: 'references/family-rules.md',
     text: 'Change only what the issue needs. Something else seen on the way is reported for filing, not fixed in passing.' },
-  { slug: 'jarl:coordinator-escalates', scope: 'role coordinator', source: 'references/jarl.md',
+  { slug: 'jarl:coordinator-escalates', scope: 'role coordinator', notFor: 'jarl', source: 'references/jarl.md',
     text: "It goes up with `ask \"<text>\" --kind escalation --slice <name>` (and `--issue <id>` when one issue is the subject), which the jarl holds and answers, for these four and no other:\n1. a gap or a finding outside its slice's goal;\n2. a decision that is the jarl's or the owner's;\n3. its slice empty, or blocked by another slice;\n4. a takeover that failed too." },
   { slug: 'jarl:coordinator-pull-push', scope: 'role coordinator', source: 'references/jarl.md',
     text: 'Pull before leasing and push right after when the loop is shared between clones.' },
@@ -158,6 +159,7 @@ export function needRuleRole(role) {
 // selectors hold for the reader, a slice holds for the coordinator of that slice or for an issue in it, and the issue
 // selectors hold for one issue the reader works on.
 export function ruleMatches(root, rule, reader) {
+  if (rule.notFor && reader.roles.has(rule.notFor)) return false;
   return Boolean(rule.groups) && !isHistory(rule.groups) && rule.groups.some((g) => groupMatches(root, g, reader));
 }
 function groupMatches(root, selectors, reader) {

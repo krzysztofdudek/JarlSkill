@@ -222,7 +222,7 @@ test('in a loop with slices the jarl is the coordinator of the issues in play in
   jarl(root, 'new', 'in a slice', '--acceptance', '[read] it works', '--files', 'a.mjs', '--tags', 'slice:odin');
   jarl(root, 'new', 'in no slice', '--acceptance', '[read] it works', '--files', 'b.mjs');
   const slugs = (o) => o.rules.map((r) => r.slug);
-  assert.deepEqual(slugs(json(root, 'next', '--as', 'jarl')), slugs(json(root, 'next', '--as', 'odin')), 'the jarl leases the issue in no slice under the rules odin leases its own under');
+  assert.deepEqual(slugs(json(root, 'next', '--as', 'jarl')), slugs(json(root, 'next', '--as', 'odin')).filter((s) => s !== 'jarl:coordinator-escalates'), 'the jarl leases the issue in no slice under the rules odin leases its own under, but the escalation to itself');
   assert.ok(slugs(json(root, 'next', '--as', 'jarl')).includes('jarl:coordinator-scope-holds'));
   jarl(root, 'set', '2', 'dropped', 'not needed');
   assert.deepEqual(slugs(json(root, 'next', '--as', 'jarl')), [], 'with every issue in play in a slice the jarl holds no lease or review of its own');
@@ -244,7 +244,7 @@ test('status --as and resume --as end with the asker\'s list; their --json carri
   const status = jarl(root, 'status', '--as', 'owner');
   assert.match(status, /\n\n## On the owner \(2\)\n- a-1 [^\n]*\n- a-2 [^\n]*\nand 1 issue\(s\) waiting on the owner: jarl\.mjs next --as owner --all$/);
   const resume = jarl(root, 'resume', '--as', 'jarl');
-  assert.match(resume, /\n\n## On the jarl \(6\)\n- 5 approved: [^\n]*\n(- [^\n]*\n){5}and 4 issue\(s\) waiting on the jarl: jarl\.mjs next --as jarl --all\n\nRules for the jarl \(3\)\n- jarl:coordinator-escalates/);
+  assert.match(resume, /\n\n## On the jarl \(6\)\n- 5 approved: [^\n]*\n(- [^\n]*\n){5}and 4 issue\(s\) waiting on the jarl: jarl\.mjs next --as jarl --all\n\nRules for the jarl \(2\)\n- jarl:coordinator-pull-push/);
   assert.deepEqual(json(root, 'status', '--as', 'owner').as.rows.map((r) => r.ask), ['1', '2']);
   assert.equal(json(root, 'resume', '--as', 'jarl').as.total, 6);
   assert.equal(json(root, 'resume').as, undefined, 'without --as nothing is added');

@@ -166,6 +166,8 @@ export function decide(root, slug, ruling, opts = {}) { return write(root, () =>
 // opts { kind, target, issue, ruling }. ruling (the slug of an area ruling in force, with kind ratify) makes the question
 // that ruling's ratification item — what close's batch files, and what a caller files for a batch of its own — so its
 // answer marks the ruling ratified or rejected. A ruling already asked about, ratified, rejected or superseded is refused.
+// With kind rule it offers a rule of the loop for promotion instead, to the owner and no one else; an area ruling is
+// offered only once the owner has rejected it.
 export function ask(root, question, opts = {}) { return write(root, () => L.cmdAsk(root, question, { width: 3, ...opts }), opts.by); }
 // A ratify item from the close's batch names an area ruling: its answer starts with yes or reject and marks that ruling
 // Ratified or Rejected; the result then carries { ruling, verdict, typeDecision, typeLog, ruleRatification, ruleLog }.

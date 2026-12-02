@@ -80,7 +80,7 @@ test('next --as prints the rules that match the asker, and none of another slice
   const odin = json(root, 'next', '--as', 'odin');
   assert.deepEqual(slugs(odin), ['loop-rule', 'coordinators', 'odin-only', 'jarl:coordinator-escalates', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds']);
   assert.deepEqual(slugs(json(root, 'next', '--as', 'frigg')), ['loop-rule', 'coordinators', 'frigg-only', 'jarl:coordinator-escalates', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds']);
-  assert.deepEqual(slugs(json(root, 'next', '--as', 'jarl')), ['loop-rule', 'coordinators', 'jarl:coordinator-escalates', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds'], 'the jarl leases the issue in no slice, so it holds the coordinator\'s rules; no merge is waiting, so the rule of the merge is not its yet');
+  assert.deepEqual(slugs(json(root, 'next', '--as', 'jarl')), ['loop-rule', 'coordinators', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds'], 'the jarl leases the issue in no slice, so it holds the coordinator\'s rules but the escalation to itself; no merge is waiting, so the rule of the merge is not its yet');
   assert.deepEqual(slugs(json(root, 'next', '--as', 'owner')), ['loop-rule']);
   const text = jarl(root, 'next', '--as', 'odin');
   assert.match(text, /\nRules for odin \(6\)\n- loop-rule · loop · by coordinator — Every report names/);
@@ -97,7 +97,7 @@ test('a worker holding a lease is given the rules of its role and of the issue i
   assert.deepEqual(slugs(json(root, 'next', '--as', 'w2')), ['loop-rule', 'frigg-only', 'jarl:worker-only-the-issue'], 'a slice reaches the worker of an issue in it');
   jarl(root, 'evidence', '3', '--line', '1', '--ran', 'npm test', '--saw', 'pass 3');
   jarl(root, 'review', '3', 'approve', '--by', 'rev', FINDINGS);
-  assert.deepEqual(slugs(json(root, 'next', '--as', 'jarl')), ['loop-rule', 'coordinators', 'at-merge', 'jarl:coordinator-escalates', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds']);
+  assert.deepEqual(slugs(json(root, 'next', '--as', 'jarl')), ['loop-rule', 'coordinators', 'at-merge', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds']);
 });
 
 test('resume prints the jarl\'s rules and a count of the rulings, not every ruling; resume --as prints the asker\'s rules instead', () => {
@@ -105,7 +105,7 @@ test('resume prints the jarl\'s rules and a count of the rulings, not every ruli
   const text = jarl(root, 'resume');
   assert.doesNotMatch(text, /## Rulings in force/);
   assert.match(text, /\n7 ruling\(s\) in force: jarl\.mjs decisions --live; resume reads as the jarl, resume --as <who> as whoever asks\n/);
-  assert.match(text, /## Rules for the jarl \(5\)\n- loop-rule · loop · by coordinator — /);
+  assert.match(text, /## Rules for the jarl \(4\)\n- loop-rule · loop · by coordinator — /);
   assert.match(text, /\n- coordinators · role coordinator · by coordinator — Coordinators report in one line\.\n/, 'the jarl leases the issue in no slice, so it holds the coordinator\'s rules');
   assert.ok(text.includes(LONG));
   assert.doesNotMatch(text, /Odin keeps|An ended rule/);
@@ -239,10 +239,66 @@ test('in a loop with no slice the jarl is the one coordinator and is given the c
   const root = loop();
   jarl(root, 'new', 'work', '--acceptance', '[read] it works');
   const coordinatorRules = (o) => slugs(o).filter((s) => s.startsWith('jarl:coordinator-'));
-  assert.deepEqual(coordinatorRules(json(root, 'next', '--as', 'jarl')), ['jarl:coordinator-escalates', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds']);
+  assert.deepEqual(coordinatorRules(json(root, 'next', '--as', 'jarl')), ['jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds'], 'all but the escalation, which would go up to the jarl itself');
   jarl(root, 'goal', '--set', 'Coordinators: odin');
   jarl(root, 'field', '1', 'Tags', '--add', 'slice:odin');
   assert.deepEqual(coordinatorRules(json(root, 'next', '--as', 'jarl')), []);
+});
+
+test('close --batch offers an area ruling the owner rejected for promotion, and none that is ratified or still waiting for ratification', () => {
+  const root = loop();
+  jarl(root, 'new', 'work', '--acceptance', '[read] it works');
+  for (const r of ['kept-here', 'ratified', 'waiting']) jarl(root, 'decide', r, `Area rule ${r}.`, '--applies-to', 'loop', '--area', 'svc', '--reach', '3', '--by', 'jarl');
+  const items = json(root, 'close', '--batch').batch.items;
+  const ask = (slug) => items.find((i) => i.ruling === slug).ask;
+  jarl(root, 'answer', ask('kept-here'), 'reject', '--by', 'owner');
+  jarl(root, 'answer', ask('ratified'), 'yes', '--by', 'owner');
+  const out = json(root, 'close', '--batch');
+  assert.deepEqual(out.promotion.items.map((i) => i.ruling), ['kept-here']);
+  assert.match(out.promotion.items[0].question, /^rule kept-here · loop: "Area rule kept-here\." — what becomes of it when the loop closes/);
+});
+
+test('the library refuses to offer an area ruling for promotion while it waits for ratification or once it is ratified, and offers a rejected one once', async () => {
+  const R = await import('../record.mjs');
+  const root = loop();
+  jarl(root, 'new', 'work', '--acceptance', '[read] it works');
+  for (const r of ['kept-here', 'ratified', 'waiting']) jarl(root, 'decide', r, `Area rule ${r}.`, '--applies-to', 'loop', '--area', 'svc', '--reach', '3', '--by', 'jarl');
+  const items = json(root, 'close', '--batch').batch.items;
+  const ask = (slug) => items.find((i) => i.ruling === slug).ask;
+  jarl(root, 'answer', ask('kept-here'), 'reject', '--by', 'owner');
+  jarl(root, 'answer', ask('ratified'), 'yes', '--by', 'owner');
+  const offer = (slug) => R.ask(root, `what becomes of ${slug}?`, { kind: 'rule', ruling: slug, option: ['carry: next loop', 'drop: with the loop'], by: 'jarl' });
+  assert.throws(() => offer('waiting'), /waiting goes on through its ratification: an area ruling is offered for promotion only once the owner has rejected it/);
+  assert.throws(() => offer('ratified'), /ratified is already ratified/);
+  assert.equal(offer('kept-here').kind, 'rule');
+  assert.throws(() => offer('kept-here'), /kept-here has been offered for promotion already/);
+  assert.deepEqual(json(root, 'close', '--batch').promotion.items.map((i) => i.ruling), ['kept-here']);
+});
+
+test('a second close --batch lists a rule offered for promotion only under promotion, and the ratification batch at its limit still files an area ruling', () => {
+  const root = loop();
+  jarl(root, 'new', 'work', '--acceptance', '[read] it works');
+  for (let n = 1; n <= 10; n += 1) jarl(root, 'decide', `rule-${n}`, `Rule ${n}.`, '--applies-to', 'loop', '--by', 'jarl');
+  assert.equal(json(root, 'close', '--batch').promotion.filed.length, 10);
+  const again = json(root, 'close', '--batch');
+  assert.deepEqual(again.batch.items, []);
+  assert.equal(again.promotion.items.length, 10);
+  assert.doesNotMatch(jarl(root, 'close', '--batch'), /to ratify/);
+  jarl(root, 'decide', 'area-rule', 'Every service validates its input.', '--applies-to', 'loop', '--area', 'svc', '--reach', '3', '--by', 'jarl');
+  const third = json(root, 'close', '--batch');
+  assert.deepEqual(third.batch.items.map((i) => i.ruling), ['area-rule']);
+  assert.equal(third.batch.filed.length, 1);
+});
+
+test('a promotion question goes to the owner only: the library refuses any other to, and the command line takes no ruling', async () => {
+  const R = await import('../record.mjs');
+  const root = loop();
+  jarl(root, 'decide', 'standing', 'Reports name their branch.', '--applies-to', 'loop', '--by', 'jarl');
+  const offer = (to) => R.ask(root, 'promote?', { kind: 'rule', ruling: 'standing', ...(to ? { to } : {}), option: ['carry: next loop', 'instructions: agent instructions'], by: 'jarl' });
+  assert.throws(() => offer('jarl'), /a rule of the loop offered for promotion is the owner's to place: it goes to the owner \(got "jarl"\)/);
+  assert.match(refuses(root, 'ask', 'promote?', '--kind', 'rule', '--ruling', 'standing', '--to', 'jarl', '--by', 'jarl'), /unknown flag --ruling for ask/);
+  assert.equal(offer('owner').to, 'owner');
+  assert.equal(R.loadAsks(root).length, 1, 'only the question to the owner was filed');
 });
 
 test('a plain close that removes the loop names no answer for the promotion questions that left with it', () => {

@@ -68,7 +68,7 @@ test('resume assembles every section live from the loop and the repositories its
   assert.equal(r.status, 0, r.stderr);
   const t = r.stdout;
   assert.match(t, /^# Resume · ship the export command\nopened \S+ \S+ · last activity \S+ \S+\nopen 4 · in flight 2 · waiting 1 · done 0 · dropped 0 · deferred 0 · questions 1 · to ratify 1 · merged, CI pending 1 · CI red 1\n/);
-  assert.match(t, /\n1 ruling\(s\) in force: jarl\.mjs decisions --live; resume reads as the jarl, resume --as <who> as whoever asks\n\n## Rules for the jarl \(4\)\n- new-way · loop · by coordinator — do it the new way\n  with a second line\n- jarl:coordinator-escalates · role coordinator · references\/jarl\.md — /);
+  assert.match(t, /\n1 ruling\(s\) in force: jarl\.mjs decisions --live; resume reads as the jarl, resume --as <who> as whoever asks\n\n## Rules for the jarl \(3\)\n- new-way · loop · by coordinator — do it the new way\n  with a second line\n- jarl:coordinator-pull-push · role coordinator · references\/jarl\.md — /);
   assert.doesNotMatch(t, /old-way ·/, 'a superseded ruling is not in force');
   assert.match(t, /## In flight \(2\)\n- 1 in flight one · branch jarl\/1-one · worker w1 · model test-model · since \S+ \S+\n {2}→ at work: no row is owed for read lines[^\n]*\n- 5 queued five · branch jarl\/5-five · worker w5 · model test-model · since \S+ \S+\n {2}→ approved and queued[^\n]*\n/);
   assert.match(t, /## Waiting — After not settled \(1\)\n- 2 waits for one \(after 1\)\n/);

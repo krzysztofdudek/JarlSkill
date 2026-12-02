@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 - `round` counts its findings with `--finding-count <n>`; `--findings` keeps working, on the command line and in the tool, and the call says plainly that `--findings` is deprecated and `--finding-count` is the current name.
-- Every new ruling takes a scope: `decide` without `--applies-to` is refused, and the refusal lists the scopes. A script or an agent that calls `decide` without one adds `--applies-to history` for a one-off decision, or the scope of the rule it means. `history` keeps the decision in the record without binding anything later: `decisions --live`, `resume` and `next` leave it out. Rulings written earlier with no scope stay as they are, and `status` and `resume` say how many are in force.
+- Every new ruling takes a scope: `decide` without `--applies-to` is refused, and the refusal lists the scopes. A script or an agent that calls `decide` without one adds `--applies-to history` for a one-off decision, or the scope of the rule it means. `history` keeps the decision in the record without binding anything later: `decisions --live` leaves it out and no agent is handed it as a rule, while `resume` and `next --as jarl` still show the work it settles until that work is closed. Rulings written earlier with no scope stay as they are, and `status` and `resume` say how many are in force.
 - `set --worktree` says whether it checked the path: a path that is not on this machine is not checked, and the note says so instead of saying it was checked.
 - `decide --by owner` with his words no longer prints a note about a missing question.
 - `decide` says on stderr when a ruling scoped `history` reads as an instruction, so a rule meant for agents is not left as a record that reaches nobody, and names the call that makes it a rule. A rule is handed to an agent as its instruction alone: the `Made under:` line and the owner's words stay in the record.
@@ -29,7 +29,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `retract <name> declaration --by <who> "<why>"` takes back the declaration of a repository that was renamed or removed, so `verify` is clean again; it is refused while an unfinished issue names the repository, and names that issue. `verify` does not ask for a declaration of a repository that only finished issues name.
 - A rule's scope can join groups of selectors with `or`, so one rule reaches two parts of a project: `--applies-to "tag a or tag b"`. `and` binds tighter than `or`.
 - A ruling in force gets a scope, or a new one, under its own slug: `decide <slug> --applies-to "<selectors>" --by <who>` with no text. Its text and the owner's words stay, the log keeps the scope it had, and briefs and views read the new scope at once. Giving a scope no longer means writing the ruling again under a new slug.
-- `resume` without `--as` reads as the jarl: it prints the rules of role jarl and of the issues in play the jarl holds, the same rules `next --as jarl` prints, instead of only the rules of the whole loop.
+- `close --batch` no longer fails when the loop holds an area ruling with a scope. Such a ruling goes on through its ratification; one the owner rejected stays a rule of the loop, and close asks him what becomes of it like any other rule.
+- A second `close --batch` no longer lists a rule offered for promotion among the items to ratify, and open promotion questions no longer take the place of area rulings waiting to be put to ratification.
+- The record library's `ask` refuses to put a rule offered for promotion to anyone but the owner, so what becomes of a rule of the loop stays his choice.
+- `resume` without `--as` reads as the jarl: it prints the rules of role jarl and of the issues in play the jarl holds, the same rules `next --as jarl` prints, instead of only the rules of the whole loop. The jarl is not handed the coordinator's rule to escalate to the jarl.
 
 ## [6.3.0] - 2026-11-09
 

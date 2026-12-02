@@ -34,7 +34,7 @@ test('a ruling with --applies-to history is kept in the record and is not counte
   for (const as of ['jarl', 'owner', 'w1']) {
     const next = json(root, 'next', '--as', as);
     assert.ok(!next.rules.some((r) => r.slug === 'picked-a'), as);
-    assert.ok(!next.rows.some((r) => r.ruling === 'picked-a'), `${as}: a one-off decision is no ruling in force whose work is missing`);
+    assert.equal(next.rows.some((r) => r.ruling === 'picked-a'), as === 'jarl', `${as}: the work a one-off decision settles is the jarl's to file again, and no one else's`);
   }
   assert.deepEqual(json(root, 'decisions', '--as', 'worker').map((d) => d.slug), ['standing']);
   assert.match(refuses(root, 'decide', 'pick-b', 'Take b.', '--applies-to', 'loop', '--under', 'picked-a', '--by', 'jarl'), /--under "picked-a" is not a ruling in force/);
