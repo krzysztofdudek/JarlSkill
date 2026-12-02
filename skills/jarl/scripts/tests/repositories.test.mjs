@@ -234,10 +234,35 @@ test('a name that does not resolve is shown with its fix, refused by the command
   assert.deepEqual(where.repos.map((r) => [r.value, r.name, r.state]), [['tool', 'tool', 'missing']]);
   assert.match(where.repos[0].fix, new RegExp(escaped(fix)));
   assert.match(jarl(w.hub, 'status', '--group', 'repo'), new RegExp(`^ {2}tool {2}the repository tool is not on this machine — ${escaped(fix)}$`, 'm'));
-  for (const args of [['scope', '1', '--branch', 'x'], ['new', 'x', '--tier', 'light', '--repo', 'tool'], ['field', '1', 'Repo', 'tool'], ['merged', '1', '--sha', 'abcd', '--repo', 'tool'], ['branches', '--repo', 'tool']]) {
+  for (const args of [['scope', '1', '--branch', 'x'], ['merged', '1', '--sha', 'abcd', '--repo', 'tool'], ['branches', '--repo', 'tool']]) {
     assert.match(refuses(w.hub, ...args), new RegExp(escaped(fix)), args.join(' '));
   }
+  for (const args of [['new', 'x', '--tier', 'light', '--repo', 'tool'], ['field', '1', 'Repo', 'tool']]) {
+    const r = run(w.hub, args);
+    assert.equal(r.status, 0, `${args.join(' ')}: ${r.stderr}`);
+    assert.match(r.stderr, new RegExp(escaped(fix)), args.join(' '));
+  }
   for (const view of [['branches'], ['resume'], ['status'], ['next', '--all'], ['report']]) assert.equal(run(w.hub, view).status, 0, view.join(' '));
+});
+
+test('field Repo and new --repo record a name whose checkout is not on this machine, and the commands that act on its code say it is missing', () => {
+  const w = world();
+  neu(w.hub, 'shared between machines');
+  const fix = `put its checkout, or a symlink to it, at ${join(w.parent, 'BoardMate')}`;
+  const set = run(w.hub, ['field', '1', 'Repo', 'BoardMate']);
+  assert.equal(set.status, 0, set.stderr);
+  assert.match(w.issue(1), /^\*\*Repo:\*\* BoardMate$/m);
+  assert.match(set.stderr, new RegExp(`the repository BoardMate is not on this machine — ${escaped(fix)}`));
+  assert.ok(!existsSync(join(w.hub, '.jarl', 'repos.md')) || !/BoardMate/.test(w.decl()), 'a name with no checkout here is not declared');
+  const filed = neu(w.hub, 'another', '--repo', 'BoardMate');
+  assert.equal(filed.status, 0, filed.stderr);
+  assert.match(w.issue(2), /^\*\*Repo:\*\* BoardMate$/m);
+  const verify = run(w.hub, ['verify']);
+  assert.equal(verify.status, 2);
+  assert.match(verify.stdout, new RegExp(`BoardMate[^\n]*not on this machine — ${escaped(fix)}`));
+  for (const args of [['scope', '1', '--branch', 'x'], ['merged', '1', '--sha', 'abcd'], ['set', '1', 'in-progress', 'go', '--branch', 'jarl/1-x', '--worktree', join(w.parent, 'wt')]]) {
+    assert.match(refuses(w.hub, ...args), new RegExp(escaped(fix)), args.join(' '));
+  }
 });
 
 test('a loop opened in a linked worktree resolves its siblings beside the main checkout', () => {
