@@ -105,7 +105,7 @@ function baseNote(cmd, field) {
   if (field === 'by' && AUTHOR_REQUIRED[cmd]) return `Required: ${AUTHOR_REQUIRED[cmd]}.`;
   if (field === 'ids' || (field === 'id' && LIST_ID_COMMANDS.has(cmd))) return IDS_FIELD;
   if (field === 'id' && cmd === 'answer') return ANSWER_ID_FIELD;
-  if (cmd === 'round' && field === 'findings') return 'The old name of finding-count, still taken: give finding-count.';
+  if (cmd === 'round' && field === 'findings') return 'Deprecated: the same count as finding-count, the current name, which is the one to give.';
   if (cmd === 'field' && field === 'value') return 'The value of the part, one text: a comma list for a list field (Tags, Files, Repo, After, Source, Resources), one item per line for Acceptance and Changelog. Left out when clear is set. Example: {"ids": "12", "name": "Tags", "value": "docs,cli", "add": true, "by": "w-12"}';
   if (['name', 'path'].includes(listFieldsOf(cmd)[field])) return LIST_FIELD;
   return undefined;

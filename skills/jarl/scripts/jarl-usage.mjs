@@ -281,8 +281,8 @@ commands:
                                                  a verdict on several ids is one review: each of its lines carries one
                                                  batch id
   round <ids> "<text>" [--finding-count <n>] [--findings <n>] --by who
-                                                 one red round on each, with the count of findings it left if given (--findings is the old name
-                                                 of the same count, still taken, and the call says to use the current one, --finding-count); every third round,
+                                                 one red round on each, with the count of findings it left if given (--findings is deprecated:
+                                                 the same count; --finding-count is the current name, and the call says to write it); every third round,
                                                  or every n-th where the goal's "Takeover (<kind>): <n>" line for the issue's kind
                                                  or its bare "Takeover: <n>" line says so, prints the takeover block for a fresh
                                                  worker: a tier up, another model or a changed approach. The limit is read from the
