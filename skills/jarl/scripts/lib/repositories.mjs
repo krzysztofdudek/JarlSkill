@@ -539,13 +539,14 @@ export function needRightCheckouts(root, values) {
 // Why nothing may be deleted in the checkout `repo`, or null: it stands under a name (one of `values`) whose root commits
 // were not compared and found equal. A checkout that is unverified (shallow, or declared from a shallow one), another
 // repository, or under an undeclared name keeps everything.
-// An undeclared name is followed by the write that declares it, on the first of `issues` that names it.
-export function whyNotDeletable(root, repo, values, issues = []) {
+// An undeclared name is followed by the write that declares it, on the first of `issues` that names it, and by `again`, the
+// call that removes what was kept once it is declared.
+export function whyNotDeletable(root, repo, values, issues = [], again = null) {
   for (const value of new Set(values)) {
     if (repoValueKind(root, value) !== 'name' || canonical(repoPlace(root, value).path) !== canonical(repo)) continue;
     const found = repoIdentity(root, value);
     const naming = found.state === 'undeclared' ? issues.find((i) => reposNamed(i).includes(value)) : null;
-    if (found.state !== 'verified') return `the checkout under the name ${value} is ${found.state === 'mismatch' ? 'another repository' : `not verified as that repository (${found.state}${found.notes.length ? `: ${found.notes[0]}` : ''})`}, so nothing is deleted in it${naming ? `; ${declaringWrite(naming)}` : ''}`;
+    if (found.state !== 'verified') return `the checkout under the name ${value} is ${found.state === 'mismatch' ? 'another repository' : `not verified as that repository (${found.state}${found.notes.length ? `: ${found.notes[0]}` : ''})`}, so nothing is deleted in it${naming ? `; ${declaringWrite(naming)}${again ? `, and after it, ${again}` : ''}` : ''}`;
   }
   return null;
 }
