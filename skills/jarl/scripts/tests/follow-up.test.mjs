@@ -40,3 +40,11 @@ test('the approved issue goes done while its follow-ups stay open, and a changes
   assert.match(refuses(root2, 'review', '1', 'changes', '--by', 'rev1', 'Important: the header row is lost', '--follow-up', 'Minor: a nit'), /--follow-up goes with approve/);
   assert.equal(json(root2, 'list').length, 1, 'nothing was filed');
 });
+
+test('the reviewer\'s brief shows --follow-up with --kind, and a review written in that form is accepted', () => {
+  const root = approved();
+  const brief = jarl(root, 'brief', '1', '--role', 'reviewer');
+  const form = /`(--kind <kind> --follow-up "<follow-up-finding>")`/.exec(brief.split('## The verdict')[1] ?? '');
+  assert.ok(form, 'the verdict section shows --follow-up with --kind');
+  assert.equal(run(root, ['review', '1', 'approve', '--by', 'rev1', 'read the diff, the export is right', '--kind', 'gap', '--follow-up', 'Minor: the test could check the header row too']).status, 0, 'the form, filled, is accepted');
+});
