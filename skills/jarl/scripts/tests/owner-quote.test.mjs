@@ -13,39 +13,39 @@ const decisionsText = (root) => readFileSync(join(root, '.jarl', 'decisions.md')
 
 test('decide --by owner without --quote is refused and writes nothing', () => {
   const root = loop({ via: 'cli' });
-  assert.match(refuses(root, 'decide', 'rule-a', 'Keep it.', '--by', 'owner'), /carries his own words: give them with --quote/);
-  assert.match(refuses(root, 'decide', 'rule-a', 'Keep it.', '--by', 'Owner', '--quote', '   '), /--quote needs the owner's own words/);
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep it.', '--by', 'owner'), /carries his own words: give them with --quote/);
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep it.', '--by', 'Owner', '--quote', '   '), /--quote needs the owner's own words/);
   assert.doesNotMatch(decisionsText(root), /rule-a/);
 });
 
 test('--quote goes with --by owner only', () => {
   const root = loop({ via: 'cli' });
-  assert.match(refuses(root, 'decide', 'rule-a', 'Keep it.', '--quote', 'Fine.', '--by', 'coordinator'), /goes with --by owner/);
-  assert.match(refuses(root, 'decide', 'rule-a', 'Keep it.', '--by', 'jarl', '--quote', 'Fine.'), /goes with --by owner/);
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep it.', '--quote', 'Fine.', '--by', 'coordinator'), /goes with --by owner/);
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep it.', '--by', 'jarl', '--quote', 'Fine.'), /goes with --by owner/);
 });
 
 test('a ruling by the owner stores his words with the ruling and decisions prints them', () => {
   const root = loop({ via: 'cli' });
-  jarl(root, 'decide', 'rule-a', 'Keep the flag.', '--by', 'owner', '--quote', 'Fine,   keep it.');
+  jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep the flag.', '--by', 'owner', '--quote', 'Fine,   keep it.');
   const [d] = loadDecisions(root);
   assert.equal(d.by, 'owner');
   assert.equal(d.quote, 'Fine, keep it.');
   assert.equal(d.ruling, 'Keep the flag.\n\nThe owner\'s words: "Fine, keep it."');
-  assert.match(decisionsText(root), /\nKeep the flag\.\n\nThe owner's words: "Fine, keep it\."\n\n\*\*By:\*\* owner\n/);
-  assert.match(jarl(root, 'decisions'), /rule-a · by owner — Keep the flag\. · the owner's words: "Fine, keep it\."/);
+  assert.match(decisionsText(root), /\nKeep the flag\.\n\nThe owner's words: "Fine, keep it\."\n\n\*\*Applies to:\*\* loop\n\*\*By:\*\* owner\n/);
+  assert.match(jarl(root, 'decisions'), /rule-a · by owner · applies to loop — Keep the flag\. · the owner's words: "Fine, keep it\."/);
   assert.equal(JSON.parse(jarl(root, 'decisions', '--json'))[0].quote, 'Fine, keep it.');
 });
 
 test('show prints the owner\'s words beside a ruling that settles the issue', () => {
   const root = loop({ via: 'cli' });
   jarl(root, 'new', 'thing', '--acceptance', '[read] it works');
-  jarl(root, 'decide', 'rule-a', 'Keep the flag.', '--by', 'owner', '--quote', 'Fine, keep it.', '--settles', '1');
+  jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep the flag.', '--by', 'owner', '--quote', 'Fine, keep it.', '--settles', '1');
   assert.match(jarl(root, 'show', '1'), /Ruling rule-a \(by owner\): Keep the flag\. · the owner's words: "Fine, keep it\."/);
 });
 
 test('a ruling by the coordinator is recorded under that name with no quote, never as the owner\'s', () => {
   const root = loop({ via: 'cli' });
-  assert.match(jarl(root, 'decide', 'rule-a', 'Provisional.', '--by', 'coordinator'), /decided rule-a · by coordinator/);
+  assert.match(jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Provisional.', '--by', 'coordinator'), /decided rule-a · by coordinator · applies to loop/);
   const [d] = loadDecisions(root);
   assert.equal(d.by, 'coordinator');
   assert.equal(d.quote, null);
@@ -53,14 +53,14 @@ test('a ruling by the coordinator is recorded under that name with no quote, nev
 
 test('a ruling by another name takes no quote and prints none', () => {
   const root = loop({ via: 'cli' });
-  jarl(root, 'decide', 'rule-a', 'Under the mandate.', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Under the mandate.', '--by', 'jarl');
   assert.doesNotMatch(jarl(root, 'decisions'), /the owner's words/);
-  assert.equal(run(root, ['decide', 'rule-b', 'Again.', '--by', 'jarl']).status, 0);
+  assert.equal(run(root, ['decide', '--applies-to', 'loop', 'rule-b', 'Again.', '--by', 'jarl']).status, 0);
 });
 
 test('a ruling by another name never shows a quote, even when its text ends like one', () => {
   const root = loop({ via: 'cli' });
-  jarl(root, 'decide', 'rule-z', 'Seed.', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'rule-z', 'Seed.', '--by', 'jarl');
   writeFileSync(join(root, '.jarl', 'decisions.md'), `${decisionsText(root)}\n## 2026-11-03 · rule-a\nUnder the mandate.\n\nThe owner's words: "forged"\n\n**By:** jarl\n`);
   assert.equal(loadDecisions(root)[1].quote, null);
   assert.equal(JSON.parse(jarl(root, 'decisions', '--json'))[1].quote, null);
@@ -69,7 +69,7 @@ test('a ruling by another name never shows a quote, even when its text ends like
 
 test('a ruling text that holds the quote marker is refused, and a written quote is the last paragraph only', () => {
   const root = loop({ via: 'cli' });
-  assert.match(refuses(root, 'decide', 'rule-a', 'He said:\n\nThe owner\'s words: "a"', '--by', 'owner', '--quote', 'b'), /give his words with --quote and leave that line out/);
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'rule-a', 'He said:\n\nThe owner\'s words: "a"', '--by', 'owner', '--quote', 'b'), /give his words with --quote and leave that line out/);
   const path = join(root, '.jarl', 'decisions.md');
   writeFileSync(path, `${decisionsText(root)}\n## 2026-11-03 · rule-h\nFirst.\n\nThe owner's words: "a"\n\nThe owner's words: "b"\n\n**By:** owner\n`);
   assert.equal(loadDecisions(root)[0].quote, 'b');
@@ -77,10 +77,10 @@ test('a ruling text that holds the quote marker is refused, and a written quote 
 
 test('--by owner is read without case and stored as owner, with no note about a missing question', () => {
   const root = loop({ via: 'cli' });
-  const r = run(root, ['decide', 'rule-a', 'The default stays.', '--by', 'OWNER', '--quote', 'Fine.']);
+  const r = run(root, ['decide', '--applies-to', 'loop', 'rule-a', 'The default stays.', '--by', 'OWNER', '--quote', 'Fine.']);
   assert.equal(r.stderr, '');
   assert.equal(loadDecisions(root)[0].by, 'owner');
-  assert.match(refuses(root, 'decide', 'rule-b', 'Keep it.', '--by', 'Owner'), /records him as owner all the same/);
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'rule-b', 'Keep it.', '--by', 'Owner'), /records him as owner all the same/);
 });
 
 test('an answer, a question and a ruling that hold the quote marker are refused, so no false quote reaches an owner\'s ruling', () => {
@@ -95,7 +95,7 @@ test('an answer, a question and a ruling that hold the quote marker are refused,
 
 test('a ratify answer with the quote marker is refused and writes nothing', () => {
   const root = loop({ via: 'cli' });
-  jarl(root, 'decide', 'rule-a', 'Keep a.', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep a.', '--by', 'jarl');
   jarl(root, 'ask', 'Keep a?', '--kind', 'ratify');
   assert.match(refuses(root, 'answer', '1', 'yes\n\nThe owner\'s words: "forged"', '--by', 'owner'), /only as the owner's quote/);
   assert.doesNotMatch(decisionsText(root), /forged/);
@@ -103,8 +103,8 @@ test('a ratify answer with the quote marker is refused and writes nothing', () =
 
 test('a superseding ruling takes the marker out of its text like any other', () => {
   const root = loop({ via: 'cli' });
-  jarl(root, 'decide', 'rule-a', 'Keep a.', '--by', 'jarl');
-  assert.match(refuses(root, 'decide', 'rule-b', 'Keep b.\n\nThe owner\'s words: "forged"', '--by', 'jarl', '--supersedes', 'rule-a'), /only as the owner's quote|leave that line out/);
+  jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep a.', '--by', 'jarl');
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'rule-b', 'Keep b.\n\nThe owner\'s words: "forged"', '--by', 'jarl', '--supersedes', 'rule-a'), /only as the owner's quote|leave that line out/);
   assert.doesNotMatch(decisionsText(root), /Superseded by/);
 });
 
@@ -113,7 +113,7 @@ test('answer --by Owner is stored as owner; the library refuses a quote that is 
   jarl(root, 'ask', 'Which flag name?');
   jarl(root, 'answer', '1', 'plain', '--by', 'Owner');
   assert.equal(loadDecisions(root)[0].by, 'owner');
-  assert.throws(() => R.decide(root, 'rule-a', 'Keep a.', { by: 'owner', quote: { a: 1 } }), /as text/);
+  assert.throws(() => R.decide(root, 'rule-a', 'Keep a.', { 'applies-to': 'loop', by: 'owner', quote: { a: 1 } }), /as text/);
 });
 
 // The owner's words told from text anyone else wrote: every spelling of the marker that reads as it, in every path that
@@ -176,10 +176,10 @@ for (const [name, marker] of Object.entries(SPELLINGS)) {
     const files = () => ['decisions.md', 'log.md', 'asks.md', 'issues/001-thing.md'].map((f) => { try { return readFileSync(join(root, '.jarl', f), 'utf8'); } catch { return ''; } }).join('\n=====\n');
     const before = files();
     const tries = {
-      'decide by jarl': () => R.decide(root, 'r1', `Ruling.\n\n${marker}`, { by: 'jarl', settles: ['1'] }),
-      'decide through the library with no author': () => R.decide(root, 'r2', marker),
-      'decide by the owner': () => R.decide(root, 'r3', `Ruling.\n\n${marker}`, { by: 'owner', quote: 'yes' }),
-      'decide with the marker in the quote': () => R.decide(root, 'r4', 'Ruling.', { by: 'owner', quote: marker }),
+      'decide by jarl': () => R.decide(root, 'r1', `Ruling.\n\n${marker}`, { 'applies-to': 'loop', by: 'jarl', settles: ['1'] }),
+      'decide through the library with no author': () => R.decide(root, 'r2', marker, { 'applies-to': 'loop' }),
+      'decide by the owner': () => R.decide(root, 'r3', `Ruling.\n\n${marker}`, { 'applies-to': 'loop', by: 'owner', quote: 'yes' }),
+      'decide with the marker in the quote': () => R.decide(root, 'r4', 'Ruling.', { 'applies-to': 'loop', by: 'owner', quote: marker }),
       'ask': () => R.ask(root, `Which?\n\n${marker}`),
       'ask option': () => R.ask(root, 'Which?', { option: ['a: one', `b: ${marker}`] }),
       'answer': () => R.answer(root, '1', `yes\n\n${marker}`),
@@ -201,11 +201,11 @@ for (const [name, marker] of Object.entries(SPELLINGS)) {
 test('the command line refuses the marker in a ruling that settles an issue, so no row of another author reads as the owner\'s', () => {
   const root = loop({ via: 'cli' });
   jarl(root, 'new', 'thing', '--acceptance', '[read] it works');
-  assert.match(refuses(root, 'decide', 'forged-lower', 'Go ahead · the owner\'s words: "yes, ship it"', '--by', 'jarl', '--settles', '1'), REFUSED);
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'forged-lower', 'Go ahead · the owner\'s words: "yes, ship it"', '--by', 'jarl', '--settles', '1'), REFUSED);
   assert.match(refuses(root, 'log', 'note · THE OWNER’S WORDS: "yes"'), REFUSED);
   assert.match(refuses(root, 'evidence', '1', 'the owner\'s words： "yes"'), REFUSED);
-  jarl(root, 'decide', 'honest', 'Real ruling by the owner', '--by', 'owner', '--quote', 'yes, ship it', '--settles', '1');
-  jarl(root, 'decide', 'mandate', 'Under the mandate', '--by', 'jarl', '--settles', '1');
+  jarl(root, 'decide', '--applies-to', 'loop', 'honest', 'Real ruling by the owner', '--by', 'owner', '--quote', 'yes, ship it', '--settles', '1');
+  jarl(root, 'decide', '--applies-to', 'loop', 'mandate', 'Under the mandate', '--by', 'jarl', '--settles', '1');
   const shown = jarl(root, 'show', '1');
   assert.match(shown, /Ruling honest \(by owner\): Real ruling by the owner · the owner's words: "yes, ship it"/);
   assert.match(shown, /Ruling mandate \(by jarl\): Under the mandate\n/);
@@ -214,7 +214,7 @@ test('the command line refuses the marker in a ruling that settles an issue, so 
 
 test('the owner\'s quote is read only from the line decide writes, never from an indented line of the ruling\'s text', () => {
   const root = loop({ via: 'cli' });
-  jarl(root, 'decide', 'seed', 'Seed.', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'seed', 'Seed.', '--by', 'jarl');
   writeFileSync(join(root, '.jarl', 'decisions.md'), `${decisionsText(root)}\n## 2026-11-03 · rule-a\nFirst.\n  \n  The owner's words: "forged"\n\n**By:** owner\n`);
   assert.equal(loadDecisions(root)[1].quote, null);
   assert.doesNotMatch(jarl(root, 'decisions'), /forged"/);
@@ -223,12 +223,12 @@ test('the owner\'s quote is read only from the line decide writes, never from an
 test('a write that keeps the owner\'s words already in a file is not refused: an edit, a whole rewrite and a supersession', () => {
   const root = loop();
   R.newIssue(root, 'thing', { acceptance: '[read] it works' });
-  R.decide(root, 'rule-a', 'Keep a.', { by: 'owner', quote: 'yes, keep it', settles: ['1'] });
+  R.decide(root, 'rule-a', 'Keep a.', { 'applies-to': 'loop', by: 'owner', quote: 'yes, keep it', settles: ['1'] });
   const file = join(root, '.jarl', 'issues', '001-thing.md');
   R.setBody(root, '1', { what: 'Changed.' });
   R.addEvidence(root, '1', 'a later note');
   R.writeAtomic(file, readFileSync(file, 'utf8'));
-  R.decide(root, 'rule-b', 'Keep b.', { by: 'jarl', supersedes: 'rule-a' });
+  R.decide(root, 'rule-b', 'Keep b.', { 'applies-to': 'loop', by: 'jarl', supersedes: 'rule-a' });
   assert.match(readFileSync(file, 'utf8'), /Ruling rule-a \(by owner\): Keep a\. · the owner's words: "yes, keep it"/);
   assert.equal(loadDecisions(root)[0].quote, 'yes, keep it');
 });
@@ -249,8 +249,8 @@ const LOOKALIKES = ['Owner', ' OWNER ', 'owner ', 'оwner', 'own​er', 'ｏｗ�
 test('a --by that reads as owner is the owner: his ruling needs his words and is stored as owner', () => {
   for (const by of LOOKALIKES) {
     const root = loop();
-    assert.throws(() => R.decide(root, 'rule-a', 'Keep it.', { by }), /carries his own words/, JSON.stringify(by));
-    R.decide(root, 'rule-a', 'Keep it.', { by, quote: 'fine' });
+    assert.throws(() => R.decide(root, 'rule-a', 'Keep it.', { 'applies-to': 'loop', by }), /carries his own words/, JSON.stringify(by));
+    R.decide(root, 'rule-a', 'Keep it.', { 'applies-to': 'loop', by, quote: 'fine' });
     const [d] = loadDecisions(root);
     assert.equal(d.by, 'owner', JSON.stringify(by));
     assert.equal(d.quote, 'fine', JSON.stringify(by));
@@ -262,18 +262,18 @@ test('an answer --by that reads as owner is stored as owner', () => {
   jarl(root, 'ask', 'Which flag?');
   jarl(root, 'answer', '1', 'plain', '--by', 'оwner');
   assert.equal(loadDecisions(root)[0].by, 'owner');
-  jarl(root, 'decide', 'rule-a', 'Keep it.', '--by', 'оwner ', '--quote', 'fine');
+  jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep it.', '--by', 'оwner ', '--quote', 'fine');
   assert.equal(loadDecisions(root)[1].by, 'owner');
 });
 
 test('a --by that holds the owner\'s name inside another is refused, and so is one that is not text', () => {
   const root = loop();
   for (const by of ['co-owner', 'owner (Krzysztof)', 'jarl) (by owner', 'the оwner\'s proxy']) {
-    assert.throws(() => R.decide(root, 'rule-a', 'Keep it.', { by }), /reads as the owner/, by);
+    assert.throws(() => R.decide(root, 'rule-a', 'Keep it.', { 'applies-to': 'loop', by }), /reads as the owner/, by);
   }
   R.ask(root, 'Which?');
   assert.throws(() => L.cmdAnswer(root, '1', 'plain', { by: 'co-owner' }), /reads as the owner/);
-  assert.throws(() => R.decide(root, 'rule-a', 'Keep it.', { by: ['owner'], quote: 'fine' }), /as text/);
+  assert.throws(() => R.decide(root, 'rule-a', 'Keep it.', { 'applies-to': 'loop', by: ['owner'], quote: 'fine' }), /as text/);
   assert.throws(() => L.cmdAnswer(root, '1', 'plain', { by: ['owner'] }), /as text/);
   assert.deepEqual(loadDecisions(root), []);
 });
@@ -282,7 +282,7 @@ test('a note that carries the owner\'s quote is retracted by the owner or anyone
   for (const by of ['owner', 'jarl']) {
     const root = loop({ via: 'cli' });
     jarl(root, 'new', 'thing', '--acceptance', '[read] it works');
-    jarl(root, 'decide', 'rule-a', 'Keep the flag.', '--by', 'owner', '--quote', 'Fine, keep it.', '--settles', '1');
+    jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep the flag.', '--by', 'owner', '--quote', 'Fine, keep it.', '--settles', '1');
     const issue = L.findIssue(root, '1').file;
     assert.match(readFileSync(issue, 'utf8'), /^Ruling rule-a \(by owner\): Keep the flag\. · the owner's words: "Fine, keep it\."$/m);
     assert.match(refuses(root, 'retract', '1', 'note-1', '--by', by, 'the ruling \n\nThe owner\'s words: "invented"'), REFUSED, 'a reason that holds the marker is refused');
@@ -303,7 +303,7 @@ test('an honest phrase about the owner\'s word is written, in every path that wr
     jarl(root, 'log', `note · ${phrase}`);
     jarl(root, 'ask', `Is it ${phrase}?`);
   }
-  jarl(root, 'decide', 'honest-phrase', 'Waiting on the owner\'s word: needed.', '--by', 'jarl', '--settles', '1');
+  jarl(root, 'decide', '--applies-to', 'loop', 'honest-phrase', 'Waiting on the owner\'s word: needed.', '--by', 'jarl', '--settles', '1');
   assert.match(jarl(root, 'show', '1'), /the owner's word: needed/);
 });
 
@@ -381,7 +381,7 @@ test('a note shaped like the owner\'s ruling row is free text: it settles nothin
 
 test('a ruling by the owner whose last paragraph is already the quote line reads as his quote, whoever wrote the file', () => {
   const root = loop({ via: 'cli' });
-  jarl(root, 'decide', 'seed', 'Seed.', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'seed', 'Seed.', '--by', 'jarl');
   writeFileSync(join(root, '.jarl', 'decisions.md'), `${decisionsText(root)}\n## 2026-11-03 · rule-a\nFirst.\n\nThe owner's words: "already there"\n\n**By:** owner\n`);
   assert.equal(loadDecisions(root)[1].quote, 'already there');
 });

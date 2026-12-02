@@ -37,7 +37,7 @@ function world() {
 const reaches = (hub, scope, id) => {
   const read = readLoop(join(hub, '.jarl'));
   const reader = { roles: new Set(['worker']), slice: null, moments: new Set(['start']), issues: [read.byId.get(id)] };
-  return ruleMatches(hub, { selectors: parseScope(scope) }, reader);
+  return ruleMatches(hub, { groups: parseScope(scope) }, reader);
 };
 
 test('a repo selector spelled as the name or as a path to the repository reaches the issue that names it in either spelling', () => {

@@ -58,7 +58,7 @@ const decisions = (root) => readFileSync(join(root, '.jarl', 'decisions.md'), 'u
 
 test('decide --area records the area and its reach; --reach needs --area and a whole number; a bad type name is refused', () => {
   const root = loop();
-  const out = json(root, {}, 'decide', 'boundary', 'Every handler validates its input.', '--area', 'handler', '--reach', '40');
+  const out = json(root, {}, 'decide', '--applies-to', 'loop', 'boundary', 'Every handler validates its input.', '--area', 'handler', '--reach', '40');
   assert.equal(out.area, 'handler');
   assert.equal(out.reach, 40);
   assert.match(decisions(root), /\*\*Area:\*\* handler\n\*\*Reach:\*\* 40/);
@@ -66,19 +66,19 @@ test('decide --area records the area and its reach; --reach needs --area and a w
   assert.equal(d.area, 'handler');
   assert.equal(d.reach, 40);
   assert.equal(d.ratified, null);
-  assert.match(run(root, {}, ['decide', 'x', 'r', '--reach', '3']).stderr, /needs --area/);
-  assert.match(run(root, {}, ['decide', 'y', 'r', '--area', 'a', '--reach', 'many']).stderr, /whole number/);
-  assert.match(run(root, {}, ['decide', 'z', 'r', '--area', 'a/b']).stderr, /one word/);
-  assert.equal(json(root, {}, 'decide', 'plain', 'not about an area').area, undefined);
+  assert.match(run(root, {}, ['decide', '--applies-to', 'loop', 'x', 'r', '--reach', '3']).stderr, /needs --area/);
+  assert.match(run(root, {}, ['decide', '--applies-to', 'loop', 'y', 'r', '--area', 'a', '--reach', 'many']).stderr, /whole number/);
+  assert.match(run(root, {}, ['decide', '--applies-to', 'loop', 'z', 'r', '--area', 'a/b']).stderr, /one word/);
+  assert.equal(json(root, {}, 'decide', '--applies-to', 'loop', 'plain', 'not about an area').area, undefined);
 });
 
 test('close --batch files at most ten items, widest reach first, closes nothing, and never asks about a ruling twice', () => {
   const root = loop();
-  for (let n = 1; n <= 12; n += 1) jarl(root, {}, 'decide', `r${n}`, `Ruling ${n}. More text.`, '--area', `t${n}`, '--reach', String(n));
-  jarl(root, {}, 'decide', 'uncounted', 'No count given.', '--area', 'tx');
-  jarl(root, {}, 'decide', 'plain', 'Not about an area.');
-  jarl(root, {}, 'decide', 'old', 'Replaced before anyone saw it.', '--area', 'ty', '--reach', '99');
-  jarl(root, {}, 'decide', 'new', 'The replacement.', '--area', 'ty', '--reach', '99', '--supersedes', 'old');
+  for (let n = 1; n <= 12; n += 1) jarl(root, {}, 'decide', '--applies-to', 'loop', `r${n}`, `Ruling ${n}. More text.`, '--area', `t${n}`, '--reach', String(n));
+  jarl(root, {}, 'decide', '--applies-to', 'loop', 'uncounted', 'No count given.', '--area', 'tx');
+  jarl(root, {}, 'decide', '--applies-to', 'history', 'plain', 'Not about an area.');
+  jarl(root, {}, 'decide', '--applies-to', 'loop', 'old', 'Replaced before anyone saw it.', '--area', 'ty', '--reach', '99');
+  jarl(root, {}, 'decide', '--applies-to', 'loop', 'new', 'The replacement.', '--area', 'ty', '--reach', '99', '--supersedes', 'old');
   const first = json(root, {}, 'close', '--batch');
   assert.equal(first.closed, false);
   assert.ok(existsSync(join(root, '.jarl')));
@@ -102,7 +102,7 @@ test('close --batch files at most ten items, widest reach first, closes nothing,
 
 test('a ratification is answered with one word first: anything else is refused and nothing is written', () => {
   const root = loop();
-  jarl(root, {}, 'decide', 'r', 'A rule.', '--area', 'svc', '--reach', '3');
+  jarl(root, {}, 'decide', '--applies-to', 'loop', 'r', 'A rule.', '--area', 'svc', '--reach', '3');
   const { ask } = json(root, {}, 'close', '--batch').batch.items[0];
   const before = decisions(root);
   assert.match(run(root, {}, ['answer', ask, 'maybe later']).stderr, /starts with one word — yes/);
@@ -115,7 +115,7 @@ test('a ratification is answered with one word first: anything else is refused a
 
 test('"no" decides nothing alone — English no, colloquial Polish yes: the next word decides, a bare "no" is refused', () => {
   const root = loop();
-  for (const r of ['a', 'b', 'c', 'd']) jarl(root, {}, 'decide', r, 'A rule.', '--area', 'svc', '--reach', '3');
+  for (const r of ['a', 'b', 'c', 'd']) jarl(root, {}, 'decide', '--applies-to', 'loop', r, 'A rule.', '--area', 'svc', '--reach', '3');
   const items = json(root, {}, 'close', '--batch').batch.items;
   const ask = (slug) => items.find((i) => i.ruling === slug).ask;
   const before = decisions(root);
@@ -135,14 +135,14 @@ test('"no" decides nothing alone — English no, colloquial Polish yes: the next
 
 test('close goes through without any ratification: a branch loop is removed, a permanent one keeps its open items', () => {
   const root = loop();
-  jarl(root, {}, 'decide', 'r', 'A rule.', '--area', 'svc', '--reach', '3');
+  jarl(root, {}, 'decide', '--applies-to', 'loop', 'r', 'A rule.', '--area', 'svc', '--reach', '3');
   const closed = json(root, {}, 'close');
   assert.equal(closed.closed, true);
   assert.equal(closed.batch.items.length, 1);
   assert.ok(!existsSync(join(root, '.jarl')));
 
   const perm = loop({ permanent: true });
-  jarl(perm, {}, 'decide', 'r', 'A rule.', '--area', 'svc', '--reach', '3');
+  jarl(perm, {}, 'decide', '--applies-to', 'loop', 'r', 'A rule.', '--area', 'svc', '--reach', '3');
   assert.match(jarl(perm, {}, 'close'), /closed as a permanent record[\s\S]*to ratify \(1\)[\s\S]*unanswered items stay open/);
   assert.equal(json(perm, {}, 'status').ratify, 1);
   assert.match(jarl(perm, {}, 'answer', 'a-1', 'yes'), /r ratified · not written into a type log: no \.yggdrasil\//);
@@ -151,7 +151,7 @@ test('close goes through without any ratification: a branch loop is removed, a p
 test('without a graph, a ratified area ruling is never sent anywhere', () => {
   const yg = stub();
   const root = loop();
-  jarl(root, {}, 'decide', 'r', 'A rule.', '--area', 'svc', '--reach', '3');
+  jarl(root, {}, 'decide', '--applies-to', 'loop', 'r', 'A rule.', '--area', 'svc', '--reach', '3');
   jarl(root, {}, 'close', '--batch');
   const out = json(root, { JARL_YG: yg.bin }, 'answer', 'a-1', 'yes');
   assert.equal(out.verdict, 'ratified');
@@ -165,7 +165,7 @@ test('with a graph and a working yg, a ratified area ruling goes into the type l
   const yg = stub();
   const root = loop({ graph: true });
   const env = { JARL_YG: yg.bin };
-  jarl(root, env, 'decide', 'one', 'Every service validates its input.', '--area', 'service', '--reach', '12');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'one', 'Every service validates its input.', '--area', 'service', '--reach', '12');
   jarl(root, env, 'close', '--batch');
   const first = json(root, env, 'answer', 'a-1', 'yes');
   assert.deepEqual(first.typeLog, { state: 'written', repo: root, datetime: '2026-09-27T10:00:02.000Z' });
@@ -177,13 +177,13 @@ test('with a graph and a working yg, a ratified area ruling goes into the type l
   assert.match(write.text, /^Every service validates its input\.\n\n\(ratified: one, a-1\)\n$/);
   assert.match(decisions(root), /\*\*Type log:\*\* service · 2026-09-27T10:00:02\.000Z/);
   // A ruling that supersedes one Jarl wrote into the same type log replaces it there too.
-  jarl(root, env, 'decide', 'two', 'Services validate with the shared schema.', '--area', 'service', '--reach', '12', '--supersedes', 'one');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'two', 'Services validate with the shared schema.', '--area', 'service', '--reach', '12', '--supersedes', 'one');
   jarl(root, env, 'close', '--batch');
   const second = json(root, env, 'answer', 'a-2', 'ok');
   assert.equal(second.typeLog.state, 'written');
   assert.deepEqual(yg.calls()[3].args.slice(-2), ['--supersedes', '2026-09-27T10:00:02.000Z']);
   // A rejection sends nothing.
-  jarl(root, env, 'decide', 'three', 'Not this one.', '--area', 'service', '--reach', '12');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'three', 'Not this one.', '--area', 'service', '--reach', '12');
   jarl(root, env, 'close', '--batch');
   jarl(root, env, 'answer', 'a-3', 'nie');
   assert.equal(yg.calls().length, 4);
@@ -194,7 +194,7 @@ test('a write yg refuses is reported, never fatal: the ruling stays in decisions
   const yg = stub('refuse');
   const root = loop({ graph: true });
   const env = { JARL_YG: yg.bin };
-  jarl(root, env, 'decide', 'r', 'A rule.', '--area', 'ghost', '--reach', '1');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'r', 'A rule.', '--area', 'ghost', '--reach', '1');
   jarl(root, env, 'close', '--batch');
   const r = run(root, env, ['answer', 'a-1', 'yes']);
   assert.equal(r.status, 0);
@@ -208,7 +208,7 @@ test('a write yg refuses is reported, never fatal: the ruling stays in decisions
 test('a graph without a working yg writes nothing and says why', () => {
   const yg = stub('dead');
   const root = loop({ graph: true });
-  jarl(root, {}, 'decide', 'r', 'A rule.', '--area', 'svc', '--reach', '1');
+  jarl(root, {}, 'decide', '--applies-to', 'loop', 'r', 'A rule.', '--area', 'svc', '--reach', '1');
   jarl(root, {}, 'close', '--batch');
   const out = json(root, { JARL_YG: yg.bin }, 'answer', 'a-1', 'yes');
   assert.equal(out.typeLog.state, 'skipped');
@@ -220,8 +220,8 @@ test('the whole close with a graph: batch, answers, close — an item still unan
   const yg = stub();
   const root = loop({ graph: true });
   const env = { JARL_YG: yg.bin };
-  jarl(root, env, 'decide', 'wide', 'Handlers never touch the database.', '--area', 'handler', '--reach', '40');
-  jarl(root, env, 'decide', 'narrow', 'Jobs retry three times.', '--area', 'job', '--reach', '4');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'wide', 'Handlers never touch the database.', '--area', 'handler', '--reach', '40');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'narrow', 'Jobs retry three times.', '--area', 'job', '--reach', '4');
   const text = jarl(root, env, 'close', '--batch');
   assert.match(text, /^to ratify \(2\)[\s\S]*a-1 · area handler · 40 files · wide[\s\S]*a-2 · area job · 4 files · narrow[\s\S]*nothing closed/);
   jarl(root, env, 'answer', 'a-1', 'yes');
@@ -237,7 +237,7 @@ test('the library never reaches another tool: record.mjs answer hands back the t
   const R = await import('../record.mjs');
   const yg = stub();
   const root = loop({ graph: true });
-  jarl(root, {}, 'decide', 'r', 'A rule for every job.', '--area', 'job', '--reach', '7');
+  jarl(root, {}, 'decide', '--applies-to', 'loop', 'r', 'A rule for every job.', '--area', 'job', '--reach', '7');
   jarl(root, {}, 'close', '--batch');
   const before = process.env.JARL_YG;
   process.env.JARL_YG = yg.bin;
@@ -256,7 +256,7 @@ test('the type log is written with the loop lock let go: another writer of the l
   const yg = stub('writer');
   const root = loop({ graph: true });
   const env = { JARL_YG: yg.bin, JARL_TEST_ROOT: root };
-  jarl(root, env, 'decide', 'r', 'A rule.', '--area', 'svc', '--reach', '2');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'r', 'A rule.', '--area', 'svc', '--reach', '2');
   jarl(root, env, 'close', '--batch');
   assert.equal(json(root, env, 'answer', 'a-1', 'yes').typeLog.state, 'written');
   const meanwhile = yg.calls().find((c) => c.args[0] === 'meanwhile');
@@ -292,7 +292,7 @@ test('on Windows a .cmd yg runs through the shell and the ratified ruling and it
   writeFileSync(cmd, `@echo off\r\n"${process.execPath}" "${yg.bin}" %*\r\n`);
   const root = loop({ graph: true });
   const env = { JARL_YG: cmd, ...gitName('Jane Doe') };
-  jarl(root, env, 'decide', 'r', 'Every service validates its input.', '--area', 'service', '--reach', '2', '--rule', 'boundary/validates-input');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'r', 'Every service validates its input.', '--area', 'service', '--reach', '2', '--rule', 'boundary/validates-input');
   jarl(root, env, 'close', '--batch');
   const out = json(root, env, 'answer', 'a-1', 'yes');
   assert.equal(out.typeLog.state, 'written', JSON.stringify(out.typeLog));
@@ -315,19 +315,19 @@ function gitName(name) {
 
 test('decide --rule names the rule an area ruling admits: it needs --area and a rule id, and the batch item names it', () => {
   const root = loop();
-  const out = json(root, {}, 'decide', 'todo', 'No TODO comments in services.', '--area', 'service', '--reach', '12', '--rule', 'no-todo-comments');
+  const out = json(root, {}, 'decide', '--applies-to', 'loop', 'todo', 'No TODO comments in services.', '--area', 'service', '--reach', '12', '--rule', 'no-todo-comments');
   assert.equal(out.rule, 'no-todo-comments');
   assert.match(decisions(root), /\*\*Area:\*\* service\n\*\*Reach:\*\* 12\n\*\*Rule:\*\* no-todo-comments/);
   assert.equal(json(root, {}, 'decisions').find((d) => d.slug === 'todo').rule, 'no-todo-comments');
-  assert.match(run(root, {}, ['decide', 'x', 'r', '--rule', 'no-todo-comments']).stderr, /needs --area/);
-  for (const bad of ['a/../b', 'x y', 'a"b', '..']) assert.match(run(root, {}, ['decide', 'y', 'r', '--area', 'svc', '--rule', bad]).stderr, /--rule names a rule/);
-  assert.equal(json(root, {}, 'decide', 'nested', 'r', '--area', 'svc', '--rule', 'boundary/clean-core').rule, 'boundary/clean-core');
+  assert.match(run(root, {}, ['decide', '--applies-to', 'loop', 'x', 'r', '--rule', 'no-todo-comments']).stderr, /needs --area/);
+  for (const bad of ['a/../b', 'x y', 'a"b', '..']) assert.match(run(root, {}, ['decide', '--applies-to', 'loop', 'y', 'r', '--area', 'svc', '--rule', bad]).stderr, /--rule names a rule/);
+  assert.equal(json(root, {}, 'decide', '--applies-to', 'loop', 'nested', 'r', '--area', 'svc', '--rule', 'boundary/clean-core').rule, 'boundary/clean-core');
   const item = json(root, {}, 'close', '--batch').batch.items.find((i) => i.ruling === 'todo');
   assert.equal(item.rule, 'no-todo-comments');
   assert.match(item.question, /^area service · rule no-todo-comments · 12 files · todo:/);
   // yg ratifies a rule on every type it reaches, not only the area asked about: the question says so.
   assert.match(item.question, /ratify rule no-todo-comments as it stands now on every type the graph has it reach \(not only service\)/);
-  jarl(root, {}, 'decide', 'plain', 'Handlers log once.', '--area', 'handler', '--reach', '3');
+  jarl(root, {}, 'decide', '--applies-to', 'loop', 'plain', 'Handlers log once.', '--area', 'handler', '--reach', '3');
   assert.doesNotMatch(json(root, {}, 'close', '--batch').batch.items.find((i) => i.ruling === 'plain').question, /ratify rule|every type/);
 });
 
@@ -335,7 +335,7 @@ test('a ratified ruling naming a rule writes the type decision and then the rule
   const yg = stub();
   const root = loop({ graph: true });
   const env = { JARL_YG: yg.bin, ...gitName('Jane Doe') };
-  jarl(root, env, 'decide', 'todo', 'No TODO comments in services.', '--area', 'service', '--reach', '12', '--rule', 'no-todo-comments');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'todo', 'No TODO comments in services.', '--area', 'service', '--reach', '12', '--rule', 'no-todo-comments');
   jarl(root, env, 'close', '--batch');
   const out = json(root, env, 'answer', 'a-1', 'tak', '--by', 'owner');
   assert.equal(out.typeLog.state, 'written');
@@ -352,7 +352,7 @@ test('a ratified ruling naming a rule writes the type decision and then the rule
   assert.match(readFileSync(join(root, '.jarl', 'log.md'), 'utf8'), /todo ratified rule no-todo-comments in its own log · by owner/);
   // The owner is named when the call names no one (the default of this file's calls), whatever git's user.name says.
   const env2 = { JARL_YG: yg.bin, ...gitName('') };
-  jarl(root, env2, 'decide', 'two', 'Another.', '--area', 'service', '--rule', 'no-console');
+  jarl(root, env2, 'decide', '--applies-to', 'loop', 'two', 'Another.', '--area', 'service', '--rule', 'no-console');
   jarl(root, env2, 'close', '--batch');
   assert.equal(json(root, env2, 'answer', 'a-2', 'yes').ruleLog.by, 'owner');
 });
@@ -361,14 +361,14 @@ test('a rejected ruling, one without a graph and one without --rule send no rati
   const yg = stub();
   const root = loop({ graph: true });
   const env = { JARL_YG: yg.bin };
-  jarl(root, env, 'decide', 'r', 'A rule.', '--area', 'svc', '--rule', 'no-todo-comments');
-  jarl(root, env, 'decide', 'plain', 'No rule named.', '--area', 'svc');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'r', 'A rule.', '--area', 'svc', '--rule', 'no-todo-comments');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'plain', 'No rule named.', '--area', 'svc');
   jarl(root, env, 'close', '--batch');
   jarl(root, env, 'answer', 'a-1', 'nie');
   assert.equal(json(root, env, 'answer', 'a-2', 'yes').ruleLog, null);
   assert.ok(!yg.calls().some((c) => c.args.includes('--aspect')));
   const bare = loop();
-  jarl(bare, env, 'decide', 'r', 'A rule.', '--area', 'svc', '--rule', 'no-todo-comments');
+  jarl(bare, env, 'decide', '--applies-to', 'loop', 'r', 'A rule.', '--area', 'svc', '--rule', 'no-todo-comments');
   jarl(bare, env, 'close', '--batch');
   const out = json(bare, env, 'answer', 'a-1', 'yes');
   assert.equal(out.ruleLog.state, 'skipped');
@@ -380,7 +380,7 @@ test('a ratification yg refuses is reported with the command to run by hand; the
   const yg = stub('no-type');
   const root = loop({ graph: true });
   const env = { JARL_YG: yg.bin, ...gitName('Jane Doe') };
-  jarl(root, env, 'decide', 'r', 'A rule.', '--area', 'svc', '--rule', 'lonely');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'r', 'A rule.', '--area', 'svc', '--rule', 'lonely');
   jarl(root, env, 'close', '--batch');
   const r = run(root, env, ['answer', 'a-1', 'yes']);
   assert.equal(r.status, 0, r.stderr);
@@ -399,7 +399,7 @@ test('answer --by on a ratify item: only the owner is recorded and passed to yg;
   const yg = stub();
   const root = loop({ graph: true });
   const env = { JARL_YG: yg.bin, ...gitName('Jane Doe') };
-  jarl(root, env, 'decide', 'todo', 'No TODO comments in services.', '--area', 'service', '--rule', 'no-todo-comments');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'todo', 'No TODO comments in services.', '--area', 'service', '--rule', 'no-todo-comments');
   jarl(root, env, 'close', '--batch');
   const before = decisions(root);
   const refused = run(root, env, ['answer', 'a-1', 'tak', '--by', 'Anna Nowak']);
@@ -451,8 +451,8 @@ test('a composer files its own ratify items by ruling; the command line answerin
   const yg = stub();
   const root = composerLoop();
   const env = { JARL_YG: yg.bin, ...gitName('Jane Doe') };
-  jarl(root, env, 'decide', 'svc', 'Every service validates its input.', '--area', 'service', '--reach', '4', '--rule', 'validates-input');
-  jarl(root, env, 'decide', 'plain', 'Not about an area.');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'svc', 'Every service validates its input.', '--area', 'service', '--reach', '4', '--rule', 'validates-input');
+  jarl(root, env, 'decide', '--applies-to', 'history', 'plain', 'Not about an area.');
   const R = await import('../record.mjs');
   const item = R.ask(root, 'area service · svc: "Every service validates its input." — yes or reject', { kind: 'ratify', ruling: 'svc' });
   assert.equal(item.kind, 'ratify');
@@ -471,7 +471,7 @@ test('a composer files its own ratify items by ruling; the command line answerin
   assert.match(decisions(root), /\*\*Ratified:\*\* a-001/);
   assert.doesNotMatch(decisions(root), /Type log|Rule log/);
   // A ratified ruling is never put to ratification again.
-  jarl(root, env, 'decide', 'svc2', 'Services log every refusal.', '--area', 'service');
+  jarl(root, env, 'decide', '--applies-to', 'loop', 'svc2', 'Services log every refusal.', '--area', 'service');
   R.ask(root, 'q', { kind: 'ratify', ruling: 'svc2' });
   jarl(root, env, 'answer', 'a-2', 'nie');
   assert.throws(() => R.ask(root, 'q', { kind: 'ratify', ruling: 'svc' }), /already ratified|put to ratification already/);

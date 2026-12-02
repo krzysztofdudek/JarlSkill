@@ -24,7 +24,7 @@ jarl(SCENE, 'set', '1', 'in-progress', 'go', '--worker', 'w1', '--branch', 'jarl
 jarl(SCENE, 'evidence', '2', '--line', '1', '--ran', 'npm test', '--saw', 'pass 3');
 jarl(SCENE, 'review', '1', 'approve', '--by', 'rev-a', 'read the diff, nothing found');
 jarl(SCENE, 'ask', 'which way?');
-jarl(SCENE, 'decide', 'taken', 'a ruling', '--by', 'jarl');
+jarl(SCENE, 'decide', '--applies-to', 'loop', 'taken', 'a ruling', '--by', 'jarl');
 
 const copies = [];
 function copyScene() {

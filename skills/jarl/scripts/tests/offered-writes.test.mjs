@@ -45,7 +45,7 @@ function scene() {
   jarl(root, 'new', 'a wait', '--acceptance', '[read] it works', '--kind', 'wait', '--person', 'Dana', '--check-when', 'Friday');
   jarl(root, 'ask', 'which way?', '--issue', '5');
   jarl(root, 'ask', 'pick one', '--issue', '6', '--option', 'A:the first', '--option', 'B:the second');
-  jarl(root, 'decide', 'no-subagents', 'one agent alone', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'no-subagents', 'one agent alone', '--by', 'jarl');
   return root;
 }
 const SCENE = scene();

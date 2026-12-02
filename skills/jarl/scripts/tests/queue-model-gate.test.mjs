@@ -48,7 +48,7 @@ for (const [rule, refusedModel, label] of [['other-model', 'm-strong', 'the mode
     approve(dir, 2, '--model', refusedModel);
     approve(dir, 3, '--model', rule === 'other-model' ? 'm-light' : 'm-strong');
     approve(dir, 4);
-    jarl(dir, 'decide', 'no-review-for-the-fourth', 'The fourth change closes on the owner\'s word.', '--by', 'owner', '--quote', 'That one needs no review.', '--waives-review', '4');
+    jarl(dir, 'decide', '--applies-to', 'loop', 'no-review-for-the-fourth', 'The fourth change closes on the owner\'s word.', '--by', 'owner', '--quote', 'That one needs no review.', '--waives-review', '4');
     const rows = rowsOf(dir);
     assert.equal(rows['jarl/1-change'].ready, false);
     assert.equal(rows['jarl/1-change'].waitingModel.length, 1);

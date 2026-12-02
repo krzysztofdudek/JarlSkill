@@ -203,7 +203,7 @@ test('a [read] line needs a live approve, a waiver or a profile with no approve 
   approve(root);
   assert.equal(jarl(root, 'set', '1', 'done', 'read and approved'), '1 → done');
   const waived = leased('[read] the docs describe the new default');
-  jarl(waived, 'decide', 'no-review-for-1', 'the owner reads it himself', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', '1');
+  jarl(waived, 'decide', '--applies-to', 'loop', 'no-review-for-1', 'the owner reads it himself', '--by', 'owner', '--quote', 'No review for that one.', '--waives-review', '1');
   assert.equal(jarl(waived, 'set', '1', 'done', 'on the waiver'), '1 → done');
   const profile = join(mkdtempSync(join(tmpdir(), 'jarl-methods-profile-')), 'profile.json');
   const { dir, g } = gitRepo({ prefix: 'jarl-methods-noapprove-', branch: 'main' });

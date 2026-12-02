@@ -10,7 +10,7 @@ import { closedGateLine, gateLine, inFlightMark, gateOf, reviewSplit } from './g
 import { disagreementText } from './disagreements.mjs';
 import { needLoop, readLoop } from './loop.mjs';
 import { sameSlice, sliceNamed, sliceOf } from './slices.mjs';
-import { askHolder, OWNER_HOLDER } from './ball.mjs';
+import { askHolder, cmdNextAs, JARL_HOLDER, OWNER_HOLDER } from './ball.mjs';
 import { checkWaitingText, metricsOf, renderMetrics } from './metrics.mjs';
 import { ago } from './rounds.mjs';
 import { cmdTips, renderTips } from './tips.mjs';
@@ -18,7 +18,7 @@ import { reasonWord } from './shared.mjs';
 import { waitingOn, waitsOf } from './after.mjs';
 import { handoffAge, handoffPath, unsettledRulings, unsettledText } from './questions.mjs';
 import { answeredLines } from './journal.mjs';
-import { loopRules, ruleLines, rulesFor, withUnder } from './rules.mjs';
+import { loopRules, ruleLines, unscopedText, withUnder } from './rules.mjs';
 import { jarlDir, today } from './where.mjs';
 import { IN_FLIGHT_MARKS, closedGateFlags, leaseWriter, retractedNotesText, leasedByText, modelText, nextRows, resourceAgeText, statusOf, subsText, uncommittedLoopFiles } from './evidence.mjs';
 import { cmdQueue, renderQueue } from './queue.mjs';
@@ -101,8 +101,8 @@ export function cmdResume(root, flags = {}) {
     const lapse = withUnder(loop.decisions, d, ended).underNotInForce;
     return { date: d.date, slug: d.slug, by: d.by, under: d.under, ...(lapse ? { underNotInForce: lapse } : {}), line: (d.ruling.split('\n').find((l) => l.trim()) || '').trim(), ...(answered ? { answer: answered.answer } : {}) };
   });
-  // The rules every reader of the loop is given: those whose scope is the loop. The rest reach a reader through --as.
-  const rules = rulesFor(root, loop, { roles: new Set(), slice: null, moments: new Set(), issues: [] }, today());
+  // The boot is the director's: its rules are the jarl's, as next --as jarl reads them. Another reader's come through --as.
+  const { rules } = cmdNextAs(root, { as: JARL_HOLDER });
   // In flight and waiting split the unfinished issues the way status counts them: an issue whose After is not
   // settled is waiting, in progress or not, so each section's count is the number on the counts line.
   const unsettled = (i) => waitingOn(i, byId, profile).length > 0;
@@ -172,10 +172,11 @@ export function renderResume(o, profile = DEFAULT_PROFILE, note = null, asked = 
   return [
     ...head,
     // The rulings are counted, not printed: a reader is given the rules that match it, and decisions --live lists them all.
-    `${o.rulings.length} ruling(s) in force: ${jarlLine('decisions', '--live')}${asked ? '' : '; resume --as <who> adds the rules that match whoever asks'}`,
+    `${o.rulings.length} ruling(s) in force: ${jarlLine('decisions', '--live')}${asked ? '' : '; resume reads as the jarl, resume --as <who> as whoever asks'}`,
+    ...(st.unscopedRulings ? [unscopedText(st.unscopedRulings)] : []),
     '',
     ...sec(`Rulings whose issues are not closed (${(o.unsettled || []).length})`, (o.unsettled || []).map((u) => `- ${u.slug} · ${unsettledText(u)}`)),
-    ...(asked ? [] : sec(`Rules for the whole loop (${o.rules.length})`, o.rules.flatMap(ruleLines), '- (none)')),
+    ...(asked ? [] : sec(`Rules for the jarl (${o.rules.length})`, o.rules.flatMap(ruleLines), '- (none)')),
     ...sec(`The files disagree with the log (${(st.disagreements || []).length})`, (st.disagreements || []).map(disagreementText)),
     ...sec(`Read from their headers (${(st.headerRead || []).length})`, (st.headerRead || []).map((n) => `- ${n.line}`)),
     ...sec(`Closed, gate does not hold (${(st.closedGate || []).length})`, (st.closedGate || []).map(closedGateLine)),

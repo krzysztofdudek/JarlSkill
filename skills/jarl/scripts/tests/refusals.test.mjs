@@ -131,7 +131,7 @@ test('a form holds every flag its command needs beside the ones the call gave, a
   const cases = [
     [['review', '1', 'approve'], "jarl.mjs review \"<ids>\" \"<verdict>\" \"<what-was-read-and-found>\" --model \"<model-id>\" --by \"<who>\""],
     [['retract', '1'], "jarl.mjs retract \"<id>\" \"<review-n-or-note-n>\" \"<why>\" --by \"<who>\""],
-    [['decide', 's1'], "jarl.mjs decide \"<slug>\" \"<a-ruling>\" --by \"<who>\""],
+    [['decide', 's1'], "jarl.mjs decide \"<slug>\" \"<a-ruling>\" --by \"<who>\" --applies-to \"<selectors>\""],
     [['answer'], "jarl.mjs answer \"<question>\" \"<text>\" --by \"<who>\""],
     [['answer', 'a-1', '--option', 'A', '--by', 'owner'], "jarl.mjs answer \"<question>\" \"<text>\" --by \"<who>\""],
     [['field', '1'], "jarl.mjs field \"<ids>\" \"<part>\" \"<value>\" --by \"<who>\""],
@@ -141,7 +141,7 @@ test('a form holds every flag its command needs beside the ones the call gave, a
     [['evidence', '1', '--slot', 'y'], "jarl.mjs evidence \"<ids>\" --by \"<who>\" --slot \"<slot>\" --file \"<path-under-the-loop-root>\""],
     [['new', 't', '--tier', 'light', '--person', 'someone'], "jarl.mjs new \"<title>\" --by \"<who>\" --kind \"<kind>\" --tier \"<tier>\" --person \"<name>\" --check-when \"<date-or-event>\""],
     [['ask', 'which?', '--until'], "jarl.mjs ask \"<text>\" --by \"<who>\" --until \"<date-or-id>\" --applies-to \"<selectors>\" --kind \"<ask-kind>\""],
-    [['decide', 's1', 'a ruling', '--by', 'jarl', '--reach'], "jarl.mjs decide \"<slug>\" \"<a-ruling>\" --by \"<who>\" --reach \"<number-of-files>\" --area \"<type>\""],
+    [['decide', '--applies-to', 'loop', 's1', 'a ruling', '--by', 'jarl', '--reach'], "jarl.mjs decide \"<slug>\" \"<a-ruling>\" --applies-to \"<selectors>\" --by \"<who>\" --reach \"<number-of-files>\" --area \"<type>\""],
     [['round', '1', 'x', '--finding-count'], "jarl.mjs round \"<id>\" \"<what-failed>\" --by \"<who>\" --finding-count \"<count>\""],
   ];
   for (const [args, form] of cases) assert.equal(refusal(args, { loop: PLAIN }).ready, form, args.join(' '));
@@ -166,11 +166,11 @@ test('a form holds every flag its command needs beside the ones the call gave, a
   const key = /^\*\*Key:\*\* (\S+)/m.exec(readFileSync(join(issues, readdirSync(issues).find((f) => f.startsWith('4-'))), 'utf8'))[1];
   const right = [
     [['review', '1', 'approve', 'read it all, fine', '--by', 'rev'], '--by'], [['retract', '1', '1', 'the row was wrong', '--by', 'jarl'], '--by'],
-    [['decide', 's9', 'a ruling', '--by', 'jarl'], '--by'], [['answer', 'a-1', 'this way', '--by', 'owner'], '--by'], [['renumber', '4', '--key', key], '--key'],
+    [['decide', '--applies-to', 'loop', 's9', 'a ruling', '--by', 'jarl'], '--by'], [['answer', 'a-1', 'this way', '--by', 'owner'], '--by'], [['renumber', '4', '--key', key], '--key'],
     [['merged', '1', '--sha', 'abc1234'], '--sha'], [['evidence', '1', '--line', '1', '--ran', 'npm test', '--saw', 'ok'], '--saw'], [['evidence', '1', '--line', '1', '--ran', 'npm test', '--saw', 'ok'], '--ran'],
     [['new', 't', '--tier', 'light', '--kind', 'wait', '--person', 'Dana', '--check-when', '2026-12-01'], '--check-when'],
     [['new', 't', '--tier', 'light', '--kind', 'wait', '--person', 'Dana', '--check-when', '2026-12-01'], '--kind'],
-    [['decide', 's9', 'a ruling', '--by', 'jarl', '--area', 'module', '--reach', '3'], '--area'], [['ask', 'q?', '--kind', 'lower', '--target', 'the gate'], '--kind'],
+    [['decide', '--applies-to', 'loop', 's9', 'a ruling', '--by', 'jarl', '--area', 'module', '--reach', '3'], '--area'], [['ask', 'q?', '--kind', 'lower', '--target', 'the gate'], '--kind'],
   ];
   for (const [args, flag] of right) {
     const ran = run(copy(PLAIN), args);
@@ -323,7 +323,7 @@ test('a placeholder of the registry is refused as a value, a list item, a line o
     ['review', '1', 'approve', '--by', '<reviewer>', 'read it all, fine'], ['retract', '1', '1', '--by', '<who>', 'the row was wrong'],
     ['evidence', '1', '--line', '1', '--ran', '<command>', '--saw', 'ok'], ['evidence', '1', '--line', '1', '--ran', 'npm test', '--saw', '<what-it-printed>'],
     ['set', '3', 'in-progress', 'start', '--worker', 'w3', '--branch', '<worker-branch>'], ['field', '1', 'Title', '<title>'], ['new', '<title>', '--tier', 'light'],
-    ['answer', 'a-1', '<text>', '--by', 'owner'], ['decide', 's9', '<text>', '--by', 'jarl'], ['decide', '<slug>', 'a ruling', '--by', 'jarl'], ['log', '<text>'],
+    ['answer', 'a-1', '<text>', '--by', 'owner'], ['decide', '--applies-to', 'loop', 's9', '<text>', '--by', 'jarl'], ['decide', '--applies-to', 'loop', '<slug>', 'a ruling', '--by', 'jarl'], ['log', '<text>'],
     ['field', '1', 'Tags', 'a,<tag>'], ['new', 't', '--tier', 'light', '--after', '3,<id>'], ['answer', 'a-2', '--option', '<option>', '--by', 'owner'], ['goal', '--set', '<machine-line>'],
     // The value part of a value written in parts: a goal line, an option, a source, a field and a section of a profile, a
     // changelog entry, a selector of a scope; a list item taken off; a line of the acceptance.
@@ -383,7 +383,7 @@ test('every global flag that takes a value is checked for a placeholder: --root 
 test('a value written in angle brackets that is no placeholder of the registry is a value, recorded as it was given', () => {
   const genuine = [
     [['evidence', '1', '--line', '1', '--ran', 'node a.mjs <in.txt', '--saw', 'Vec<T> is fine'], 'Vec<T> is fine'], [['field', '1', 'Title', 'the <b> tag is escaped'], 'the <b> tag is escaped'],
-    [['new', 'Map<K, V> leaks', '--tier', 'light'], 'Map<K, V> leaks'], [['decide', 's9', 'use <x> where it fits', '--by', 'jarl'], 'use <x> where it fits'], [['log', '<x> and more'], '<x> and more'],
+    [['new', 'Map<K, V> leaks', '--tier', 'light'], 'Map<K, V> leaks'], [['decide', '--applies-to', 'loop', 's9', 'use <x> where it fits', '--by', 'jarl'], 'use <x> where it fits'], [['log', '<x> and more'], '<x> and more'],
     [['review', '1', 'approve', '--by', 'rev', '<html> renders, all fine'], '<html> renders, all fine'], [['new', 'Jarl: <b> handling', '--tier', 'light'], 'Jarl: <b> handling'],
     [['field', '1', 'Where', 'the <tag> in a.mjs, line 3'], 'the <tag> in a.mjs, line 3'], [['evidence', '1', '--line', '1', '--ran', 'npm test', '--saw', 'it printed <b>ok</b>'], 'it printed <b>ok</b>'],
     [['field', '1', 'Changelog', 'Fixed: a <b> tag is escaped'], 'Fixed: a <b> tag is escaped'], [['ask', 'q?', '--option', 'A: keep <b> as it is', '--option', 'B: drop it'], 'keep <b> as it is'],

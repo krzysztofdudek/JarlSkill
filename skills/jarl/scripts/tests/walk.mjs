@@ -34,7 +34,7 @@ function plainLoop() {
   jarl(root, 'ask', 'which way?');
   jarl(root, 'ask', 'pick one', '--issue', '3', '--option', 'A: does a', '--option', 'B: does b');
   jarl(root, 'ask', 'ratify this', '--kind', 'ratify');
-  jarl(root, 'decide', 'taken', 'a ruling', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'taken', 'a ruling', '--by', 'jarl');
   jarl(root, 'evidence', '1', '--line', '1', '--ran', 'npm test', '--saw', 'ok');
   // An owner line on 3, for tick, and a findings file, for import.
   jarl(root, 'field', '3', 'Acceptance', '[owner] the page reads well · material: docs/x.md · check: it reads well', '--add');
@@ -76,7 +76,7 @@ function siblingLoop() {
   jarl(root, 'ask', 'plain question?', '--issue', '4');
   jarl(root, 'ask', 'pick a way', '--issue', '3', '--option', 'A: the first way', '--option', 'B: the second way');
   jarl(root, 'ask', 'ratify this rule', '--kind', 'ratify');
-  jarl(root, 'decide', 'old-way', 'we go the old way', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'old-way', 'we go the old way', '--by', 'jarl');
   return { dir: top, cwd: 'main' };
 }
 export const PLAIN = plainLoop();
@@ -542,7 +542,7 @@ const VALID = {
   init: ['g'], new: ['t', '--tier', 'light'], renumber: ['4', '--key', keyOf4()], import: ['research/findings.json'], evidence: ['1', 'a note'],
   retract: ['1', '1', '--by', 'jarl', 'the row was wrong'], field: ['1', 'Priority', '1'], split: ['1', '--line', '1=2'], base: ['tool', 'main'], set: ['1', 'deferred', 'later'],
   merged: ['1', '--sha', 'abc1234'], review: ['1', 'approve', '--by', 'rev', 'read it all, fine'], round: ['1', 'it failed'], tick: ['3', '2', '--by', 'owner'],
-  ask: ['which?'], answer: ['a-1', 'this way', '--by', 'owner'], log: ['a note'], decide: ['s1', 'a ruling', '--by', 'jarl'], goal: ['--set', 'Check: npm test'],
+  ask: ['which?'], answer: ['a-1', 'this way', '--by', 'owner'], log: ['a note'], decide: ['s1', 'a ruling', '--by', 'jarl', '--applies-to', 'loop'], goal: ['--set', 'Check: npm test'],
   archive: ['old'], mode: ['permanent'], close: [],
 };
 const SETS = {
@@ -642,7 +642,7 @@ export function rootedWrongCalls() {
     [['review', '1', 'approve', '--by', 'rev', '--', 'read it all, fine', `--root=${ROOT_ARG}`], `--root=${ROOT_ARG}`], [['field', '1', 'What', '--', 'x', '--json', '--root', ROOT_ARG], '--json'],
     [['new', '--', 't', '--tier', 'light', '--root', ROOT_ARG], '--tier'], [['round', '1', '--', 'it failed', '--json', `--root=${ROOT_ARG}`], '--json'],
     [['log', '--', 'a note', '--root', ROOT_ARG, '--json'], '--root'], [['ask', '--', 'which way?', '--kind', 'stuck', '--root', ROOT_ARG], '--kind'],
-    [['decide', 's9', '--', 'a ruling', '--by', 'jarl', '--root', ROOT_ARG], '--by'], [['set', '1', 'deferred', 'later', '--', '--root', ROOT_ARG], '--root'],
+    [['decide', 's9', '--applies-to', 'loop', '--', 'a ruling', '--by', 'jarl', '--root', ROOT_ARG], '--by'], [['set', '1', 'deferred', 'later', '--', '--root', ROOT_ARG], '--root'],
   ].map(([args, wrong]) => ({ args, wrong, loop: ROOTED }));
   return [...generated, ...afterDashes];
 }

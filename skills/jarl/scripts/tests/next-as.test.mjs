@@ -127,27 +127,27 @@ test('a ruling that settles issues none of which is live, and none finished on i
   jarl(root, 'new', 'folded away', '--acceptance', '[read] it works', '--files', 'a.mjs');      // 1
   jarl(root, 'new', 'dropped on the ruling', '--acceptance', '[read] it works', '--files', 'b.mjs'); // 2
   jarl(root, 'new', 'still open', '--acceptance', '[read] it works', '--files', 'c.mjs');       // 3
-  jarl(root, 'decide', 'keep-the-work', 'The work of 1 is kept.', '--settles', '1', '--by', 'coordinator');
-  jarl(root, 'decide', 'drop-the-work', 'Issue 2 is not needed.', '--settles', '2', '--by', 'coordinator');
-  jarl(root, 'decide', 'open-work', 'Issue 3 does it.', '--settles', '3', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'keep-the-work', 'The work of 1 is kept.', '--settles', '1', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'drop-the-work', 'Issue 2 is not needed.', '--settles', '2', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'open-work', 'Issue 3 does it.', '--settles', '3', '--by', 'coordinator');
   jarl(root, 'set', '1', 'dropped', 'folded into another task');
   jarl(root, 'set', '2', 'dropped', 'not needed, ruling drop-the-work');
   const o = json(root, 'next', '--as', 'jarl', '--all');
   assert.deepEqual(o.rows.filter((r) => r.what === 'ruling').map((r) => r.ruling), ['keep-the-work']);
-  assert.match(jarl(root, 'next', '--as', 'jarl', '--all'), /^- keep-the-work: ruling in force; the work it settles has no live issue: 1 is dropped; file the work and settle it — jarl\.mjs new "<title>" --kind "<kind>" --by jarl, then jarl\.mjs decide "<slug>" "<text>" --by jarl --supersedes keep-the-work --settles "<id>"$/m);
+  assert.match(jarl(root, 'next', '--as', 'jarl', '--all'), /^- keep-the-work: ruling in force; the work it settles has no live issue: 1 is dropped; file the work and settle it — jarl\.mjs new "<title>" --kind "<kind>" --by jarl, then jarl\.mjs decide "<slug>" "<text>" --by jarl --supersedes keep-the-work --settles "<id>" --applies-to "<selectors>"$/m);
   // A ruling that supersedes it takes the line away.
   jarl(root, 'new', 'the kept work', '--acceptance', '[read] it works', '--files', 'd.mjs');   // 4
-  jarl(root, 'decide', 'keep-the-work-in-4', 'The work of 1 is done in 4.', '--supersedes', 'keep-the-work', '--settles', '4', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'keep-the-work-in-4', 'The work of 1 is done in 4.', '--supersedes', 'keep-the-work', '--settles', '4', '--by', 'coordinator');
   assert.deepEqual(json(root, 'next', '--as', 'jarl', '--all').rows.filter((r) => r.what === 'ruling'), []);
 });
 
 test('a ruling is cited by its whole name: a longer name that starts with it, or ends with it, cites another ruling', () => {
   const root = loop();
   for (const n of ['a', 'b', 'c', 'd']) jarl(root, 'new', `work ${n}`, '--acceptance', '[read] it works', '--files', `${n}.mjs`);   // 1-4
-  jarl(root, 'decide', 'ask-01', 'Issue 1 is not needed.', '--settles', '1', '--by', 'coordinator');
-  jarl(root, 'decide', 'ask-02', 'Issue 2 is not needed.', '--settles', '2', '--by', 'coordinator');
-  jarl(root, 'decide', 'ask-03', 'Issue 3 is not needed.', '--settles', '3', '--by', 'coordinator');
-  jarl(root, 'decide', 'ask-04', 'Issue 4 is not needed.', '--settles', '4', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'ask-01', 'Issue 1 is not needed.', '--settles', '1', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'ask-02', 'Issue 2 is not needed.', '--settles', '2', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'ask-03', 'Issue 3 is not needed.', '--settles', '3', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'ask-04', 'Issue 4 is not needed.', '--settles', '4', '--by', 'coordinator');
   jarl(root, 'set', '1', 'dropped', 'not needed, ruling ask-012');
   jarl(root, 'set', '2', 'dropped', 'not needed, see old-ask-02');
   jarl(root, 'set', '3', 'dropped', 'not needed (ruling ask-03).');
