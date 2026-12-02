@@ -33,3 +33,14 @@ test('the jarl_help answer ends with the same workflow section, and there is no 
   assert.ok(!mcp.buildTools().some((t) => /workflow/.test(t.name)), 'no tool for the workflow');
   assert.throws(() => dispatch(loop(), 'workflow', [], {}), /unknown command/);
 });
+
+test('jarl help prints what jarl --help prints, and help <command> what <command> --help prints', () => {
+  const root = loop();
+  const help = spawnJarl(root, ['help']);
+  const dashed = spawnJarl(root, ['--help']);
+  assert.equal(help.status, 0, help.stderr);
+  assert.equal(help.stdout, dashed.stdout);
+  const one = spawnJarl(root, ['help', 'round']);
+  assert.equal(one.status, 0, one.stderr);
+  assert.equal(one.stdout, spawnJarl(root, ['round', '--help']).stdout);
+});
