@@ -322,6 +322,18 @@ test('a name recorded on a machine without its checkout is undeclared where the 
   assert.equal(after.status, 0, after.stdout);
 });
 
+test('merged on a repository whose name was recorded without its checkout keeps its branch and names the write that declares it', () => {
+  const w = world();
+  neu(w.hub, 'shared between machines');
+  assert.equal(run(w.hub, ['field', '1', 'Repo', 'BoardMate']).status, 0);
+  const board = repoAt(join(w.parent, 'BoardMate'));
+  git(board, 'branch', 'jarl/1-x');
+  jarl(w.hub, 'set', '1', 'in-progress', 'go', '--branch', 'jarl/1-x', '--worker', 'w1');
+  const out = jarl(w.hub, 'merged', '1', '--sha', git(board, 'rev-parse', '--short', 'HEAD'));
+  assert.match(out, /kept jarl\/1-x — the checkout under the name BoardMate is not verified as that repository \(undeclared\), so nothing is deleted in it; [^\n]*jarl\.mjs field 1 Repo BoardMate --by "<who>"$/m);
+  assert.equal(branchesOf(board).includes('jarl/1-x'), true);
+});
+
 test('a loop opened in a linked worktree resolves its siblings beside the main checkout', () => {
   const parent = tmp('jarl-linked-');
   const hub = repoAt(join(parent, 'hub'));
