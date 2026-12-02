@@ -100,16 +100,17 @@ test('a worker holding a lease is given the rules of its role and of the issue i
   assert.deepEqual(slugs(json(root, 'next', '--as', 'jarl')), ['loop-rule', 'coordinators', 'at-merge', 'jarl:coordinator-escalates', 'jarl:coordinator-pull-push', 'jarl:coordinator-scope-holds']);
 });
 
-test('resume prints the rules of the whole loop and a count of the rulings, not every ruling; resume --as prints the asker\'s rules instead', () => {
+test('resume prints the jarl\'s rules and a count of the rulings, not every ruling; resume --as prints the asker\'s rules instead', () => {
   const root = rulesLoop();
   const text = jarl(root, 'resume');
   assert.doesNotMatch(text, /## Rulings in force/);
-  assert.match(text, /\n7 ruling\(s\) in force: jarl\.mjs decisions --live; resume --as <who> adds the rules that match whoever asks\n/);
-  assert.match(text, /## Rules for the whole loop \(1\)\n- loop-rule · loop · by coordinator — /);
+  assert.match(text, /\n7 ruling\(s\) in force: jarl\.mjs decisions --live; resume reads as the jarl, resume --as <who> as whoever asks\n/);
+  assert.match(text, /## Rules for the jarl \(5\)\n- loop-rule · loop · by coordinator — /);
+  assert.match(text, /\n- coordinators · role coordinator · by coordinator — Coordinators report in one line\.\n/, 'the jarl leases the issue in no slice, so it holds the coordinator\'s rules');
   assert.ok(text.includes(LONG));
-  assert.doesNotMatch(text, /Odin keeps|Coordinators report|An ended rule/);
+  assert.doesNotMatch(text, /Odin keeps|An ended rule/);
   const asked = jarl(root, 'resume', '--as', 'odin');
-  assert.doesNotMatch(asked, /## Rules for the whole loop/);
+  assert.doesNotMatch(asked, /## Rules for the jarl/);
   assert.match(asked, /\n7 ruling\(s\) in force: jarl\.mjs decisions --live\n/);
   assert.match(asked, /Rules for odin \(6\)\n- loop-rule · loop · by coordinator/);
   assert.match(asked, /Odin keeps the ui screens together\./);
