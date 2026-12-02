@@ -318,7 +318,7 @@ export function cmdImport(root, file, flags) {
   // A finding to file with no kind of this loop takes the one --kind gives, else the default kind the profile declares;
   // with neither the import is refused, as new is: it is never filed as a bug unasked.
   const unnamed = flags.kind === undefined ? toFile.filter(({ f }) => !f.kind).map(({ f }) => f.id) : [];
-  need(!unnamed.length, `${unnamed.length === 1 ? `finding ${unnamed[0]} holds` : `findings ${unnamed.join(', ')} hold`} no kind of this loop: name the kind of the work with --kind, or each finding's own "kind", one of: ${profile.kinds.filter((k) => !profile.keptKind(k)).join(', ')} — nothing was filed`, () => ({ flag: '--kind', value: hole('<kind>') }));
+  need(!unnamed.length, `${unnamed.length === 1 ? `finding ${unnamed[0]} holds` : unnamed.length <= 10 ? `findings ${unnamed.join(', ')} hold` : `${unnamed.length} findings hold`} no kind of this loop${unnamed.length > 10 ? ` (${unnamed.slice(0, 10).join(', ')} and ${unnamed.length - 10} more)` : ''}: name the kind of the work with --kind, or each finding's own "kind", one of: ${profile.kinds.filter((k) => !profile.keptKind(k)).join(', ')} — nothing was filed`, () => ({ flag: '--kind', value: hole('<kind>') }));
   if (out.dryRun) {
     out.filed = toFile.map(({ f, key }) => ({ id: null, finding: f.id, source: key, title: f.title, kind: flags.kind || f.kind, priority: String(flags.prio || f.priority) }));
     return out;
