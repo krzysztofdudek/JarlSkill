@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Issues leased together on one branch are one lease for `brief` and `next` even when their Repo fields name the same repository once by its name and once by a path.
 - A rule scoped to a repository (`decide --applies-to "repo <name-or-path>"`) now reaches the issues that name that repository whether the rule and the issue write it as a name or as a path, and `decide` refuses a repository the loop does not know instead of saving a rule that reaches nobody.
 - On Windows, a brief names a worktree with backslashes, as the platform does.
+- A light issue closes without a review once each of its test, check and compare lines has its worker's row; `next` offers the merge or the close, not a reviewer. A light issue with a read line, and every standard or strong issue, still needs an approve.
 
 - On Windows, the form a refused call prints carries an empty `--root=` as given, instead of naming the loop root by its placeholder.
 - On Windows, the `git` commands Jarl prints for a kept worktree and for a merge that moved past its review are quoted for PowerShell and cmd, and a record file that came back with CRLF keeps its line endings when Jarl writes to it.

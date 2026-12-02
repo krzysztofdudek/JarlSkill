@@ -10,7 +10,7 @@ import { appendLogLines, goalLines, readGoal } from './journal.mjs';
 import { mergeCheckText } from './log.mjs';
 import { evidenceNotes, evidenceParts, evidenceTable, findIssue, mergedOf, removeFields, setField, unattributedRefusal } from './issues.mjs';
 import { baseOf, commitRepoNames, isGitRepo, issueRepoPaths, issueRepoSlots, needRightCheckouts, repoFromInput, repoNames, repoLabel, tipLinesOf } from './repositories.mjs';
-import { gateOf, sinceText, unclearedText } from './gate.mjs';
+import { closesOnRows, gateOf, sinceText, unclearedText } from './gate.mjs';
 import { integrationBranch, sliceMerger } from './slices.mjs';
 import { readLoop } from './loop.mjs';
 import { carriesDeclared, declaredFor } from './metrics.mjs';
@@ -81,7 +81,8 @@ export function cmdMerged(root, rawIds, flags) {
   if (sha) notes.push(...mergedAddedNotes(root, issues, sha, repoPath));
   // Said, never refused: a merge is a fact, and recording it is not the place to stop it. A merge whose issue holds
   // no fresh approve went in without the fresh review the rule asks for, and the note says so loudly.
-  // Under a done gate with no approve (approve: none), the merge gate stands behind the issue, and no reviewer is owed.
+  // Under a done gate with no approve (approve: none), the merge gate stands behind the issue, and no reviewer is owed; nor
+  // on a light issue that closes on its rows.
   if (sha && cli) {
     const loop = readLoop(jarlDir(root));
     for (const issue of issues) {
@@ -100,7 +101,7 @@ export function cmdMerged(root, rawIds, flags) {
   }
   if (sha && loadProfile(root).doneGate.approve !== 'none') {
     const loop = readLoop(jarlDir(root));
-    for (const issue of issues) {
+    for (const issue of issues.filter((i) => !closesOnRows(i))) {
       const g = gateOf(loop, issue.id);
       const uncleared = g.fresh ? null : unclearedText(loop, issue, g);
       if (uncleared) notes.push(`MERGED WITHOUT AN APPROVE THAT CLEARS IT — ${uncleared}; recorded as given, get that approve now: ${jarlLine('review', issue.id, '<verdict>', '--by', '<reviewer>', '--model', '<model-id>', '<text>')}`);

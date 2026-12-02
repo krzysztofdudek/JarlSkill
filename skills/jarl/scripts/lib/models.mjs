@@ -10,7 +10,7 @@ import { loadProfile, reviewerRule } from './profile.mjs';
 import { GOAL_FILE, LOG_FILE, appendLog, goalLines, logPath, needRecordFormat, readGoal } from './journal.mjs';
 import { readText } from './files.mjs';
 import { repoLabel, reposNamed } from './repositories.mjs';
-import { carriesCode, gateOf, inFlightMark } from './gate.mjs';
+import { carriesCode, closesOnRows, gateOf, inFlightMark } from './gate.mjs';
 import { readLoop } from './loop.mjs';
 import { filedAndClosed, followUpsOf, share } from './metrics.mjs';
 
@@ -252,9 +252,11 @@ function modelRefusalOf(root, loop, issue, { gate = null, lines = null } = {}) {
 // approved or merged reads approved-model-refused, with the gate's words of what is missing (modelRefusalOf), as the
 // merge queue says. { mark, missing? }; `lines` are the goal's model lines, read from the loop when not given.
 const CLEARED_MARKS = new Set(['approved', 'merged', 'merged-ci']);
-function gatedMark(loop, issue, lines = null) {
-  const mark = inFlightMark(loop, issue);
-  if (!CLEARED_MARKS.has(mark) || reviewerRule(loop.profile) === 'agent') return { mark };
+// `provedByRows` is the lines' own reading (see provedByRows in lines.mjs): a light issue it holds for asks no approve, so
+// no model of one is judged.
+function gatedMark(loop, issue, lines = null, provedByRows = false) {
+  const mark = inFlightMark(loop, issue, provedByRows);
+  if (!CLEARED_MARKS.has(mark) || reviewerRule(loop.profile) === 'agent' || closesOnRows(issue)) return { mark };
   const missing = modelRefusalOf(loop.root, loop, issue, { lines: lines ?? modelLinesIn(loop.goalLines, loop.profile) });
   return missing ? { mark: 'approved-model-refused', missing } : { mark };
 }

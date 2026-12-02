@@ -11,7 +11,7 @@ import { acceptanceLines, alignRows, evidenceTable, findIssue } from './issues.m
 import { jarlDir } from './where.mjs';
 import { carriesDeclared, declaredFor } from './metrics.mjs';
 import { repoNames } from './repositories.mjs';
-import { gateOf } from './gate.mjs';
+import { LIGHT_TIER, closesOnRows, gateOf } from './gate.mjs';
 import { readLoop } from './loop.mjs';
 import { needOwnerLine, ownerLineStates } from './owner-lines.mjs';
 import { MARK, MECHANICAL, METHODS, PAIR, SEPARATOR, noRowOwed, readLine } from './line-read.mjs';
@@ -73,7 +73,7 @@ function countedRows(issue, g) {
   const out = [];
   table.forEach((r, k) => {
     const j = aligned[k];
-    if (j && !j.retracted && j.inWindow) out.push({ by: j.writer ?? null, lines: r.lines, saw: r.saw, ran: r.ran });
+    if (j && !j.retracted && j.inWindow) out.push({ by: j.writer ?? null, lines: r.lines, saw: r.saw, ran: r.ran, n: j.n });
   });
   return out;
 }
@@ -103,7 +103,9 @@ export function lineStates(loop, issue, g = gateOf(loop, issue.id)) {
   if (!texts.length) return [];
   const holders = [...g.workers];
   const heldBy = (name) => holders.some((w) => sameName(w, name));
-  const rows = countedRows(issue, g);
+  // A light issue is proved by the holder's rows alone, so a red round spends them as it spends an approve.
+  const light = issue.tier === LIGHT_TIER;
+  const rows = countedRows(issue, g).filter((r) => !light || r.n === undefined || r.n > g.roundN);
   const owner = new Map(ownerLineStates(loop.root, loop, issue).map((s) => [s.n, s]));
   return texts.map((text, k) => {
     const n = k + 1;
@@ -128,7 +130,7 @@ export function lineStates(loop, issue, g = gateOf(loop, issue.id)) {
     const byHolder = named.filter((r) => heldBy(r.by));
     if (holders.length) {
       if (!byHolder.length) missing.push('a counted row naming it by the holder of the lease');
-      if (!named.some((r) => !heldBy(r.by))) missing.push('a counted row naming it by a name that has not held the lease');
+      if (!light && !named.some((r) => !heldBy(r.by))) missing.push('a counted row naming it by a name that has not held the lease');
     } else if (!named.length) missing.push('a counted row by a named writer');
     if (line.method === 'compare') {
       const counts = new Map();
@@ -202,6 +204,8 @@ export function workerRowsMissing(loop, issue, g = gateOf(loop, issue.id)) {
 }
 // The lines whose rows done still asks for: the mechanical lines the rows and the landing leave unproved.
 export const unprovedMechanical = (states) => states.filter((s) => MECHANICAL.has(s.method) && s.state === 'unproved');
+// Whether a light issue that closes on its rows (see closesOnRows) has them: every test, check and compare line proved.
+export const provedByRows = (loop, issue) => closesOnRows(issue) && !unprovedMechanical(lineStates(loop, issue)).length;
 // One line's state as a line of text, the way show and the refusals say it.
 export const lineStateText = (s) => `line ${s.n} [${s.method}] ${s.state}${s.missing ? `: ${s.missing}` : ''}`;
 const BY_METHOD = () => Object.fromEntries(METHODS.map((m) => [m, 0]));

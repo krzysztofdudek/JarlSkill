@@ -6,6 +6,7 @@ What counts as proof, what an issue needs before it is done, how a record is tak
 
 - [Proof, Notes and the merge record](#proof-notes-and-the-merge-record): which entry goes where in an issue's Evidence
 - [Attachments](#attachments): files a profile makes an issue carry before it is done
+- [Which tiers need a reviewer](#which-tiers-need-a-reviewer): a light issue closes on its worker's rows, the others on an approve
 - [The window of the done gate](#the-window-of-the-done-gate): which rows and approves count, and how the views flag a gate that does not hold
 - [The owner's sign-off](#the-owners-sign-off): an acceptance line only the owner ticks, with its material and what to check
 - [The owner's waiver of review](#the-owners-waiver-of-review): issues his ruling closes without a review
@@ -37,6 +38,14 @@ A profile can make an issue carry files before it is done, a picture before the 
 `set <id> done` reads every slot the issue's kind requires, on the disk, inside [the gate's window](#the-window-of-the-done-gate), and refuses with one line per slot that is not filled, naming the problem and the `evidence` command that fills it: no row recorded (a row logged before the last start or reopen is outside the window and does not count), the file gone, a disallowed extension or a size under the minimum, or bytes whose sha256 differs from the recorded one. An issue of a kind that requires no slots is not affected, and a loop whose profile has no `"requires-slots"` behaves as if slots did not exist. `status`, `resume` and `report` flag a closed issue whose slot is broken on the disk, like any closed gate that does not hold; they check existence and size only and never read the bytes, so a same-size rewrite is caught by `done` and `verify`, which read them. `show` ends with the issue's slots, each with its recorded path, size, a short hash and its state, so a reviewer agent can open the files: `filled`, `gone`, `changed` (the bytes differ from the recorded ones), `refused` (with its reason: a disallowed extension, a size under the minimum, a path outside the place), `outside` (only a row logged before the gate's window exists) or `not recorded` (with its place and extensions); `show --json` carries the same states under `attachments`. `verify` reports a slot row whose file is gone or whose bytes changed. Jarl does not judge what a picture shows: the gate guarantees that the proof exists, has the right shape and is the file that was recorded, and the reviewer reads it.
 
 A bug hunt files many issues, and each becomes its own pull request with a description and pictures. With the profile `{ "jarl-profile": 1, "statuses": …, "done-gate": { "requires-slots": { "bug": ["before", "after"] }, "slots": { "before": { "place": "attachments/<id>/before.*", "extensions": ["png"], "min-size": 1000 }, "after": { "place": "attachments/<id>/after.*", "extensions": ["png"], "min-size": 1000 } } } }`, each worker takes the before picture first, records it with `evidence <id> --file attachments/<id>/before.png --slot before`, fixes the bug, takes the after picture and records it the same way, so the issue holds both pictures and its `--ran`/`--saw` rows beside each other, and the pull request description is written from the issue and its two files. The reviewer opens the files `show` lists. The attachments directory is the loop's to keep or to commit; Jarl records paths and hashes only.
+
+## Which tiers need a reviewer
+
+A standard or a strong issue needs a live approve before `set done`, from a fresh reviewer when it carries code. Each of its test, check and compare lines needs a row by the holder of the lease and a row by someone who has not held it.
+
+A light issue needs no reviewer. Its test, check and compare lines are proved by the rows of whoever held its lease, and `set done` takes it once each line has them. The merge of its code, the owner's ticks and the slots its kind requires are still asked for. A changes verdict on it still stands until a round sends it back, and a red round spends its rows as it spends an approve, so the worker records them again.
+
+Two light issues still wait for an approve: one with a read line, because only a reviewer's judgement proves that line, and one with no test, check or compare line for rows to prove. `next` offers a proved light issue to the merger or for the close, and the merge queue lists its branch, both without raising a reviewer.
 
 ## The window of the done gate
 

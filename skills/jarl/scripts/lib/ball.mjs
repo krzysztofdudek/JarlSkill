@@ -4,7 +4,7 @@
 import { PROMISE_KIND, WAIT_KIND, fieldText, jarlLine, need, printCommand, slugify } from './base.mjs';
 import { cmpId, idKey, idsCited } from './ids.mjs';
 import { mergedOf } from './issues.mjs';
-import { carriesCode, gateOf, holderKey, inFlightMark, leaseConflictForm, leaseConflictOf, leaseConflictText, roundSinceLease, sameHolder, sentBack, statusWith, worksInPlace } from './gate.mjs';
+import { carriesCode, closesOnRows, gateOf, holderKey, inFlightMark, leaseConflictForm, leaseConflictOf, leaseConflictText, roundSinceLease, sameHolder, sentBack, statusWith, worksInPlace } from './gate.mjs';
 import { coordinatorOf, integrationBranch, sameSlice, sliceOf } from './slices.mjs';
 import { git } from './git.mjs';
 import { readLoop } from './loop.mjs';
@@ -19,7 +19,7 @@ import { ownerLineStates } from './owner-lines.mjs';
 import { ruleLines, rulesFor } from './rules.mjs';
 import { jarlDir, today } from './where.mjs';
 import { ago, leaseLiveness, livenessOf, takeoverDue, thresholdText } from './rounds.mjs';
-import { LINE_FORM, noRowOwed, workerRowsMissing } from './lines.mjs';
+import { LINE_FORM, noRowOwed, provedByRows, workerRowsMissing } from './lines.mjs';
 import { sameLease } from './leases.mjs';
 
 // The holders: the owner, the jarl, a named coordinator or a named outside person. A ready issue, a lease, a proof with no
@@ -87,7 +87,7 @@ function issueRows(ctx) {
   for (const i of loop.issues.filter((x) => inPlayForRows(profile, x) && profile.keptKind(x.kind) !== WAIT_KIND && !waitingOn(x, loop.byId, profile).length)) {
     // A question that holds the issue back holds it here too: the check of a parent waits for the answer, as next says.
     if (checking(profile, i) && ctx.next.some((r) => r.id === i.id && r.group === 'held-by-question')) continue;
-    const { mark, missing } = gatedMark(loop, i);
+    const { mark, missing } = gatedMark(loop, i, null, provedByRows(loop, i));
     const worker = fieldText(i.fields.worker) || null;
     const backAfterRound = sentBack(loop, i, mark);
     if (checking(profile, i) && (mark === 'no-rows' || backAfterRound)) {
@@ -171,10 +171,12 @@ function issueRows(ctx) {
       out.push({ ...base, what: 'changes', says: 'changes asked by its reviewer; send it back to a worker', command: jarlLine('round', i.id, '<text>') });
       continue;
     }
+    // A light issue its rows prove is cleared with no approve: said so, where any other is approved.
+    const cleared = closesOnRows(i) ? 'proved by its rows, a light issue that owes no review' : 'approved';
     if (mark === 'approved' && carriesCode(i)) {
       const again = mergeAgainWhy(loop, i);
       const landed = !again && !mergedOf(i) && branchInItsTarget(ctx.root, loop, i);
-      out.push({ ...onMerger, what: 'merge', says: again ? `approved, and ${again}; ${MERGE_AGAIN}` : landed ? 'approved, and its branch is in its base already, with no merge on record; record the merge' : 'approved, not merged; merge it', command: jarlLine('merged', i.id, '--sha', '<sha>', '--ran', '<command>', '--saw', '<what-it-printed>') });
+      out.push({ ...onMerger, what: 'merge', says: again ? `${cleared}, and ${again}; ${MERGE_AGAIN}` : landed ? `${cleared}, and its branch is in its base already, with no merge on record; record the merge` : `${cleared}, not merged; merge it`, command: jarlLine('merged', i.id, '--sha', '<sha>', '--ran', '<command>', '--saw', '<what-it-printed>') });
       continue;
     }
     if (mark === 'merged-ci') {
@@ -182,7 +184,7 @@ function issueRows(ctx) {
       continue;
     }
     if (unticked) continue;
-    out.push({ ...onJarl, what: 'close', says: mark === 'merged' ? 'merged; close it' : worksInPlace(i) ? 'approved and worked in place; commit its files, record the commit as a row, then close it' : 'approved; close it', command: jarlLine('set', i.id, closeStatus, '<text>') });
+    out.push({ ...onJarl, what: 'close', says: mark === 'merged' ? 'merged; close it' : worksInPlace(i) ? `${cleared} and worked in place; commit its files, record the commit as a row, then close it` : `${cleared}; close it`, command: jarlLine('set', i.id, closeStatus, '<text>') });
   }
   // One line per holder for the proofs of code with no verdict: each coordinator raises its own slice's reviewer.
   const byHolder = new Map();
@@ -256,7 +258,7 @@ function branchInItsTarget(root, loop, issue) {
 function awaitingReview(loop, profile) {
   if (profile.doneGate.approve === 'none') return [];
   return loop.issues.filter((i) => inPlayForRows(profile, i) && !profile.keptKind(i.kind) && !waitingOn(i, loop.byId, profile).length && carriesCode(i)
-    && inFlightMark(loop, i) === 'rows-no-verdict' && !sentBack(loop, i, 'rows-no-verdict') && !rowsGap(loop, i));
+    && inFlightMark(loop, i, provedByRows(loop, i)) === 'rows-no-verdict' && !sentBack(loop, i, 'rows-no-verdict') && !rowsGap(loop, i));
 }
 // The issues of one lease, the given one among them, in the record's order.
 function leaseIds(loop, issue) {
@@ -355,7 +357,7 @@ function keptRows(ctx) {
   const kept = loop.issues.filter((i) => profile.active(i.status) && !waitingOn(i, loop.byId, profile).length
     && (profile.keptKind(i.kind) === WAIT_KIND || (profile.keptKind(i.kind) === PROMISE_KIND && !profile.is(i.status, 'holds-claim'))));
   for (const i of kept) {
-    const { mark } = gatedMark(loop, i);
+    const { mark } = gatedMark(loop, i, null, provedByRows(loop, i));
     const base = { id: i.id, title: i.title, priority: i.priority, kind: i.kind };
     const promise = i.kind === PROMISE_KIND;
     const holder = promise ? makerOf(i) : mark === 'no-rows' ? personOf(i) || JARL_HOLDER : JARL_HOLDER;

@@ -6,7 +6,8 @@ import { canonical, jarlDir } from './where.mjs';
 import { idKey } from './ids.mjs';
 import { BOT_PREFIX, clearsOf, clearsWords, reviewerRule } from './profile.mjs';
 import { isParentLine, leaseOfMove } from './log.mjs';
-import { alignRows, evidenceNotes, evidenceTable, mergedOf } from './issues.mjs';
+import { acceptanceLines, alignRows, evidenceNotes, evidenceTable, mergedOf } from './issues.mjs';
+import { MECHANICAL, readLine } from './line-read.mjs';
 import { baseOf, branchTip, isGitRepo, issueRepos, refsIn, repoFromInput } from './repositories.mjs';
 import { git } from './git.mjs';
 import { OWNER } from './owner.mjs';
@@ -47,6 +48,16 @@ function waiverNoteRetracted(loop, slug, id) {
 // An issue carries code when it records a branch or a merge. Only then does done (and the merge queue) need a
 // fresh approve; an issue with neither — a ruling, a note, a hub document — is still cleared by the coordinator.
 export function carriesCode(issue) { return Boolean(fieldText(issue.fields.branch) || fieldText(issue.fields.merged)); }
+
+// A light issue closes on the rows of whoever held its lease: done asks it for no approve, unless a read line asks for a
+// judgement only a reviewer gives, or no test, check or compare line is there for rows to prove. A standard or strong
+// issue is reviewed.
+export const LIGHT_TIER = 'light';
+export function closesOnRows(issue) {
+  if (issue.tier !== LIGHT_TIER) return false;
+  const methods = acceptanceLines(issue).map((l) => readLine(l).method);
+  return !methods.includes('read') && methods.some((m) => MECHANICAL.has(m));
+}
 
 // An issue worked in place carries the tag in-place: its worker writes the files it declares in the checkout of their repository,
 // with no branch and no merge, and they are committed in the main checkout once the approve stands.
@@ -324,6 +335,8 @@ export function gateOf(loop, id) {
     cut: Math.min(cut, ...allReviews.filter((r) => r.inWindow).map((r) => r.n - 1)),
     anchorN: Math.min(anchorN, ...evidence.filter((e) => e.inWindow).map((e) => e.n - 1), ...allReviews.filter((r) => r.inWindow && r.n <= anchorN).map((r) => r.n - 1)),
     rowLog: evidence, trail,
+    // The log line of the issue's last red round, -1 for none: a light issue's rows count only after it (see closesOnRows).
+    roundN: events.reduce((n, e) => (e.type === 'round' ? Math.max(n, e.n) : n), -1),
     lastReview: last ? last.verdict : null,
     lastApprove: [...reviews].reverse().find((r) => r.verdict === 'approve' && r.kind !== 'waived') || null,
     // The changes verdict that stands in the way of any approve, or null.
@@ -460,21 +473,28 @@ export function renderSplit(s) {
 // What the record says about one in-flight issue, as one fact (the steps the marks point to are in evidence.mjs): no
 // evidence rows since the start; rows and no verdict since the last restart or round; changes requested; approved, with
 // the merge and its CI after it. A self approve is not a verdict that counts, so it reads as no verdict.
-export function inFlightMark(loop, issue) {
+// `provedByRows`: every test, check and compare line of the issue has what its method asks, which the caller reads from the
+// lines; a light issue so proved reads as cleared without an approve (see closesOnRows), while no changes verdict stands.
+export function inFlightMark(loop, issue, provedByRows = false) {
   const g = gateOf(loop, issue.id);
-  if (g.approved) {
+  const byRows = provedByRows && closesOnRows(issue);
+  if (g.approved && !byRows) {
     // The same reading the done gate and the merge queue take: an issue that carries code is cleared by a fresh approve
     // only, and an approve the loop's definition of an approved issue does not accept clears nothing.
     if (!g.cleared) return g.uncleared.cause === 'coordinator' ? 'approved-not-fresh' : 'approved-not-cleared';
-    // A merge that does not count for the code as it is now (see unmergedCode) leaves it approved and not merged, as done
-    // reads it.
-    const m = mergedOf(issue);
-    if (!m || unmergedCode(issue, g)) return 'approved';
-    return m.ci === 'pending' || m.ci === 'red' ? 'merged-ci' : 'merged';
+    return mergeMark(issue, g);
   }
   const verdicts = g.trail.filter((r) => r.inWindow && !r.retracted && (r.verdict === 'approve' || r.verdict === 'changes'));
   if (g.standingChanges || (verdicts.length && verdicts[verdicts.length - 1].verdict === 'changes')) return 'changes-requested';
+  if (byRows) return mergeMark(issue, g);
   return g.rowsSince === 0 ? 'no-rows' : 'rows-no-verdict';
+}
+// The mark of a cleared issue: approved until a merge that counts for the code as it is now (see unmergedCode) is
+// recorded, as done reads it, then merged, or merged-ci while its CI is pending or red.
+function mergeMark(issue, g) {
+  const m = mergedOf(issue);
+  if (!m || unmergedCode(issue, g)) return 'approved';
+  return m.ci === 'pending' || m.ci === 'red' ? 'merged-ci' : 'merged';
 }
 
 // Whether a round sent the work back and the worker has recorded no row since: the issue is the worker's again, though its

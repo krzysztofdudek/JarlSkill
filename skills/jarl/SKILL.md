@@ -56,7 +56,7 @@ node "<skill dir>/scripts/jarl.mjs" <command>
 
 - **File first.** Anything anybody saw becomes an issue before anything else happens. Nobody fixes on the side. Two clones can each take one number; `verify` names both files until `renumber <id> --key <key> --by <who>` frees one.
 - **One tool moves the record.** Every status, tag, ruling and log line goes through it, never through a hand edit. A record file a merge left conflicted is taken back with the git commands `verify` prints.
-- **A code issue is cleared by a fresh examiner**, an agent that neither wrote the code nor runs the loop; the worker never approves its own work, and `done` refuses without a live approve. Where a profile says so, a bot's approve or the owner's waiver stands in.
+- **A code issue is cleared by a fresh examiner**, an agent that neither wrote the code nor runs the loop; the worker never approves its own work. A light issue closes on its rows. Where a profile says so, a bot's approve or the owner's waiver stands in.
 - **Only the holder of the main checkout commits `.jarl/`**; everyone else writes it through the tool. One merger per target branch.
 - **Merging to `main` and pushing are the owner's word.** A worker's branch is never pushed; the feature branch only with his word, once for good in a goal line or a ruling, or each time.
 - **Every spawn names its model explicitly.** A model is never inherited.
