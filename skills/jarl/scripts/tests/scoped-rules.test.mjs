@@ -245,6 +245,19 @@ test('in a loop with no slice the jarl is the one coordinator and is given the c
   assert.deepEqual(coordinatorRules(json(root, 'next', '--as', 'jarl')), []);
 });
 
+test('close --batch offers an area ruling the owner rejected for promotion, and none that is ratified or still waiting for ratification', () => {
+  const root = loop();
+  jarl(root, 'new', 'work', '--acceptance', '[read] it works');
+  for (const r of ['kept-here', 'ratified', 'waiting']) jarl(root, 'decide', r, `Area rule ${r}.`, '--applies-to', 'loop', '--area', 'svc', '--reach', '3', '--by', 'jarl');
+  const items = json(root, 'close', '--batch').batch.items;
+  const ask = (slug) => items.find((i) => i.ruling === slug).ask;
+  jarl(root, 'answer', ask('kept-here'), 'reject', '--by', 'owner');
+  jarl(root, 'answer', ask('ratified'), 'yes', '--by', 'owner');
+  const out = json(root, 'close', '--batch');
+  assert.deepEqual(out.promotion.items.map((i) => i.ruling), ['kept-here']);
+  assert.match(out.promotion.items[0].question, /^rule kept-here · loop: "Area rule kept-here\." — what becomes of it when the loop closes/);
+});
+
 test('a plain close that removes the loop names no answer for the promotion questions that left with it', () => {
   const root = loop();
   jarl(root, 'decide', 'standing', 'Reports name their branch.', '--applies-to', 'loop', '--by', 'coordinator');
