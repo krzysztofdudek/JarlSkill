@@ -643,7 +643,7 @@ export function inFlightRows(loop, issues) {
     // The reviewers its read lines name that hold no live approve, once one verdict is in or the proof waits for one, as next
     // names them.
     const g = gateOf(loop, i.id);
-    const panel = g.awaiting.length && (g.live || mark === 'rows-no-verdict') && mark !== 'changes-requested' ? `waits for the approves of ${g.awaiting.join(', ')}, the reviewers its lines name — raise them` : null;
+    const panel = g.awaiting.length && (g.live || mark === 'rows-no-verdict') && mark !== 'changes-requested' && !sentBack(loop, i, mark) ? `waits for the approves of ${g.awaiting.join(', ')}, the reviewers its lines name — raise them` : null;
     const step = panel ?? (missing ? `${mergedFor(loop, i) ? MODEL_REFUSED_MERGED : IN_FLIGHT_MARKS[mark]} (${missing})` : inFlightStep(loop, mark, i));
     const next = wait ? step.replace(/set it done$/, `${wait}, then set it done`) : step;
     return { id: i.id, title: i.title, branch: i.fields.branch || null, worker: i.fields.worker || null, model: i.fields.model || null, since: i.fields.since || null, ...leaseWriter(loop, i), mark, next };
