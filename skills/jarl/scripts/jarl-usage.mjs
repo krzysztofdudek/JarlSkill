@@ -409,7 +409,8 @@ commands:
                                                  (a rule scoped to an issue, a moment or a slice is kept, because it
                                                  reaches the role on the work it matches)
   goal                                           the goal as goal.md holds it
-  goal --set "<machine-line>" --by who         one machine line of the goal set, with a log line that says what it
+  goal [--set "<machine-line>"] [--paragraph "<text>"] --by who
+                                                 --set: one machine line of the goal set, with a log line that says what it
                                                  was and what it is: "Check (<name>): <command>" or a bare
                                                  "Check: <command>", "Model (<tier>): <model-id>" (a tier the profile
                                                  declares), "Coordinators: <names>" (each name a coordinator, which runs the slice of
@@ -424,6 +425,10 @@ commands:
                                                  numbers new --range <name> files under: no two ranges share a number, and a
                                                  range keeps the numbers it holds and takes in none filed outside it); the
                                                  rest of goal.md stays as written
+                                                 --paragraph, in a call of its own: the goal's paragraph (the one resume and every brief
+                                                 open with) replaced, with a log line that holds its first line and the first line of the one
+                                                 it replaced; the format mark, the machine lines and the sections stay as
+                                                 they are, and a blank line, a heading or a machine line in the text is refused
   status [--stale-hours n] [--group repo|tag|kind|prio|<name>] [--tag <tag>] [--as <who>] [--slice <coordinator>]
                                                  --tag computes every part of status over the issues carrying that tag only;
                                                  --slice the same over one coordinator's slice (the issues tagged

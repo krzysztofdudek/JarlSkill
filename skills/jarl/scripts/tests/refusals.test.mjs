@@ -151,7 +151,7 @@ test('a form holds every flag its command needs beside the ones the call gave, a
     [['evidence', '1', '--line', '1', '--ran', 'a', '--ran', 'b', '--saw', 'c'], 'jarl.mjs evidence "<ids>" --by "<who>" --line "<line-number>" --ran "<command>" --saw "<what-it-printed>" --ran "<command>" --saw "<what-it-printed>"'],
     [['merged', '1', '--sha', 'abc1234', '--ran', 'a', '--saw', 'b', '--saw', 'c'], 'jarl.mjs merged "<ids>" --by "<who>" --sha "<sha>" --ran "<command>" --saw "<what-it-printed>" --ran "<command>" --saw "<what-it-printed>"'],
     [['evidence', '1', 'a note', '--ran', 'a', '--saw', 'b'], 'jarl.mjs evidence "<ids>" --by "<who>" --ran "<command>" --saw "<what-it-printed>"'],
-    [['goal', 'x'], 'jarl.mjs goal'],
+    [['goal', 'x'], 'jarl.mjs goal --paragraph "<goal-paragraph>" --by "<who>"'],
   ];
   for (const [args, form] of pairs) assert.equal(refusal(args, { loop: PLAIN }).ready, form, args.join(' '));
   // Through the tools, a field the tool does not take ends with the call written there, the author it requires in it.

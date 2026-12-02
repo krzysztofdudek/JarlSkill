@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Changing an issue's title, description or acceptance no longer fails when the old text ends with the words "owner's word" and a full stop.
 - `jarl help` prints what `jarl --help` prints, and `jarl help <command>` the usage of that command.
 - The note that offers the `Model` lines names the three tiers of issues, `Model (light)`, `Model (standard)` and `Model (strong)`, and says that a reviewer runs on the tier above its worker.
+- `goal --paragraph "<text>" --by <who>` replaces the goal's paragraph, keeps the machine lines and the sections, and logs the first line of the paragraph it replaced and who replaced it. `goal "<text>"` is refused with that form.
 
 ## [6.3.0] - 2026-11-09
 

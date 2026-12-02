@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loop as makeLoop, jarl, refuses, run } from './helpers.mjs';
+import { loop as makeLoop, jarl, refuses, refusesBare, run } from './helpers.mjs';
 
 const loop = () => makeLoop({ prefix: 'jarl-goal-paragraph-', goal: 'Ship the old thing\nin two steps', via: 'cli', dotGit: false });
 const goalFile = (root) => readFileSync(join(root, '.jarl', 'goal.md'), 'utf8');
@@ -36,8 +36,8 @@ test('the same paragraph again writes nothing, and a paragraph that would break 
   assert.match(refuses(root, 'goal', '--paragraph', 'one\n\ntwo', '--by', 'owner'), /one paragraph/);
   assert.match(refuses(root, 'goal', '--paragraph', 'Check: npm test', '--by', 'owner'), /machine line/);
   assert.match(refuses(root, 'goal', '--paragraph', '## Heading', '--by', 'owner'), /heading/);
-  assert.match(refuses(root, 'goal', '--paragraph', 'x', '--set', 'Check: npm test', '--by', 'owner'), /one at a time/);
-  assert.match(refuses(root, 'goal', '--paragraph', 'x'), /--by/);
+  assert.match(refuses(root, 'goal', '--paragraph', 'x', '--set', 'Check: npm test', '--by', 'owner'), /one part at a time/);
+  assert.match(refusesBare(root, 'goal', '--paragraph', 'x'), /--by/);
 });
 
 test('a goal given as an argument is refused with the --paragraph form on its ready line', () => {

@@ -19,7 +19,7 @@ import {
   fieldText, need, refuse, Refusal, isFix, isExternal, isPlaceholder, hole, HOLE, commandOf, printedLine, commandLine, readyText, breaksLine, escapedEchoes, shellWord, shellOf, printable, printCommand, MUTATING, writes, signedWords, printingFor, jarlLine, rootPrintable, resetCaches, withLock, readText, isEntry, cmdSet, cmdField, setRouteOf, eachIssue, cmdRound,
   cmdProfile, cmdArchive, cmdList, cmdNext, renderNext, cmdMode, cmdClose, cmdCheck, cmdBranches,
   cmdChangelog, cmdHandoffRead, cmdHandoffWrite, cmdReport, cmdImport, cmdSources, cmdAnswerMany, cmdModels, renderModels,
-  issuesNaming, questionFor, cmdGoal, cmdGoalSet, cmdRepoBase, whereOf, cmdVerify, renderVerify, renderCheckNotes,
+  issuesNaming, questionFor, cmdGoal, cmdGoalSet, cmdGoalParagraph, cmdRepoBase, whereOf, cmdVerify, renderVerify, renderCheckNotes,
   renderProfile, renderResume, renderStatus, renderImport, renderSources, renderList, recordTypeLog, recordRuleLog,
   runDecisionsDriver, mergeFlags, describeNew, renderNewReply, issueView, workerEvidence, attachmentStates, evidenceTable, renderBranches, renderDecide, renderDecisions,
   cmdExtend, needLoop, cmdNextAs, renderNextAs, askerSection, renderBrief, cmdTick, cmdRetractTick, readsAsInstruction, cmdWithdrawSupersession, renderWithdrawn, atLeaseText, issueLinesAtLease, withWriter, editorOf, readProfileFile, cmdRenumber, cmdSplit,
@@ -68,7 +68,7 @@ export const COMMAND_FLAGS = {
   resume: { log: 'value', ready: 'value', gh: 'bool', repo: 'value', base: 'value', as: 'value', slice: 'value' },
   handoff: { summary: 'value', next: 'many', log: 'value', ready: 'value', gh: 'bool' },
   log: { by: 'value' }, decide: { settles: 'many', 'waives-review': 'many', by: 'value', quote: 'value', under: 'value', supersedes: 'many', 'applies-to': 'value', until: 'value', area: 'value', reach: 'value', rule: 'value' }, decisions: { live: 'bool', as: 'value' },
-  goal: { set: 'value', by: 'value' },
+  goal: { set: 'value', paragraph: 'value', by: 'value' },
   status: { 'stale-hours': 'value', group: 'value', tag: 'value', as: 'value', slice: 'value' }, archive: { by: 'value' }, report: { found: 'bool', metrics: 'bool' }, mode: { by: 'value' },
   changelog: { repo: 'value' },
   close: { force: 'bool', batch: 'bool', by: 'value' }, profile: {}, extend: { values: 'value', default: 'value', required: 'bool', by: 'value' }, verify: {}, use: {},
@@ -228,7 +228,7 @@ const FLAG_HOLES = {
   group: '<group>', with: '<loop-root>', base: '<base-branch>', 'stale-hours': '<hours>', sha: '<sha>', ci: '<ci-state>', red: '<another-issue>',
   target: '<what-would-get-weaker>', issue: '<id>', option: '<option>', 'ask option': '<label:effect>', 'applies-to': '<selectors>', until: '<date-or-id>', to: '<jarl-or-owner>', log: '<count>',
   ready: '<count>', summary: '<text>', next: '<text>', settles: '<ids>', 'waives-review': '<ids>', quote: '<his-own-words>', under: '<a-ruling-in-force>', supersedes: '<a-ruling-in-force>',
-  rule: '<rule-id>', area: '<type>', reach: '<number-of-files>', set: '<machine-line>', line: '<line=id>', 'evidence line': '<line-number>', outside: '<finding-outside-the-issue>', parent: '<id>', range: '<name>', values: '<items>', default: '<value>',
+  rule: '<rule-id>', area: '<type>', reach: '<number-of-files>', set: '<machine-line>', paragraph: '<goal-paragraph>', line: '<line=id>', 'evidence line': '<line-number>', outside: '<finding-outside-the-issue>', parent: '<id>', range: '<name>', values: '<items>', default: '<value>',
 };
 const PART_HOLES = {
   title: '<title>', priority: '<prio>', tier: '<tier>', kind: '<kind>', tags: '<tag>', files: '<paths>', repo: '<name-or-path>', after: '<ids-it-waits-on>', parent: '<id>',
@@ -267,7 +267,7 @@ export const GOES_WITH = Object.freeze({
 // that last one left out where such a flag stands in for it, the command taking one or the other and never both.
 export function formNeeds(cmd, given) {
   const has = (k) => given.has(k);
-  const flags = [...(Object.hasOwn(AUTHOR_REQUIRED, cmd) || (cmd === 'goal' && has('set')) ? ['by'] : []), ...(cmd === 'renumber' ? ['key'] : []), ...(cmd === 'merged' && !has('ci') ? ['sha'] : []), ...(cmd === 'review' && !has('bot') ? ['model'] : [])];
+  const flags = [...(Object.hasOwn(AUTHOR_REQUIRED, cmd) || (cmd === 'goal' && (has('set') || has('paragraph'))) ? ['by'] : []), ...(cmd === 'renumber' ? ['key'] : []), ...(cmd === 'merged' && !has('ci') ? ['sha'] : []), ...(cmd === 'review' && !has('bot') ? ['model'] : [])];
   for (let grew = true; grew;) {
     grew = false;
     for (const k of [...given, ...flags]) for (const w of GOES_WITH[cmd]?.[k] || []) if (!flags.includes(w)) { flags.push(w); grew = true; }
@@ -432,6 +432,7 @@ function parseWords(argv) {
   }
   // Words beyond what the command reads are an error, not dropped: after a bare -- that is also where a
   // --root written last would land, and a call that silently lost its --root would write to another loop.
+  if (cmd === 'goal' && positional.length > 1) refuse('goal takes no text as an argument: its paragraph is replaced with --paragraph, one machine line set with --set "<machine-line>"', ['jarl.mjs', 'goal', '--paragraph', hole('<goal-paragraph>'), '--by', hole('<who>')]);
   if (cmd !== undefined && Object.hasOwn(ARITY, cmd)) {
     const extra = positional.slice(1 + ARITY[cmd]);
     // A flag written after the bare -- (with the value it takes there) is a flag in the wrong place, never a word of a text:
@@ -475,10 +476,10 @@ export const COMMAND_ARGS = {
 // The commands that write: each runs under .jarl/.lock (see withLock).
 export { MUTATING, writes };
 // Whether a printed command (jarl.mjs, then its words) writes: a command of the set above, but goal, which writes only
-// with --set and else reads the goal.
+// with --set or --paragraph and else reads the goal.
 
 // The writes, each with what its --by names: every write names its writer, on the command line and in its tool, where the
-// field is required. goal writes only with --set and is left out here: its call is refused without --by when it writes.
+// field is required. goal writes only with --set or --paragraph and is left out here: its call is refused without --by when it writes.
 const WRITER_WORDS = {
   answer: 'who answered: owner for the owner, jarl on an escalation, or a name',
   decide: 'who ruled: jarl for a choice made under a mandate, owner with quote, or a coordinator',
@@ -527,7 +528,7 @@ export const COMMAND_SUMMARY = {
   log: 'Append one dated note to the loop\'s journal; a line that reads as a move, a verdict or another line of state is refused.',
   decide: 'Append a ruling, optionally superseding one, settling issues or covering an area of code.',
   decisions: 'The rulings with who ruled and what superseded them.',
-  goal: 'The goal as goal.md holds it, or one machine line of it set (Check, Model, Coordinators, Takeover or Liveness), with a log line that says what it was and what it is now.',
+  goal: 'The goal as goal.md holds it, or one machine line of it set (Check, Model, Coordinators, Takeover or Liveness), or its paragraph replaced, with a log line that says what it was and what it is now.',
   status: 'The goal, the counts by status, the reviews, stale leases and what awaits ratification; as ends it with what is on the one who asks.',
   archive: 'Put the current loop away under .jarl/archive/ so a new one can open here.',
   report: 'What was done, dropped, deferred and still open, ready for the changelog, with the loop metrics first; set metrics for the metrics alone.',
@@ -1006,7 +1007,8 @@ function dispatchCall(root, commandName, rest, flags) {
         need(flags.by !== undefined, 'decide records who ruled with --by, jarl under a mandate, owner with --quote "<his-own-words>"', () => ([{ flag: '--by', value: '<who>' }, ...(rest[1] === undefined ? [{ arg: 1, value: '<text>' }] : [])]));
         out = R.decide(root, rest[0], rest[1], flags); text = renderDecide(out); decideNotes(root, rest[0], out.by, flags, warn, rest[1]); break;
       case 'decisions': out = R.decisions(root, flags); text = renderDecisions(out); break;
-      case 'goal': out = flags.set === undefined ? cmdGoal(root) : cmdGoalSet(root, flags.set); text = flags.set === undefined ? out.goal : out.unchanged ? `goal line unchanged: ${out.shown}` : `goal line ${out.replaced ? 'changed' : 'added'}: ${out.shown}${out.replaced ? ` (was ${out.was})` : ''}`; break;
+      case 'goal': if (flags.paragraph !== undefined) { need(flags.set === undefined, 'goal --paragraph and goal --set change one part at a time: give one of them', () => ({ drop: '--set' })); out = cmdGoalParagraph(root, flags.paragraph); text = out.unchanged ? `goal paragraph unchanged: ${out.shown}` : `goal paragraph ${out.added ? 'added' : 'changed'}: ${out.shown}${out.added ? '' : ` (was ${out.was})`}`; break; }
+      out = flags.set === undefined ? cmdGoal(root) : cmdGoalSet(root, flags.set); text = flags.set === undefined ? out.goal : out.unchanged ? `goal line unchanged: ${out.shown}` : `goal line ${out.replaced ? 'changed' : 'added'}: ${out.shown}${out.replaced ? ` (was ${out.was})` : ''}`; break;
       case 'status': out = R.statusData(root, groupedBy(flags)); text = renderStatus(out, R.loadProfile(root)); ({ out, text } = endWithAsker(root, flags, out, text)); break;
       case 'changelog': out = cmdChangelog(root, rest[0], flags); text = out.text || '(no changelog fragment on these issues)'; warn = out.missing.length ? [`note: no changelog fragment: ${out.missing.join(', ')} — record one with: ${jarlLine('field', '<id>', 'Changelog', '<changelog-entry>', '--add')}, its section first (Added, Changed, Deprecated, Removed, Fixed or Security, then a colon)`] : []; break;
       case 'archive': out = cmdArchive(root, rest[0], { caller: 'cli' }); text = `archived → ${out.archived}${out.leftOpen.length ? ` · ${out.leftOpen.length} still open or in progress: ${out.leftOpen.join(', ')}` : ''} · open a new loop with: ${jarlLine('init', '<goal>')}`; break;
