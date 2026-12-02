@@ -392,8 +392,9 @@ test('a finding is never filed as a promise or a wait', () => {
   const dir = mkdtempSync(join(tmpdir(), 'jarl-as-findings-'));
   const file = join(dir, 'findings.json');
   writeFileSync(file, JSON.stringify([{ id: 'f1', title: 'a finding that says wait', kind: 'wait' }, { id: 'f2', title: 'a finding that says promise', kind: 'promise' }]));
-  jarl(root, 'import', file);
-  assert.deepEqual(json(root, 'list').map((i) => i.kind), ['bug', 'bug']);
+  assert.match(refuses(root, 'import', file), /findings f1, f2 hold no kind of this loop/);
+  jarl(root, 'import', file, '--kind', 'gap');
+  assert.deepEqual(json(root, 'list').map((i) => i.kind), ['gap', 'gap']);
   assert.match(refuses(root, 'import', file, '--kind', 'wait'), /--kind wait: a finding is work, never a promise or a wait — file one of those with jarl\.mjs new "<title>" --kind wait/);
 });
 

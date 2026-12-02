@@ -10,9 +10,11 @@ import { join } from 'node:path';
 import { jarl, loop as makeLoop, refuses } from './helpers.mjs';
 
 const loop = () => makeLoop({ prefix: 'jarl-import-keys-', via: 'cli', dotGit: false });
+// Each finding names its kind, unless the test gives it a kind key of its own: these tests are about the other keys.
 function findingsFile(list) {
   const file = join(mkdtempSync(join(tmpdir(), 'jarl-keys-')), 'findings.json');
-  writeFileSync(file, JSON.stringify(list));
+  const kinded = (f) => (f && typeof f === 'object' && !Array.isArray(f.surviving) && !Object.keys(f).some((k) => k.toLowerCase() === 'kind') ? { kind: 'gap', ...f } : f);
+  writeFileSync(file, JSON.stringify(list.map((f) => (Array.isArray(f?.surviving) ? { ...f, surviving: f.surviving.map(kinded) } : kinded(f)))));
   return file;
 }
 const KEYS = /the keys a finding takes are id, title, claim, kind, priority, severity, where, surfaces, truth, evidence, impact, adopter_impact, proposal, suggested_fix, fix, effort/;

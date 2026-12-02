@@ -81,7 +81,7 @@ function runOffered(command, { pre = [], problems }) {
     for (const p of pre) jarl(dir, ...p);
     const closed = /^set (\d+) done\b/.exec(command);
     if (/^set \S+ done\b/.test(command)) jarl(dir, 'merged', closed ? closed[1] : '3', ...MERGE.slice(2));
-    if (command.startsWith('import ')) writeFileSync(join(dir, 'findings.json'), JSON.stringify([{ id: 'F-1', title: 'one', claim: 'it works' }]));
+    if (command.startsWith('import ')) writeFileSync(join(dir, 'findings.json'), JSON.stringify([{ id: 'F-1', title: 'one', claim: 'it works', kind: 'gap' }]));
     const r = runPrinted(dir, line);
     if (r.status !== 0 && !STATE_REFUSALS[command.split(' ')[0]]?.test(r.stderr)) problems.push(`${line}\n  ${r.stderr.trim().split('\n').join('\n  ')}`);
   });

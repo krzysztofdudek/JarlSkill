@@ -341,7 +341,7 @@ function reviewerCommands(ctx, issues, lease) {
   const diffs = lease.branch ? lease.repos.map((r) => ({ what: `the diff in ${r.label}`, command: printCommand(['git', '-C', r.repo, 'diff', `${r.base}...${lease.branch}`], { globals: [] }) })) : [];
   const each = issues.map((i) => ({ forIssue: i.id, what: `a re-run of a line of ${i.id}`, command: tool('evidence', i.id, '--ran', hole('<command>'), '--saw', hole('<what-it-printed>'), '--line', hole('<line-number>'), '--by', hole('<reviewer>')) }));
   return [...diffs, ...each,
-    { what: 'the verdict, as the last step (with `--outside "<finding-outside-the-issue>"` for each finding outside the issue, filed as a new issue, never a reason for changes)', command: verdict },
+    { what: 'the verdict, as the last step (with `--outside "<finding-outside-the-issue>"` for each finding outside the issue and `--kind <kind>` for the kind of their work, each filed as a new issue, never a reason for changes)', command: verdict },
     { what: 'a model below that tier, instead of a verdict', command: tool('ask', hole('<text>'), '--kind', 'escalation', '--issue', issues[0].id, '--by', hole('<reviewer>')) }];
 }
 

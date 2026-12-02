@@ -17,9 +17,9 @@ export function findingsFile(list) {
   return file;
 }
 // A finding whose text the filing refuses: a pair of field tags in angle brackets inside a text.
-export const BAD = { id: 'finding-bad', title: 'Cannot be filed', claim: 'It holds <why>a field tag pair</why> inside the text.' };
+export const BAD = { id: 'finding-bad', kind: 'gap', title: 'Cannot be filed', claim: 'It holds <why>a field tag pair</why> inside the text.' };
 // A finding the filing takes; its id reads as one that is unique on its own, so an issue naming it is adopted.
-export const good = (n) => ({ id: `finding-${n}`, title: `Finding ${n}`, claim: `Claim number ${n}.` });
+export const good = (n) => ({ id: `finding-${n}`, kind: 'gap', title: `Finding ${n}`, claim: `Claim number ${n}.` });
 // Every file of the record, by path: what a refused call must leave as it was.
 export function snapshot(root) {
   const out = {};
