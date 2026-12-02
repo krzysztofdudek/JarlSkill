@@ -11,7 +11,7 @@ import { loadProfile } from './profile.mjs';
 import { ASKS_FILE, DECISIONS_FILE, GOAL_FILE, LOG_FILE, goalLineOf, goalLines, loadDecisions, readGoal } from './journal.mjs';
 import { loopEvents } from './log.mjs';
 import { parentCycle, parseIssue, sharedNumberText, sharedNumbers } from './issues.mjs';
-import { REPOS_DECLARED_IN, declaredNames, issueRepos, repoIdentity, repoValueKind, reposNamed, worktreesOf } from './repositories.mjs';
+import { REPOS_DECLARED_IN, declaredNames, declaringWrite, issueRepos, repoIdentity, repoValueKind, reposNamed, worktreesOf } from './repositories.mjs';
 import { headerReadNotes, recordDisagreements } from './disagreements.mjs';
 import { readLoop, unorderedNamings, unorderedText } from './loop.mjs';
 import { leaseConflictForm, leaseConflictOf, leaseConflictText } from './gate.mjs';
@@ -227,9 +227,7 @@ function repositoryChecks(root, loop, add, notes, profile) {
     const cited = named.get(name) ? ` (named by issue ${named.get(name).join(', ')})` : '';
     // A name only finished issues hold needs no declaration: no command acts on their code, and retract takes it back.
     if (id.state === 'undeclared' && !live.has(name)) continue;
-    // A name recorded where its checkout was not is declared by writing the Repo again where the checkout is.
-    const declare = () => { const i = live.get(name); return `the checkout is here, and writing the Repo of ${i.id} again declares it: ${jarlLine('field', i.id, 'Repo', fieldText(i.fields.repo), '--by', hole('<who>'))}`; };
-    if (id.state === 'undeclared') add('repositories', name, `is named${cited} but has no declaration in ${REPOS_DECLARED_IN}; ${id.fix ?? declare()}`);
+    if (id.state === 'undeclared') add('repositories', name, `is named${cited} but has no declaration in ${REPOS_DECLARED_IN}; ${id.fix ?? `the checkout is here, and ${declaringWrite(live.get(name))}`}`);
     else if (id.state === 'missing') add('repositories', name, `is declared and does not resolve on this machine — ${id.fix}`);
     else if (id.state === 'mismatch') add('repositories', name, id.fix);
     else if (id.state === 'unverified') add('repositories', name, `cannot be verified: ${id.notes.join('; ')}`);
