@@ -179,7 +179,7 @@ The library and the command line write the same files and log lines for every op
 | `branches` | lists each branch with the issues it carries and its state | no function | it reads git in the repositories the issues name; a view for a person |
 | `verify` | checks the record with its own readers in strict mode | no function; the readers are the library's | a consistency read for a person; a composer uses the readers |
 | `models` | shows, per model, what the record holds as worker and as reviewer | no function | a reading of the record for choosing models; a view for a person |
-| `goal` | reads or sets the goal line | no function; initLoop writes the goal | the goal is written at init; a change of it is a decision of the person who runs the loop |
+| `goal` | reads the goal, sets one of its machine lines or replaces its paragraph | no function; initLoop writes the goal | the goal is written at init; a change of it is a decision of the person who runs the loop |
 | `show` | shows one issue as text, with its evidence rows and where its branch sits | no function; findIssue returns the same record as data | text for a person |
 | `list` | lists the issues as a table | no function; loadIssues returns the same record as data | a table for a person |
 | `changelog` | shows the changelog fragments of issues as text | no function | the release step writes the release text once, from the fragments |

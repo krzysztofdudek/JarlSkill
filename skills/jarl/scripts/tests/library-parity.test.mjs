@@ -50,7 +50,7 @@ export const COMMAND_LINE_ONLY = [
   { item: '`branches`', cases: [], cli: 'lists each branch with the issues it carries and its state', library: 'no function', why: 'it reads git in the repositories the issues name; a view for a person' },
   { item: '`verify`', cases: [], cli: 'checks the record with its own readers in strict mode', library: 'no function; the readers are the library\'s', why: 'a consistency read for a person; a composer uses the readers' },
   { item: '`models`', cases: [], cli: 'shows, per model, what the record holds as worker and as reviewer', library: 'no function', why: 'a reading of the record for choosing models; a view for a person' },
-  { item: '`goal`', cases: [], cli: 'reads or sets the goal line', library: 'no function; initLoop writes the goal', why: 'the goal is written at init; a change of it is a decision of the person who runs the loop' },
+  { item: '`goal`', cases: [], cli: 'reads the goal, sets one of its machine lines or replaces its paragraph', library: 'no function; initLoop writes the goal', why: 'the goal is written at init; a change of it is a decision of the person who runs the loop' },
   { item: '`show`', cases: [], cli: 'shows one issue as text, with its evidence rows and where its branch sits', library: 'no function; findIssue returns the same record as data', why: 'text for a person' },
   { item: '`list`', cases: [], cli: 'lists the issues as a table', library: 'no function; loadIssues returns the same record as data', why: 'a table for a person' },
   { item: '`changelog`', cases: [], cli: 'shows the changelog fragments of issues as text', library: 'no function', why: 'the release step writes the release text once, from the fragments' },
