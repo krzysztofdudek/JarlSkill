@@ -128,7 +128,10 @@ commands:
                                                  his tick of acceptance line n, and done waits for his tick again;
                                                  retract <slug> supersession --by <who> "<text>" takes back the
                                                  supersession of a ruling written by mistake: the ruling is in force
-                                                 again, the line saying who and why is appended to it and logged
+                                                 again, the line saying who and why is appended to it and logged;
+                                                 retract <name> declaration --by <who> "<text>" takes the declaration of a
+                                                 repository renamed or removed out of .jarl/repos.md, the log line holding
+                                                 what it declared; refused while an unfinished issue names it, naming that issue
   list [--status s] [--kind k] [--tag t] [--prio p] [--grep re] [--match "<field=value>"]... [--all]
                                                  the issues not finished (open and in-progress) by default; --all for
                                                  every status; --match keeps those whose header field holds the value;

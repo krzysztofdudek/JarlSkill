@@ -22,7 +22,7 @@ import {
   issuesNaming, questionFor, cmdGoal, cmdGoalSet, cmdGoalParagraph, cmdRepoBase, whereOf, cmdVerify, renderVerify, renderCheckNotes,
   renderProfile, renderResume, renderStatus, renderImport, renderSources, renderList, recordTypeLog, recordRuleLog,
   runDecisionsDriver, mergeFlags, describeNew, renderNewReply, issueView, workerEvidence, attachmentStates, evidenceTable, renderBranches, renderDecide, renderDecisions,
-  cmdExtend, needLoop, cmdNextAs, renderNextAs, askerSection, renderBrief, cmdTick, cmdRetractTick, readsAsInstruction, cmdWithdrawSupersession, renderWithdrawn, atLeaseText, issueLinesAtLease, withWriter, editorOf, readProfileFile, cmdRenumber, cmdSplit,
+  cmdExtend, needLoop, cmdNextAs, renderNextAs, askerSection, renderBrief, cmdTick, cmdRetractTick, readsAsInstruction, cmdWithdrawSupersession, renderWithdrawn, cmdRetractDeclaration, atLeaseText, issueLinesAtLease, withWriter, editorOf, readProfileFile, cmdRenumber, cmdSplit,
   needKnownModels, cmdUse, renderUse, discoverLoop, needRecordFormat, UNRECORDED,
 } from './jarl-lib.mjs';
 import { writeAreaDecision, writeRuleRatification } from './yg-edge.mjs';
@@ -505,7 +505,7 @@ export const COMMAND_SUMMARY = {
   import: 'File one issue per finding of a findings file, skipping findings already filed and reporting those whose text changed; a finding with neither a claim nor a truth is not compared.',
   sources: 'Per findings report: its findings, the issues filed from them and their status.',
   evidence: 'Append a free-text note, or checkable rows of what ran and what it printed, to issues; or record a file as an attachment of a slot (--file, --slot).',
-  retract: 'Take back the newest approve of an issue (entry: review), one evidence row by its number (entry: the number), one evidence note (entry: note-<n>) the owner\'s tick of an acceptance line (entry: tick-<n>), or the supersession of a ruling written by mistake (id: the ruling\'s slug, entry: supersession), by an entry that says who and why.',
+  retract: 'Take back the newest approve of an issue (entry: review), one evidence row by its number (entry: the number), one evidence note (entry: note-<n>) the owner\'s tick of an acceptance line (entry: tick-<n>), a ruling\'s supersession (id: its slug, entry: supersession), or a repository\'s declaration (id: its name, entry: declaration), by an entry that says who and why.',
   field: 'Change one part of the description of issues, a header field (Title, Priority, Tags, Files, After and the rest) or a section (What, Why, Acceptance, Changelog): a value replaces it, add and remove change the items of a list or add to a section, clear empties it; each change logs what the part held and who changed it when named.',
   split: 'Share out the acceptance lines of a parent among its sub-issues in one write: each line is moved to an issue, which becomes a sub-issue, or kept on the parent, and a line moved nowhere is refused.',
   base: 'Change the base branch a declared repository is held against, logging what it was.',
@@ -960,7 +960,8 @@ function dispatchCall(root, commandName, rest, flags) {
       // number, the tick by the number of its acceptance line.
       case 'retract':
         if (rest[1] === 'supersession') { out = cmdWithdrawSupersession(root, rest[0], rest[2], flags); text = renderWithdrawn(out); break; }
-        need(rest[1] === 'review' || /^(note-|tick-)?\d+$/.test(rest[1] ?? ''), `retract takes review (the newest approve) or the number of an evidence row, note-<n> for a note, tick-<n> for the owner's tick of acceptance line n, or supersession for the slug of a ruling superseded by mistake, got "${rest[1] ?? ''}"`, () => [...(rest[0] === undefined ? [{ arg: 0, value: '<id>' }] : []), { arg: 1, value: '<review-n-or-note-n>' }, ...(rest[2] === undefined ? [{ arg: 2, value: '<what-was-wrong>' }] : []), ...(flags.by === undefined ? [{ flag: '--by', value: '<who>' }] : [])]);
+        if (rest[1] === 'declaration') { out = cmdRetractDeclaration(root, rest[0], rest[2]); text = `declaration of ${out.name} taken back: .jarl/repos.md does not declare it`; break; }
+        need(rest[1] === 'review' || /^(note-|tick-)?\d+$/.test(rest[1] ?? ''), `retract takes review (the newest approve) or the number of an evidence row, note-<n> for a note, tick-<n> for the owner's tick of acceptance line n, supersession for the slug of a ruling superseded by mistake, or declaration for the name of a repository renamed or removed, got "${rest[1] ?? ''}"`, () => [...(rest[0] === undefined ? [{ arg: 0, value: '<id>' }] : []), { arg: 1, value: '<review-n-or-note-n>' }, ...(rest[2] === undefined ? [{ arg: 2, value: '<what-was-wrong>' }] : []), ...(flags.by === undefined ? [{ flag: '--by', value: '<who>' }] : [])]);
         if (/^tick-/.test(rest[1])) { out = cmdRetractTick(root, rest[0], rest[1], rest[2], flags); text = `${out.id} the owner's tick of acceptance line ${out.line} of ${out.retracted} taken back by ${out.by} at ${out.at}`; } else if (rest[1] === 'review') { out = R.review(root, rest[0], 'retract', rest[2], { by: flags.by, caller: 'cli' }); text = each(out, renderReview); warn = [].concat(out).filter((o) => o.note).map((o) => `note: ${o.note}`); } else { out = R.addEvidence(root, rest[0], rest[2], { retract: rest[1], by: flags.by }); text = each(out, renderEvidence); }
         break;
       // One computation of the rows: the ready ones are listed, and the rest says how many are held or waiting.

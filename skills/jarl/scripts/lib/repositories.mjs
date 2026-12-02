@@ -476,6 +476,14 @@ function declareRepo(root, name, main) {
   return base === null ? 'no-base' : true;
 }
 
+// Takes the declaration of `name` out of .jarl/repos.md; the log line holds why and what it declared, so nothing is lost.
+export function retractDeclaration(root, name, why) {
+  const known = declaredRepos(root);
+  appendLog(root, `repo ${name} declaration retracted · ${why} · was ${declarationText(known.get(name))}`);
+  known.delete(name);
+  writeDeclarations(root, [...known.values()]);
+}
+
 // base <name> <branch>: changes the base of a declared repository, with a log line that says what it was.
 export function cmdRepoBase(root, name, branch) {
   need(name !== undefined && branch !== undefined, 'base takes a repository name and a branch', () => [...(name === undefined ? [{ arg: 0, value: '<name>' }] : []), { arg: 1, value: '<branch>' }]);

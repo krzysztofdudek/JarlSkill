@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `goal --paragraph "<text>" --by <who>` replaces the goal's paragraph, keeps the machine lines and the sections, and logs the first line of the paragraph it replaced and who replaced it. `goal "<text>"` is refused with that form.
 - `new` without `--kind` is refused and lists the kinds of the loop, instead of filing the issue as a bug. A loop whose profile declares a default kind still files under that default.
 - `field <id> Repo <name>` and `new --repo <name>` record a repository whose checkout is not on this machine, with a note saying so, so a loop shared between machines can name it. Commands that work on its code still refuse and say where its checkout goes, and `verify` names it.
+- `retract <name> declaration --by <who> "<why>"` takes back the declaration of a repository that was renamed or removed, so `verify` is clean again; it is refused while an unfinished issue names the repository, and names that issue. `verify` does not ask for a declaration of a repository that only finished issues name.
 
 ## [6.3.0] - 2026-11-09
 

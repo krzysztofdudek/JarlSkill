@@ -1,9 +1,10 @@
 // The commands that write a list of an issue by name: tag, prio, files and repo.
 
-import { PRIORITIES, fieldText, hole, need, splitList } from './base.mjs';
+import { PRIORITIES, fieldText, hole, need, noSeparators, oneBreak, splitList } from './base.mjs';
 import { readText, writeAtomic } from './files.mjs';
-import { findIssue, removeFirstField, setField } from './issues.mjs';
-import { commitRepoNames, repoList } from './repositories.mjs';
+import { findIssue, loadIssues, removeFirstField, setField } from './issues.mjs';
+import { commitRepoNames, declaredNames, repoList, reposNamed, retractDeclaration } from './repositories.mjs';
+import { loadProfile } from './profile.mjs';
 import { IN_PLACE_TAG, carriesCode } from './gate.mjs';
 import { isSliceTag, needOneSlice } from './slices.mjs';
 import { issuesFor, listAll, oneOrMany } from './shared.mjs';
@@ -88,4 +89,18 @@ export function cmdRepo(root, rawId, path, { clear = false, dry = false, by } = 
   logChanges(root, [fieldLine(issue.id, 'Repo', repos.join(', '), was, editor)]);
   writeAtomic(issue.file, setField(readText(issue.file), 'Repo', repos.join(', ')));
   return { id: issue.id, repo: repos.join(', '), repos, notes };
+}
+
+// retract <name> declaration "<why>": the declaration of a repository taken back, for one renamed or removed. An unfinished
+// issue that names it keeps it, and the refusal names that issue.
+export function cmdRetractDeclaration(root, name, why) {
+  need(fieldText(why ?? ''), 'retract of a declaration says why it is taken back', () => ({ arg: 2, value: hole('<why>') }));
+  const known = declaredNames(root);
+  need(known.includes(name), `${name} is not declared in this loop${known.length ? ` — it declares ${known.join(', ')}` : ''}`, () => ({ arg: 0, value: hole('<name>') }));
+  const profile = loadProfile(root);
+  const naming = loadIssues(root).filter((i) => profile.unfinished(i.status) && reposNamed(i).includes(name));
+  need(!naming.length, `${name} is named by ${naming.map((i) => `issue ${i.id} (${i.status})`).join(', ')}, and an unfinished issue keeps the declaration of its repository — write its Repo first`, () => [{ first: ['jarl.mjs', 'field', naming[0].id, 'Repo', hole('<name-or-path>')] }]);
+  const reason = noSeparators(oneBreak(why).split('\n').map((l) => l.trim()).filter(Boolean).join(' ⏎ '));
+  retractDeclaration(root, name, reason);
+  return { name, why: reason };
 }

@@ -36,7 +36,7 @@ export { sourceList, waitingOn, waitsOf } from './lib/after.mjs';
 export { editorOf, cmdBody, cmdSource, cmdAfter } from './lib/body.mjs';
 export { TIER_CRITERIA, cmdNew, cmdRenumber } from './lib/new.mjs';
 export { cmdList } from './lib/list.mjs';
-export { cmdTag, cmdPrio, cmdFiles, cmdRepo } from './lib/tags.mjs';
+export { cmdTag, cmdPrio, cmdFiles, cmdRepo, cmdRetractDeclaration } from './lib/tags.mjs';
 export { cmdSplit } from './lib/split.mjs';
 export { cmdExtend, cmdField } from './lib/field.mjs';
 export { cmdSetStatus, cmdSetField, cmdSet } from './lib/set.mjs';
