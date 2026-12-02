@@ -79,7 +79,8 @@ const rewriteText = (id) => printCommand(rewrite(id));
 // why, at }. tick is the tick that counts ({ at, by }) or null, spent the newest tick of the same line that a red round,
 // a start or a reopen spent. ready says whether the material is there: proof of the work recorded since it was started
 // or sent back, and, for a path, the file where the loop sees it (at: the place it was found, when that is not the
-// loop's root); why says what is missing when it is not.
+// loop's root); why says what is missing when it is not. away says that only the path is missing: the material may be on
+// the owner's own computer, or gone after he took it, and his tick takes his word for it.
 export function ownerLineStates(root, loop, issue) {
   const lines = ownerLines(issue);
   if (!lines.length) return [];
@@ -106,7 +107,7 @@ export function ownerLineStates(root, loop, issue) {
     if (!asPath(l.material)) return { ...state, ready: true };
     places = places || placesOf(root, issue);
     const found = places.find((p) => existsSync(resolve(p, l.material)));
-    if (found === undefined) return { ...state, why: `${l.material} is not found under the loop's root, the issue's repositories or its worktree` };
+    if (found === undefined) return { ...state, away: true, why: `${l.material} is not found under the loop's root, the issue's repositories or its worktree` };
     return { ...state, ready: true, at: found === root ? null : found };
   });
 }
@@ -176,10 +177,10 @@ export function cmdTick(root, rawId, rawLine, flags = {}) {
   need(s, `acceptance line ${n} of ${issue.id} is not marked as one only the owner ticks; ${owners}`, openLine);
   need(!loop.profile.is(issue.status, 'terminal'), `${issue.id} is ${issue.status}: nothing waits for the owner's tick until it is open again`, () => ({ first: ['jarl.mjs', 'set', issue.id, hole('<status>'), '<why>'] }));
   need(!s.tick, `acceptance line ${n} of ${issue.id} is ticked already, by ${s.tick && s.tick.by} at ${s.tick && s.tick.at}; a tick given by mistake is taken back with ${jarlLine('retract', issue.id, `tick-${n}`, '<why>', '--by', OWNER_TICKS)}`, openLine);
-  need(s.ready, `the material of acceptance line ${n} of ${issue.id} is not there yet: ${s.why} — the owner ticks the line once he has reviewed it; nothing was written`, () => (['jarl.mjs', 'evidence', issue.id, '--ran', '<command>', '--saw', '<what-it-printed>', '--line', '<line-number>', '--by', '<who>']));
+  need(s.ready || s.away, `the material of acceptance line ${n} of ${issue.id} is not there yet: ${s.why} — the owner ticks the line once he has reviewed it; nothing was written`, () => (['jarl.mjs', 'evidence', issue.id, '--ran', '<command>', '--saw', '<what-it-printed>', '--line', '<line-number>', '--by', '<who>']));
   const at = stamp();
   appendLogLines(root, [`${issue.id} tick · line ${n} · by ${by} · ${s.text}`], at);
-  return { id: issue.id, line: n, by, at, text: s.text };
+  return { id: issue.id, line: n, by, at, text: s.text, ...(s.away ? { note: `${s.material} is not where the loop looks, so the tick stands on the owner's word that he has it` } : {}) };
 }
 
 // retract <id> tick-<n> --by owner "<why>": the owner takes back his tick of an owner line, given by mistake. It needs the

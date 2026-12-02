@@ -980,7 +980,7 @@ function dispatchCall(root, commandName, rest, flags) {
         // A verdict is taken back by retract alone: the refusal is that call, with the words given.
         if (rest[1] === 'retract') refuse('a verdict is taken back with retract, not with review retract', RETRACT_REVIEW_FORM);
         out = R.review(root, rest[0], rest[1], rest[2], { ...flags, caller: 'cli' }); text = each(out, renderReview); warn = [].concat(out).filter((o) => o.note).map((o) => `note: ${o.note}`); break;
-      case 'tick': out = cmdTick(root, rest[0], rest[1], flags); text = `${out.id} acceptance line ${out.line} ticked by ${out.by} at ${out.at}`; break;
+      case 'tick': out = cmdTick(root, rest[0], rest[1], flags); text = `${out.id} acceptance line ${out.line} ticked by ${out.by} at ${out.at}`; if (out.note) warn.push(`note: ${out.note}`); break;
       // --group is the grouping the views and the record library read as by.
       case 'models': out = cmdModels(root, groupedBy(flags)); text = renderModels(out); break;
       case 'round': out = eachIssue(root, rest[0], (id, dry) => cmdRound(root, id, rest[1], dry, flags)); text = each(out, (o) => (o.takeover ? `${o.id} round ${o.round} — takeover:\n\n${o.block}` : `${o.id} round ${o.round}: ${o.since} of ${o.limit} before a takeover; the rounds so far: show ${o.id}`)); if (flags.findings !== undefined) warn.push('note: --findings is the name round takes its count of findings under; --finding-count is the name to use'); break;
