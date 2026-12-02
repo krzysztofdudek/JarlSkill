@@ -51,3 +51,16 @@ test('status names the reviewers an issue waits for when its read line names a p
   assert.match(row.next, /^waits for the approves of ekonom, the reviewers its lines name/);
   assert.match(jarl(root, 'status'), /waits for the approves of ekonom, the reviewers its lines name/);
 });
+
+test('after a round, status says the issue is back with the worker, as next does, not that the panel is to be raised', () => {
+  const root = makeLoop({ prefix: 'jarl-panel-', via: 'cli' });
+  jarl(root, 'new', 'the design of the law', '--tier', 'standard', '--acceptance', '[test] the draft builds', '--acceptance', PANEL);
+  jarl(root, 'set', '1', 'in-progress', 'go', '--worker', 'w1');
+  jarl(root, 'evidence', '1', '--ran', 'npm test', '--saw', 'pass 1', '--line', '1', '--by', 'w1');
+  approve(root, 'prawnik');
+  jarl(root, 'review', '1', 'changes', '--by', 'opiekun', 'Important: the second chapter contradicts the first');
+  jarl(root, 'round', '1', 'the chapters contradict each other');
+  assert.match(jarl(root, 'next', '--as', 'jarl'), /sent back by a round/);
+  const row = JSON.parse(jarl(root, 'status', '--json')).inFlightRows.find((r) => r.id === '1');
+  assert.match(row.next, /^sent back by a round/);
+});
