@@ -102,7 +102,7 @@ export function cmdNew(root, title, rawFlags, from = {}) {
   need(PRIORITIES.includes(priority), `--prio must be 1, 2 or 3 (got "${priority}")`, () => ({ flag: '--prio', value: hole('<prio>') }));
   const tier = String(flags.tier || profile.tierDefault);
   need(profile.tiers.includes(tier), `--tier must be one of: ${profile.tiers.join(', ')} (got "${tier}") — the tier of model the worker is raised on, mapped to a model by the platform running the loop`, () => ({ flag: '--tier', value: hole('<tier>') }));
-  const picked = flags.repo !== undefined ? repoList(root, flags.repo) : [];
+  const picked = flags.repo !== undefined ? repoList(root, flags.repo, { absent: true }) : [];
   needOneSlice(splitList(flags.tags));
   const source = sourceList(flags.source);
   const after = flags.after !== undefined ? afterList(root, null, flags.after) : [];

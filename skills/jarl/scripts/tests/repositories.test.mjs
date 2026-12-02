@@ -260,6 +260,7 @@ test('field Repo and new --repo record a name whose checkout is not on this mach
   const verify = run(w.hub, ['verify']);
   assert.equal(verify.status, 2);
   assert.match(verify.stdout, new RegExp(`BoardMate[^\n]*not on this machine — ${escaped(fix)}`));
+  mkdirSync(join(w.parent, 'wt'));
   for (const args of [['scope', '1', '--branch', 'x'], ['merged', '1', '--sha', 'abcd'], ['set', '1', 'in-progress', 'go', '--branch', 'jarl/1-x', '--worktree', join(w.parent, 'wt')]]) {
     assert.match(refuses(w.hub, ...args), new RegExp(escaped(fix)), args.join(' '));
   }

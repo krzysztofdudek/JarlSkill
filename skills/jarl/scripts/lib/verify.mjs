@@ -220,7 +220,7 @@ function repositoryChecks(root, loop, add, notes) {
   for (const name of new Set([...named.keys(), ...declaredNames(root)])) {
     const id = repoIdentity(root, name);
     const cited = named.get(name) ? ` (named by issue ${named.get(name).join(', ')})` : '';
-    if (id.state === 'undeclared') add('repositories', name, `is named${cited} but has no declaration in ${REPOS_DECLARED_IN}`);
+    if (id.state === 'undeclared') add('repositories', name, `is named${cited} but has no declaration in ${REPOS_DECLARED_IN}${id.fix ? `; ${id.fix}` : ''}`);
     else if (id.state === 'missing') add('repositories', name, `is declared and does not resolve on this machine — ${id.fix}`);
     else if (id.state === 'mismatch') add('repositories', name, id.fix);
     else if (id.state === 'unverified') add('repositories', name, `cannot be verified: ${id.notes.join('; ')}`);

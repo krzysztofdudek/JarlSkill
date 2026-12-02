@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The note that offers the `Model` lines names the three tiers of issues, `Model (light)`, `Model (standard)` and `Model (strong)`, and says that a reviewer runs on the tier above its worker.
 - `goal --paragraph "<text>" --by <who>` replaces the goal's paragraph, keeps the machine lines and the sections, and logs the first line of the paragraph it replaced and who replaced it. `goal "<text>"` is refused with that form.
 - `new` without `--kind` is refused and lists the kinds of the loop, instead of filing the issue as a bug. A loop whose profile declares a default kind still files under that default.
+- `field <id> Repo <name>` and `new --repo <name>` record a repository whose checkout is not on this machine, with a note saying so, so a loop shared between machines can name it. Commands that work on its code still refuse and say where its checkout goes, and `verify` names it.
 
 ## [6.3.0] - 2026-11-09
 

@@ -78,7 +78,7 @@ export function cmdRepo(root, rawId, path, { clear = false, dry = false, by } = 
     return { id: issue.id, repo: null, cleared: true };
   }
   need(path !== undefined, 'repo requires <name-or-path> — the repository the issue\'s code lives in (its name, its checkout, a worktree of it or a file inside it), several as one comma list (or --clear to remove the field)', () => (['jarl.mjs', 'field', '<ids>', 'Repo', '<name-or-path>']));
-  const picked = repoList(root, path);
+  const picked = repoList(root, path, { absent: true });
   if (dry) return { id: issue.id, repo: picked.map((p) => p.value).join(', ') };
   commitRepoNames(root, picked);
   const repos = picked.map((p) => p.value);
