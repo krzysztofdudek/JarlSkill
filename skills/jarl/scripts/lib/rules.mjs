@@ -2,12 +2,14 @@
 // from the role references. A view or a brief prints the rules that match whoever reads it, whole, and no other.
 //
 // A ruling's scope is its **Applies to:** line, the first line of its closing block:
-//   **Applies to:** <selector> [and <selector>]… [· until <yyyy-mm-dd> | · until issue <id> closes]
-// A selector is `loop`, or a word and one value: role, slice, moment (who reads, and when), and issue, tag, kind, tier,
-// files, repo (the issue the reader works on). Every selector must hold, and the issue selectors for one and the same
-// issue. A rule ends at the end of its date, when its issue closes, or when a later ruling supersedes it.
+//   **Applies to:** <selector> [and <selector>]… [or <selector> [and <selector>]…]… [· until <yyyy-mm-dd> | · until issue <id> closes]
+// A scope is `history`, a one-off decision that binds nothing later and is not in force, or `loop`, or selectors. A
+// selector is a word and one value: role, slice, moment (who reads, and when), and issue, tag, kind, tier,
+// files, repo (the issue the reader works on). "and" binds tighter than "or": the rule reaches a reader when one group
+// holds, every selector of it, and the issue selectors of the group for one and the same issue. A rule ends at the end of
+// its date, when its issue closes, or when a later ruling supersedes it.
 
-import { fieldText, hole, need } from './base.mjs';
+import { fieldText, hole, jarlLine, need } from './base.mjs';
 import { idKey } from './ids.mjs';
 import { answeredLines } from './journal.mjs';
 import { sameSlice, sliceOf } from './slices.mjs';
@@ -15,41 +17,42 @@ import { declaredNames, repoLabelOf, repoNames } from './repositories.mjs';
 
 export const RULE_ROLES = Object.freeze(['jarl', 'coordinator', 'worker', 'reviewer', 'merger', 'takeover']);
 export const RULE_MOMENTS = Object.freeze(['filing', 'start', 'review', 'round', 'merge', 'done', 'close']);
-export const RULE_SELECTORS = Object.freeze(['loop', 'role', 'slice', 'moment', 'issue', 'tag', 'kind', 'tier', 'files', 'repo']);
+export const RULE_SELECTORS = Object.freeze(['history', 'loop', 'role', 'slice', 'moment', 'issue', 'tag', 'kind', 'tier', 'files', 'repo']);
 // The selectors read from the reader; the rest are read from an issue the reader works on.
 const READER_SELECTORS = new Set(['loop', 'role', 'moment']);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ISSUE_RE = /^#?\d+$/;
-const SCOPE_SHAPE = 'loop, or selectors joined by "and": role <role>, slice <coordinator>, moment <moment>, issue <id>, tag <tag>, kind <kind>, tier <tier>, files <path>, repo <name>';
+export const SCOPE_SHAPE = 'history (a one-off decision that binds nothing later), loop, or selectors joined by "and", groups of them joined by "or": role <role>, slice <coordinator>, moment <moment>, issue <id>, tag <tag>, kind <kind>, tier <tier>, files <path>, repo <name>';
 
 // Where one selector of a scope is refused: the scope with that selector, or its value, a placeholder, the others kept.
 const scopeHole = (raw, part, words) => raw.replace(part, () => words);
-// The selectors of an Applies to text, as [{ word, value }]. A refusal names the shape.
+// The groups of an Applies to text, each its selectors as [{ word, value }]. A refusal names the shape.
 export function parseScope(text) {
   const raw = fieldText(text);
   need(raw, `--applies-to names whom the rule applies to: ${SCOPE_SHAPE}`, () => ({ flag: '--applies-to', value: '<selectors>' }));
-  const parts = raw.split(/\s+and\s+/i).map((p) => p.trim());
-  const selectors = parts.map((p) => {
-    if (/^loop$/i.test(p)) return { word: 'loop', value: null };
+  const groups = raw.split(/\s+or\s+/i).map((g) => g.split(/\s+and\s+/i).map((p) => p.trim()));
+  const parsed = groups.map((parts) => parts.map((p) => {
+    if (/^(?:loop|history)$/i.test(p)) return { word: p.toLowerCase(), value: null };
     const m = /^([a-z]+)\s+(\S+)$/i.exec(p);
-    need(m && RULE_SELECTORS.includes(m[1].toLowerCase()) && m[1].toLowerCase() !== 'loop', `"${p}" is not a selector of --applies-to: ${SCOPE_SHAPE}`, () => ({ flag: '--applies-to', value: scopeHole(raw, p, hole('<selector>')) }));
+    need(m && RULE_SELECTORS.includes(m[1].toLowerCase()) && !['loop', 'history'].includes(m[1].toLowerCase()), `"${p}" is not a selector of --applies-to: ${SCOPE_SHAPE}`, () => ({ flag: '--applies-to', value: scopeHole(raw, p, hole('<selector>')) }));
     const word = m[1].toLowerCase();
     const value = m[2];
     if (word === 'role') need(RULE_ROLES.includes(value.toLowerCase()), `role ${value} is not a role a rule reaches: ${RULE_ROLES.join(', ')}`, () => ({ flag: '--applies-to', value: scopeHole(raw, p, `role ${hole('<role>')}`) }));
     if (word === 'moment') need(RULE_MOMENTS.includes(value.toLowerCase()), `moment ${value} is not a moment of work: ${RULE_MOMENTS.join(', ')}`, () => ({ flag: '--applies-to', value: scopeHole(raw, p, `moment ${hole('<moment>')}`) }));
     if (word === 'issue') need(ISSUE_RE.test(value), `issue ${value} is not an issue number`, () => ({ flag: '--applies-to', value: scopeHole(raw, p, `issue ${hole('<id>')}`) }));
     return { word, value: word === 'role' || word === 'moment' ? value.toLowerCase() : word === 'issue' ? value.replace(/^#/, '') : value };
-  });
-  need(!(selectors.length > 1 && selectors.some((s) => s.word === 'loop')), `loop takes no other selector: a rule of the loop reaches every reader of it (got "${raw}"); it is loop alone, or the other selectors without it`, () => ({ flag: '--applies-to', value: hole('<selectors>') }));
-  return selectors;
+  }));
+  need(!(parsed.flat().length > 1 && parsed.flat().some((s) => s.word === 'loop')), `loop takes no other selector: a rule of the loop reaches every reader of it (got "${raw}"); it is loop alone, or the other selectors without it`, () => ({ flag: '--applies-to', value: hole('<selectors>') }));
+  need(!(parsed.flat().length > 1 && parsed.flat().some((s) => s.word === 'history')), `history takes no other selector: a one-off decision reaches no reader (got "${raw}"); it is history alone, or the selectors of a rule`, () => ({ flag: '--applies-to', value: hole('<selectors>') }));
+  return parsed;
 }
 
 // The refusal of a repo selector that no repository of the loop answers to: a rule scoped to it would reach nobody. A
 // repository the loop knows is one declared in it or named by an issue (the loop's own, when an issue names none), in the
 // spelling of a name or of a path.
-export function needKnownRepos(root, loop, selectors, raw) {
+export function needKnownRepos(root, loop, groups, raw) {
   const known = [...new Set([...declaredNames(root), ...loop.issues.flatMap((i) => repoNames(root, i))])];
-  for (const s of selectors.filter((x) => x.word === 'repo')) {
+  for (const s of groups.flat().filter((x) => x.word === 'repo')) {
     need(known.some((n) => n.toLowerCase() === repoLabelOf(root, s.value).toLowerCase()), `repo ${s.value} is not a repository of this loop: ${known.length ? known.join(', ') : '(none declared, and no issue names one)'} — a rule scoped to it would reach no one; name a repository by its name or a path to it`, () => ({ flag: '--applies-to', value: scopeHole(raw, `repo ${s.value}`, `repo ${hole('<name-or-path>')}`) }));
   }
 }
@@ -62,33 +65,36 @@ export function parseUntil(text) {
   return { issue: raw.replace(/^#/, '') };
 }
 
-export const scopeText = (selectors) => selectors.map((s) => (s.word === 'loop' ? 'loop' : `${s.word} ${s.value}`)).join(' and ');
+export const scopeText = (groups) => groups.map((g) => g.map((s) => (s.value === null ? s.word : `${s.word} ${s.value}`)).join(' and ')).join(' or ');
+// Whether a scope is history: the ruling is a one-off decision, kept in the record and never in force.
+export const isHistory = (groups) => Boolean(groups) && groups.length === 1 && groups[0].length === 1 && groups[0][0].word === 'history';
 export const untilText = (until) => (until === null ? '' : until.date ? `until ${until.date}` : `until issue ${until.issue} closes`);
 // The Applies to line's value, as the ruling holds it.
-export function appliesToLine(selectors, until) {
-  return `${scopeText(selectors)}${until ? ` · ${untilText(until)}` : ''}`;
+export function appliesToLine(groups, until) {
+  return `${scopeText(groups)}${until ? ` · ${untilText(until)}` : ''}`;
 }
-// An Applies to value read back: { selectors, until } or, for a line that does not parse, { selectors: null, until: null,
+// An Applies to value read back: { groups, until } or, for a line that does not parse, { groups: null, until: null,
 // unread: the reason } — such a rule reaches no one, and decisions says why.
 export function readAppliesTo(value) {
   const [scope, end] = String(value).split(/\s+·\s+/);
   try {
-    const selectors = parseScope(scope);
+    const groups = parseScope(scope);
     let until = null;
     if (end !== undefined) {
       const m = /^until\s+(?:(\d{4}-\d{2}-\d{2})|issue\s+#?(\d+)\s+closes)$/i.exec(end.trim());
       need(m, `"${end}" is not the end of a rule: until <yyyy-mm-dd> or until issue <id> closes`, () => ({ flag: '--until', value: '<yyyy-mm-dd>' }));
       until = m[1] ? { date: m[1] } : { issue: m[2] };
     }
-    return { selectors, until };
+    return { groups, until };
   } catch (e) {
-    return { selectors: null, until: null, unread: e.message };
+    return { groups: null, until: null, unread: e.message };
   }
 }
 
-// Why a rule has ended, or null while it holds: superseded, past its date, or its issue closed.
+// Why a rule has ended, or null while it holds: superseded, a one-off decision (history), past its date, or its issue closed.
 export function ruleEnd(rule, loop, today) {
   if (rule.supersededBy) return `superseded by ${rule.supersededBy}`;
+  if (isHistory(rule.groups)) return 'history, a one-off decision';
   const { until } = rule;
   if (!until) return null;
   if (until.date) return today > until.date ? `ended ${until.date}` : null;
@@ -97,7 +103,8 @@ export function ruleEnd(rule, loop, today) {
 }
 
 // The rules Jarl ships: its own role guidance, each quoted whole from the reference that holds it, which stays its one
-// source (a test holds every quote to its reference). Their slugs start with jarl: so they never meet a ruling's.
+// source (a test holds every quote to its reference). Their slugs start with jarl: so they never meet a ruling's. notFor
+// names a role that is never handed the rule: the jarl coordinates the issues in no slice, and has no one to escalate to.
 export const BUILTIN_RULES = Object.freeze([
   { slug: 'jarl:reviewer-every-round', scope: 'role reviewer and moment round', source: 'references/jarl.md',
     text: 'Every round, re-check every acceptance line of the issue, not only the findings of the round before.' },
@@ -107,13 +114,13 @@ export const BUILTIN_RULES = Object.freeze([
     text: "The verdict judges the issue's acceptance and what the change itself broke; a finding outside that is filed as a new issue and never turns the verdict to changes." },
   { slug: 'jarl:worker-only-the-issue', scope: 'role worker', source: 'references/family-rules.md',
     text: 'Change only what the issue needs. Something else seen on the way is reported for filing, not fixed in passing.' },
-  { slug: 'jarl:coordinator-escalates', scope: 'role coordinator', source: 'references/jarl.md',
+  { slug: 'jarl:coordinator-escalates', scope: 'role coordinator', notFor: 'jarl', source: 'references/jarl.md',
     text: "It goes up with `ask \"<text>\" --kind escalation --slice <name>` (and `--issue <id>` when one issue is the subject), which the jarl holds and answers, for these four and no other:\n1. a gap or a finding outside its slice's goal;\n2. a decision that is the jarl's or the owner's;\n3. its slice empty, or blocked by another slice;\n4. a takeover that failed too." },
   { slug: 'jarl:coordinator-pull-push', scope: 'role coordinator', source: 'references/jarl.md',
     text: 'Pull before leasing and push right after when the loop is shared between clones.' },
   { slug: 'jarl:coordinator-scope-holds', scope: 'role coordinator', source: 'references/jarl.md',
     text: "An issue's scope does not grow once it is leased: a new ask becomes a new issue." },
-].map((r) => Object.freeze({ ...r, selectors: parseScope(r.scope), until: null, builtin: true })));
+].map((r) => Object.freeze({ ...r, groups: parseScope(r.scope), until: null, builtin: true })));
 
 // A path the files selector names matches a file of an issue: the same path, a file under it as a directory, or a pattern
 // where * stands for any part of one path segment and ** for any number of segments.
@@ -138,22 +145,26 @@ function issueHolds(root, issue, selectors) {
     return false;
   });
 }
-// Whether a rule reaches a role at all: its scope names that role or names none. The moment, slice and issue selectors
-// narrow what the role is handed, and a role is handed a rule on the work that matches them, so they do not keep it out here.
+// Whether a rule reaches a role at all: a group of its scope names that role or names none. The moment, slice and issue
+// selectors narrow what the role is handed, and a role is handed a rule on the work that matches them, so they do not keep
+// it out here.
 export function ruleReachesRole(rule, role) {
-  return Boolean(rule.selectors) && rule.selectors.every((s) => s.word !== 'role' || s.value === role);
+  return Boolean(rule.groups) && !isHistory(rule.groups) && rule.groups.some((g) => g.every((s) => s.word !== 'role' || s.value === role));
 }
 export function needRuleRole(role) {
   need(RULE_ROLES.includes(String(role).toLowerCase()), `${role} is not a role a rule reaches: ${RULE_ROLES.join(', ')}`, () => ({ flag: '--as', value: hole('<role>') }));
   return String(role).toLowerCase();
 }
-// Whether a rule matches a reader: { roles, slice, moments, issues }. The reader's selectors hold for the reader, a slice
-// holds for the coordinator of that slice or for an issue in it, and the issue selectors hold for one issue the reader
-// works on.
+// Whether a rule matches a reader: { roles, slice, moments, issues }, when one group of its scope holds. The reader's
+// selectors hold for the reader, a slice holds for the coordinator of that slice or for an issue in it, and the issue
+// selectors hold for one issue the reader works on.
 export function ruleMatches(root, rule, reader) {
-  if (!rule.selectors) return false;
+  if (rule.notFor && reader.roles.has(rule.notFor)) return false;
+  return Boolean(rule.groups) && !isHistory(rule.groups) && rule.groups.some((g) => groupMatches(root, g, reader));
+}
+function groupMatches(root, selectors, reader) {
   const onIssue = [];
-  for (const s of rule.selectors) {
+  for (const s of selectors) {
     if (s.word === 'loop') continue;
     if (s.word === 'role') { if (!reader.roles.has(s.value)) return false; continue; }
     if (s.word === 'moment') { if (!reader.moments.has(s.value)) return false; continue; }
@@ -168,12 +179,18 @@ export function ruleMatches(root, rule, reader) {
 export function loopRules(loop, today) {
   const rules = loop.decisions.filter((d) => d.appliesTo).map((d) => {
     const read = readAppliesTo(d.appliesTo);
-    const rule = { slug: d.slug, date: d.date, by: d.by, under: d.under, text: ruleText(d), scope: read.selectors ? scopeText(read.selectors) : d.appliesTo, selectors: read.selectors, until: read.until, supersededBy: d.supersededBy, ...(read.unread ? { unread: read.unread } : {}) };
+    const rule = { slug: d.slug, date: d.date, by: d.by, under: d.under, text: ruleText(d), scope: read.groups ? scopeText(read.groups) : d.appliesTo, groups: read.groups, until: read.until, supersededBy: d.supersededBy, ...(read.unread ? { unread: read.unread } : {}) };
     return { ...rule, ended: ruleEnd(rule, loop, today) };
   });
   const ended = new Set(rules.filter((r) => r.ended).map((r) => r.slug));
   return rules.map((r) => withUnder(loop.decisions, r, ended));
 }
+// The rulings in force with no scope, written before every ruling took one: they reach no reader. An answer to a question
+// (ask-<n>) is the owner's or the jarl's answer, not a ruling decide wrote, and is not counted.
+export function unscopedRulings(loop) {
+  return loop.decisions.filter((d) => !d.supersededBy && !d.appliesTo && !(/^ask-\d+$/.test(d.slug) && d.ruling.startsWith('**Question:**')));
+}
+export const unscopedText = (n) => `${n} ruling(s) in force have no scope and reach no one: give each a scope with ${jarlLine('decide', '<slug>', '--applies-to', '<selectors>', '--by', '<who>')} (${jarlLine('decisions', '--live')} lists them)`;
 // Why the ruling a ruling names as the one it rests on (its Made under paragraph, whoever wrote it) does not hold, or null
 // while it is in force: no ruling of the loop has that slug, a later ruling supersedes it, the owner rejected it as an area
 // ruling, or it is a rule that has ended. `ended` holds the slugs of the rules that have ended.

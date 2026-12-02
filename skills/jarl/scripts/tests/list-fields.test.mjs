@@ -13,7 +13,7 @@ import { loop, gitRepo, jarl, refuses } from './helpers.mjs';
 const mcp = await import('../jarl-mcp.mjs');
 const J = await import('../jarl.mjs');
 
-const raw = (root, name, input) => mcp.callTool(`jarl_${name}`, { ...(J.MUTATING.has(name) ? { by: 'test-writer' } : {}), ...(name === 'review' ? { model: 'test-model' } : {}), ...input, root });
+const raw = (root, name, input) => mcp.callTool(`jarl_${name}`, { ...(J.MUTATING.has(name) ? { by: 'test-writer' } : {}), ...(name === 'review' ? { model: 'test-model' } : {}), ...(name === 'new' ? { kind: 'bug' } : {}), ...input, root });
 const call = (root, name, input) => { const r = raw(root, name, input); assert.equal(r.isError, false, `${name}: ${r.content[0].text}`); return r; };
 const refusedByTool = (root, name, input) => {
   let r;
@@ -62,7 +62,7 @@ const FIELDS = [
   ['import', 'tags', 'name', (list) => ({ file: 'FINDINGS', source: 'core/r', tags: list }), 'drift'],
   ['import', 'repo', 'path', (list) => ({ file: 'FINDINGS', source: 'core/r', repo: list }), 'ONE'],
   ['import', 'only', 'name', (list) => ({ file: 'FINDINGS', source: 'core/r', only: list }), 'f-1'],
-  ['decide', 'settles', 'name', (list) => ({ slug: 'ruled', text: 'a ruling', by: 'jarl', settles: list }), '1'],
+  ['decide', 'settles', 'name', (list) => ({ slug: 'ruled', text: 'a ruling', by: 'jarl', 'applies-to': 'loop', settles: list }), '1'],
   ['round', 'id', 'name', (list) => ({ id: list, text: 'it failed' }), '1'],
   ['evidence', 'ids', 'name', (list) => ({ ids: list, text: 'a note' }), '1'],
   ['field', 'ids', 'name', (list) => ({ ids: list, name: 'Resources', value: 'db' }), '1'],
@@ -113,7 +113,7 @@ test('a list given through the tools is stored item by item, and filtering by a 
   }
   call(fx.root, 'field', { ids: ['1', '2'], name: 'Files', value: 'x.mjs,y.mjs' });
   assert.equal(header(issueText(fx.root, 2), 'Files'), 'x.mjs, y.mjs');
-  call(fx.root, 'decide', { slug: 'ruled', text: 'a ruling', by: 'jarl', settles: ['1', '2'] });
+  call(fx.root, 'decide', { slug: 'ruled', text: 'a ruling', by: 'jarl', 'applies-to': 'loop', settles: ['1', '2'] });
   assert.match(readFileSync(join(fx.root, '.jarl', 'decisions.md'), 'utf8'), /\*\*Settles:\*\* 1, 2/);
   call(fx.root, 'import', { file: fx.findings, source: 'core/r', tags: ['drift', 'processes'], only: ['f-1', 'f-3'] });
   assert.equal(header(issueText(fx.root, 5), 'Tags'), 'drift, processes');
@@ -183,7 +183,7 @@ test('a list written as text is refused on the command line too, in every list a
     ['new', 't', '--repo', `["${fx.one}"]`], ['field', '3', 'Files', '["a.mjs"]'], ['field', '3', 'Files', '[a.mjs,b.mjs]'], ['field', '3', 'Files', "'a.mjs'"],
     ['field', '3', 'Source', '[core/r#a, core/r#b]'], ['field', '3', 'Source', '"core/r#a"'], ['field', '3', 'After', '[1,2]'], ['field', '3', 'Repo', `['${fx.one}']`],
     ['field', '[1, 2]', 'Tags', 'x', '--add'], ['field', '["1"]', 'Priority', '1'], ['field', '"1"', 'Files', 'a.mjs'], ['evidence', '[1]', 'note'],
-    ['decide', 'ruled', 'a ruling', '--settles', '[1, 2]'], ['field', '1', 'Tags', '["drift"]', '--add'], ['field', '1', 'Tags', "it's", '--add'],
+    ['decide', '--applies-to', 'loop', 'ruled', 'a ruling', '--settles', '[1, 2]'], ['field', '1', 'Tags', '["drift"]', '--add'], ['field', '1', 'Tags', "it's", '--add'],
   ];
   for (const args of cases) assert.match(refuses(fx.root, ...args), LIST_RULE, args.join(' '));
   assert.equal(snapshot(fx.root), before);
@@ -219,7 +219,7 @@ test('a flag written after a bare -- is refused on the command line with where f
   for (const args of [
     ['field', '3', 'Files', 'a.mjs', '--', '--root', '/x'], ['field', '3', 'Source', 'core/r#a', '--', '--root', '/x'], ['field', '3', 'After', '1', '--', '--root', '/x'],
     ['field', '3', 'Repo', fx.one, '--', '--root', '/x'], ['field', '3', 'Files', '--', '--root'], ['field', '3', 'After', '--', '-1'], ['field', '--add', '--', '1', 'Tags', '-x'],
-    ['new', 't', '--tags', '-x'], ['new', 't', '--files=--root'], ['decide', 'ruled', 'r', '--settles', '-1'],
+    ['new', 't', '--tags', '-x'], ['new', 't', '--files=--root'], ['decide', '--applies-to', 'loop', 'ruled', 'r', '--settles', '-1'],
   ]) {
     assert.match(refuses(fx.root, ...args), DASH_HINT, args.join(' '));
   }

@@ -21,7 +21,7 @@ const SAMPLES = {
   '<command>': 'npm test', '<what-it-printed>': 'pass 3', '<line-number>': '1', '<sha>': 'abc1234', '<model-id>': 'a-model-id', '<branch>': 'jarl/new', '<worker-branch>': 'jarl/new',
   '<verdict>': 'approve', '<status>': 'deferred', '<title>': 'a title', '<goal>': 'a goal', '<line>': '[read] it works', '<paths>': 'new.mjs', '<tag>': 'docs', '<prio>': '2', '<tier>': 'standard',
   '<ids-it-waits-on>': '1', '<another-issue>': '1', '<value>': 'a value', '<question>': 'a-1', '<slug>': 'a-slug', '<a-ruling>': 'a ruling that says enough', '<machine-line>': 'Check: npm test',
-  '<ci-state>': 'green', '<part>': 'Where', '<kind>': 'task', '<changelog-entry>': 'Fixed: a thing', '<date-or-event>': 'Friday', '<slot>': 'before', '<path>': 'a.png', '<option>': 'A', '<ask-kind>': 'stuck',
+  '<ci-state>': 'green', '<part>': 'Where', '<kind>': 'bug', '<changelog-entry>': 'Fixed: a thing', '<date-or-event>': 'Friday', '<slot>': 'before', '<path>': 'a.png', '<option>': 'A', '<ask-kind>': 'stuck',
   '<findings.json>': 'findings.json', '<report-dir>': 'reports/one', '<key>': 'abc', '<section-or-field>': 'section', '<line=id>': '1=2', '<coordinator>': 'odin', '<yes-or-reject-first>': 'yes',
   '<name-or-path>': '.', '<resource-name>': 'db', '<mode>': 'permanent', '<a-ruling-in-force>': 'no-subagents', '<selectors>': 'role worker', '<date-or-id>': 'Friday', '<report-dir#finding-id>': 'reports/one#F-1',
 };
@@ -45,7 +45,7 @@ function scene() {
   jarl(root, 'new', 'a wait', '--acceptance', '[read] it works', '--kind', 'wait', '--person', 'Dana', '--check-when', 'Friday');
   jarl(root, 'ask', 'which way?', '--issue', '5');
   jarl(root, 'ask', 'pick one', '--issue', '6', '--option', 'A:the first', '--option', 'B:the second');
-  jarl(root, 'decide', 'no-subagents', 'one agent alone', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'no-subagents', 'one agent alone', '--by', 'jarl');
   return root;
 }
 const SCENE = scene();
@@ -81,7 +81,7 @@ function runOffered(command, { pre = [], problems }) {
     for (const p of pre) jarl(dir, ...p);
     const closed = /^set (\d+) done\b/.exec(command);
     if (/^set \S+ done\b/.test(command)) jarl(dir, 'merged', closed ? closed[1] : '3', ...MERGE.slice(2));
-    if (command.startsWith('import ')) writeFileSync(join(dir, 'findings.json'), JSON.stringify([{ id: 'F-1', title: 'one', claim: 'it works' }]));
+    if (command.startsWith('import ')) writeFileSync(join(dir, 'findings.json'), JSON.stringify([{ id: 'F-1', title: 'one', claim: 'it works', kind: 'gap' }]));
     if (/^evidence \S+ --file .* --line /.test(command)) writeFileSync(join(dir, SAMPLES['<path>']), 'a picture');
     const r = runPrinted(dir, line);
     if (r.status !== 0 && !STATE_REFUSALS[command.split(' ')[0]]?.test(r.stderr)) problems.push(`${line}\n  ${r.stderr.trim().split('\n').join('\n  ')}`);

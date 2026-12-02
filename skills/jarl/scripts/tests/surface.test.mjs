@@ -165,7 +165,7 @@ test('base is the command that changes the base branch of a declared repository'
 const FLAG_MEANINGS = {
   by: ['the author of the write: who wrote, changed, reviewed, answered, ruled, retracted or ticked', 'every command that writes'],
   group: ['the counts grouped by repository, tag, kind, priority or a field', ['status', 'models']],
-  kind: ['the kind of the thing the command files or filters: an issue kind, a question kind', ['new', 'import', 'list', 'ask']],
+  kind: ['the kind of the thing the command files or filters: an issue kind, a question kind', ['new', 'import', 'list', 'ask', 'review']],
   committed: ['the loop committed with the work', ['init']], permanent: ['the loop kept as a standing record', ['init']], profile: ['the profile file a loop opens with', ['init']],
   key: ['the key of one issue file', ['renumber']],
   prio: ['the priority of an issue', ['new', 'import', 'list']], tier: ['the tier of an issue', ['new', 'import']], tags: ['the tags of an issue', ['new', 'import']],
@@ -186,7 +186,7 @@ const FLAG_MEANINGS = {
   'at-lease': ['prints the lines as they were at the lease and as they are now', ['show']],
   limit: ['how many ready issues', ['next']], as: ['the one whose list is asked for: a holder, or for decisions a role whose rules are listed', ['next', 'resume', 'status', 'decisions']], slice: ['a coordinator\'s slice', ['next', 'ask', 'resume', 'status', 'brief']],
   role: ['the role a brief is written for', ['brief']],
-  relayed: ['a verdict recorded in the reviewer\'s name', ['review']], bot: ['a verdict recorded as a bot\'s', ['review']], artifact: ['the render or file a verdict judged', ['review']], outside: ['a finding outside the reviewed issue, filed as a new issue', ['review']], 'follow-up': ['a finding of the approved issue that blocks nothing, filed as a new issue that points back', ['review']], 'finding-count': ['how many findings a red round left', ['round']], findings: ['the same count under its other name', ['round']], with: ['another loop to read', ['models']], archives: ['this loop\'s archives read too', ['models']],
+  relayed: ['a verdict recorded in the reviewer\'s name', ['review']], bot: ['a verdict recorded as a bot\'s', ['review']], artifact: ['the render or file a verdict judged', ['review']], outside: ['a finding outside the reviewed issue, filed as a new issue', ['review']], 'follow-up': ['a finding of the approved issue that blocks nothing, filed as a new issue that points back', ['review']], 'finding-count': ['how many findings a red round left', ['round']], findings: ['that count, deprecated', ['round']], with: ['another loop to read', ['models']], archives: ['this loop\'s archives read too', ['models']],
   base: ['the base branch a branch is held against', ['scope', 'branches', 'resume']], 'stale-hours': ['how long a lease may idle', ['branches', 'status']],
   sha: ['the merge commit', ['merged']], ci: ['the CI state of a merge', ['merged']], gh: ['the CI of each tip asked of gh', ['resume', 'handoff']], red: ['the issue a red landing is tracked by', ['merged']], keep: ['the worktree and branch kept', ['merged']],
   target: ['what a lower question weakens', ['ask']], issue: ['the issue a question is about', ['ask']], option: ['an option of a question', ['ask', 'answer']],
@@ -194,7 +194,7 @@ const FLAG_MEANINGS = {
   log: ['how many log lines', ['resume', 'handoff']], ready: ['how many ready issues', ['resume', 'handoff']], summary: ['a summary, written nowhere', ['handoff']], next: ['a next step, written nowhere', ['handoff']],
   settles: ['the issues a ruling settles', ['decide']], 'waives-review': ['the issues an owner\'s ruling closes without a review', ['decide']], quote: ['the owner\'s own words', ['decide']], under: ['the ruling a ruling rests on', ['decide']], supersedes: ['the ruling a ruling replaces', ['decide']],
   area: ['the type of code a ruling reaches', ['decide']], reach: ['how many files that type holds', ['decide']], rule: ['the graph rule a ruling admits', ['decide']],
-  live: ['only the rulings in force', ['decisions']], set: ['a machine line of the goal', ['goal']], found: ['the issues found by others', ['report']], metrics: ['the metrics alone', ['report']],
+  live: ['only the rulings in force', ['decisions']], set: ['a machine line of the goal', ['goal']], paragraph: ['the paragraph of the goal', ['goal']], found: ['the issues found by others', ['report']], metrics: ['the metrics alone', ['report']],
   force: ['close with work left', ['close']], batch: ['the ratification batch alone', ['close']],
 };
 
@@ -291,12 +291,12 @@ test('every write that records a judgement names its author: review, answer, dec
   const before = readFileSync(join(root, '.jarl', 'log.md'), 'utf8');
   assert.match(refuses(root, 'review', '1', 'approve', 'read the diff, nothing found'), /a verdict needs --by <reviewer>/);
   assert.equal(refuses(root, 'answer', 'a-1', 'this way').trim(), "answer records who answered with --by, owner for the owner\njarl.mjs answer \"<question>\" \"<text>\" --by \"<who>\"");
-  assert.equal(refuses(root, 'decide', 'the-way', 'we go this way').trim(), `decide records who ruled with --by, jarl under a mandate, owner with --quote "<his-own-words>"\njarl.mjs decide "<slug>" "<a-ruling>" --by "<who>"`);
+  assert.equal(refuses(root, 'decide', '--applies-to', 'loop', 'the-way', 'we go this way').trim(), `decide records who ruled with --by, jarl under a mandate, owner with --quote "<his-own-words>"\njarl.mjs decide "<slug>" "<a-ruling>" --applies-to "<selectors>" --by "<who>"`);
   assert.match(refuses(root, 'retract', '1', '1', 'the row was wrong'), /needs --by <who>/);
   assert.match(refuses(root, 'tick', '1', '1'), /--by owner/);
   assert.equal(readFileSync(join(root, '.jarl', 'log.md'), 'utf8'), before, 'nothing was written');
   jarl(root, 'answer', 'a-1', 'this way', '--by', 'owner');
-  jarl(root, 'decide', 'the-way', 'we go this way', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'the-way', 'we go this way', '--by', 'jarl');
   assert.match(jarl(root, 'decisions'), /the-way · by jarl/);
 });
 
@@ -387,7 +387,7 @@ test('the form a removed command ends with, filled with values the one quoting f
   assert.match(tail(t).join('\n'), /1 field Priority · 3 · was 2 · by w2/);
   jarl(t, 'ask', 'which?');
   runFilled(t, formOf(refuses(t, 'answer', 'a-1', nasty[0])), { '<question>': 'a-1', '<text>': nasty[0], '<who>': 'owner' });
-  runFilled(t, formOf(refuses(t, 'decide', 'the-way', nasty[1], '--settles', '1')), { '<slug>': 'the-way', '<a-ruling>': nasty[1], '<who>': 'jarl', '<ids>': '1' });
+  runFilled(t, formOf(refuses(t, 'decide', '--applies-to', 'loop', 'the-way', nasty[1], '--settles', '1')), { '<slug>': 'the-way', '<a-ruling>': nasty[1], '<selectors>': 'loop', '<who>': 'jarl', '<ids>': '1' });
   const rulings = readFileSync(join(t, '.jarl', 'decisions.md'), 'utf8');
   assert.ok(rulings.includes(nasty[0]) && rulings.includes(nasty[1]), 'the answer and the ruling hold the text as written');
   assert.match(R.findIssue(t, '1').sections.evidence, /Ruling the-way \(by jarl\)/, '--settles was carried');

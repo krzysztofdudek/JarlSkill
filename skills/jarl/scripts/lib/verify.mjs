@@ -11,7 +11,7 @@ import { loadProfile } from './profile.mjs';
 import { ASKS_FILE, DECISIONS_FILE, GOAL_FILE, LOG_FILE, goalLineOf, goalLines, loadDecisions, readGoal } from './journal.mjs';
 import { loopEvents } from './log.mjs';
 import { parentCycle, parseIssue, sharedNumberText, sharedNumbers } from './issues.mjs';
-import { REPOS_DECLARED_IN, declaredNames, issueRepos, repoIdentity, repoValueKind, reposNamed, worktreesOf } from './repositories.mjs';
+import { REPOS_DECLARED_IN, declaredNames, declaringWrite, issueRepos, repoIdentity, repoValueKind, reposNamed, worktreesOf } from './repositories.mjs';
 import { headerReadNotes, recordDisagreements } from './disagreements.mjs';
 import { readLoop, unorderedNamings, unorderedText } from './loop.mjs';
 import { leaseConflictForm, leaseConflictOf, leaseConflictText } from './gate.mjs';
@@ -144,7 +144,7 @@ export function cmdVerify(root) {
   // its header: a one-line note, while a contradiction inside that header is a finding, printed whole as the tool wrote it.
   for (const d of recordDisagreements(loop)) if (d.field !== 'number') add('headers', '', d.field === 'header' ? d.line : shownText(d.line));
   for (const n of headerReadNotes(loop)) notes.push({ where: `issue ${n.id}`, what: n.line });
-  repositoryChecks(root, loop, add, notes);
+  repositoryChecks(root, loop, add, notes, profile);
   for (const n of unorderedNamings(loop.issues, profile)) notes.push({ where: `issue ${n.id}`, what: unorderedText(n) });
   for (const i of loop.issues) {
     const lease = fieldText(i.fields.worktree);
@@ -212,15 +212,22 @@ function retractionChecks(events, add) {
 }
 // The repositories the issues name by name, and the declared ones: each one's identity against the checkout on this
 // machine. A Repo that holds a path is not a name and is not checked here.
-function repositoryChecks(root, loop, add, notes) {
+function repositoryChecks(root, loop, add, notes, profile) {
   const named = new Map();
+  const live = new Map();
   for (const i of loop.issues) {
-    for (const v of reposNamed(i)) if (repoValueKind(root, v) === 'name') named.set(v, [...(named.get(v) || []), i.id]);
+    for (const v of reposNamed(i)) {
+      if (repoValueKind(root, v) !== 'name') continue;
+      named.set(v, [...(named.get(v) || []), i.id]);
+      if (profile.unfinished(i.status) && !live.has(v)) live.set(v, i);
+    }
   }
   for (const name of new Set([...named.keys(), ...declaredNames(root)])) {
     const id = repoIdentity(root, name);
     const cited = named.get(name) ? ` (named by issue ${named.get(name).join(', ')})` : '';
-    if (id.state === 'undeclared') add('repositories', name, `is named${cited} but has no declaration in ${REPOS_DECLARED_IN}`);
+    // A name only finished issues hold needs no declaration: no command acts on their code, and retract takes it back.
+    if (id.state === 'undeclared' && !live.has(name)) continue;
+    if (id.state === 'undeclared') add('repositories', name, `is named${cited} but has no declaration in ${REPOS_DECLARED_IN}; ${id.fix ?? `the checkout is here, and ${declaringWrite(live.get(name))}`}`);
     else if (id.state === 'missing') add('repositories', name, `is declared and does not resolve on this machine — ${id.fix}`);
     else if (id.state === 'mismatch') add('repositories', name, id.fix);
     else if (id.state === 'unverified') add('repositories', name, `cannot be verified: ${id.notes.join('; ')}`);

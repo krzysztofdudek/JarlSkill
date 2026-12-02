@@ -263,7 +263,7 @@ function eventParser(profile) {
 const lineWriter = (type) => (type === 'tip' ? 'evidence, review, merged or a set that closes the issue, which write the tip of the branch after their own line' : LINE_CALLS[type] ? jarlLine(...LINE_CALLS[type](type === 'move' ? hole('<ids>') : hole('<id>'))) : '');
 // The form of the command that writes each kind of line, the last line of a refusal of that line given to log.
 const LINE_CALLS = {
-  filed: () => ['new', hole('<title>')], move: (ids) => ['set', ids, hole('<status>'), hole('<why>')], round: (id) => ['round', id, hole('<what-failed>')],
+  filed: () => ['new', hole('<title>'), '--kind', hole('<kind>')], move: (ids) => ['set', ids, hole('<status>'), hole('<why>')], round: (id) => ['round', id, hole('<what-failed>')],
   verdict: (id) => ['review', id, hole('<verdict>'), hole('<findings-with-a-severity>'), '--by', hole('<reviewer>'), '--model', hole('<model-id>')],
   'retract-review': (id) => ['retract', id, 'review', hole('<why>'), '--by', hole('<who>')], 'retract-row': (id) => ['retract', id, hole('<n>'), hole('<why>'), '--by', hole('<who>')],
   'retract-note': (id) => ['retract', id, hole('<n-or-note-n>'), hole('<why>'), '--by', hole('<who>')], row: (id) => ['evidence', id, '--ran', hole('<command>'), '--saw', hole('<what-it-printed>'), '--line', hole('<line-number>'), '--by', hole('<who>')],

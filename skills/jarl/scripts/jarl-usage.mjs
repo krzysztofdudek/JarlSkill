@@ -13,14 +13,15 @@ commands:
                                                  .jarl/.permanent, and is not tied to a feature branch: close (below)
                                                  keeps the directory instead of removing it; --profile checks the
                                                  profile file (see profile below) and stores it as .jarl/profile.json
-  new "<title>" [--kind k] [--prio 1|2|3] [--tier light|standard|strong] [--tags a,b] [--files p,q] [--repo <name-or-path>] [--found-by who]
+  new "<title>" --kind <kind> [--prio 1|2|3] [--tier light|standard|strong] [--tags a,b] [--files p,q] [--repo <name-or-path>] [--found-by who]
       [--where "<text>"] [--what "<text>"] [--why "<text>"] [--acceptance "<line>"]... [--changelog "<changelog-entry>"]...
       [--source <report-dir#finding-id>,...] [--after <ids>] [--template <name>] [--field "<name=value>"]... [--section "<name=value>"]...
       [--person "<name>" --check-when "<date-or-event>"] [--range <name>] --by who
                                                  file an issue under the next free number outside every range the goal
                                                  declares, or with --range under the next free number of that range
-                                                 (a Range line of the goal);
-                                                 without --tier it records
+                                                 (a Range line of the goal); --kind names the kind of the work, and without
+                                                 it new is refused with the kinds of the loop, unless the loop's profile
+                                                 declares a default kind, which it then records; without --tier it records
                                                  standard and says so on stderr, with what each tier is for (light: a check
                                                  or test decides; strong: unknown cause, design, record format, security);
                                                  --repo names the repository
@@ -99,7 +100,9 @@ commands:
                                                  --dry-run prints what it would file; --adopt writes
                                                  Source onto an existing issue that names the finding id but has none;
                                                  every finding is checked before the first write, so a refused import
-                                                 writes nothing; --parent files each issue it files under that parent;
+                                                 writes nothing; a finding to file with no kind of the loop, and no
+                                                 --kind, is refused with the kinds of the loop, unless the profile
+                                                 declares a default kind; --parent files each issue it files under that parent;
                                                  --tags, --repo and --only repeat, or take a comma list
   sources [<findings.json>...] [--source <report-dir>] per report: its findings, the issues filed from them and their
                                                  status; with a findings file, the findings nobody filed too
@@ -129,7 +132,10 @@ commands:
                                                  his tick of acceptance line n, and done waits for his tick again;
                                                  retract <slug> supersession --by <who> "<text>" takes back the
                                                  supersession of a ruling written by mistake: the ruling is in force
-                                                 again, the line saying who and why is appended to it and logged
+                                                 again, the line saying who and why is appended to it and logged;
+                                                 retract <name> declaration --by <who> "<text>" takes the declaration of a
+                                                 repository renamed or removed out of .jarl/repos.md, the log line holding
+                                                 what it declared; refused while an unfinished issue names it, naming that issue
   list [--status s] [--kind k] [--tag t] [--prio p] [--grep re] [--match "<field=value>"]... [--all]
                                                  the issues not finished (open and in-progress) by default; --all for
                                                  every status; --match keeps those whose header field holds the value;
@@ -244,7 +250,7 @@ commands:
                                                  via N"; --slice <coordinator> offers only the
                                                  issues of that coordinator's slice: across slices only leases hold, and
                                                  an open issue reserves its files against the issues of its own slice
-  review <ids> <verdict> --by <reviewer> --model <model-id> [--relayed] [--bot] [--artifact <path>] [--outside "<finding-outside-the-issue>"]... [--follow-up "<follow-up-finding>"]... [--field "<name=value>"]... "<text>"
+  review <ids> <verdict> --by <reviewer> --model <model-id> [--relayed] [--bot] [--artifact <path>] [--outside "<finding-outside-the-issue>"]... [--follow-up "<follow-up-finding>"]... [--kind <kind>] [--field "<name=value>"]... "<text>"
                                                  the reviewer's verdict; --model is the model the reviewer was raised on
                                                  (stored as given); --artifact is the render or file the verdict judged:
                                                  the value is a relative path inside the repository the work is in,
@@ -271,7 +277,10 @@ commands:
                                                  approve only) is a finding of the issue that blocks nothing: each is
                                                  filed as a new issue the same way, with a Source review-of-<id>#<key>
                                                  that points back, and the approved issue goes done while it stays
-                                                 open; --field (repeatable) is a
+                                                 open; --kind is the kind of the
+                                                 work of each issue --outside or --follow-up files, and without it they are refused
+                                                 with the kinds of the loop, unless the profile declares a default kind;
+                                                 --field (repeatable) is a
                                                  field the profile declares, on each issue --outside or --follow-up files; every finding
                                                  passes the filing's checks before anything is written; --by is required, recorded with its kind
                                                  (self for "self" or anyone who has held the issue's lease, across
@@ -287,8 +296,8 @@ commands:
                                                  a verdict on several ids is one review: each of its lines carries one
                                                  batch id
   round <ids> "<text>" [--finding-count <n>] [--findings <n>] --by who
-                                                 one red round on each, with the count of findings it left if given (--findings is the same count
-                                                 under its other name, and says to use --finding-count); every third round,
+                                                 one red round on each, with the count of findings it left if given (--findings is deprecated:
+                                                 the same count; --finding-count is the current name, and the call says to write it); every third round,
                                                  or every n-th where the goal's "Takeover (<kind>): <n>" line for the issue's kind
                                                  or its bare "Takeover: <n>" line says so, prints the takeover block for a fresh
                                                  worker: a tier up, another model or a changed approach. The limit is read from the
@@ -386,7 +395,7 @@ commands:
   log "<text>" --by who                       append one dated note to the journal; a line that reads as a filing, a move,
                                                  a round, a verdict, a retraction, an evidence row, a merge, a CI state or
                                                  a body change is refused, and the refusal names the command that writes it
-  decide <slug> "<text>" --by <who> [--quote "<his-own-words>"] [--under <slug>] [--supersedes <slug>[,<slug>...]] [--settles <ids>] [--waives-review <ids>] [--applies-to "<selectors>" [--until <date-or-id>]] [--area <type> [--reach n] [--rule <id>]]
+  decide <slug> "<text>" --by <who> --applies-to "<selectors>" [--until <date-or-id>] [--quote "<his-own-words>"] [--under <slug>] [--supersedes <slug>[,<slug>...]] [--settles <ids>] [--waives-review <ids>] [--area <type> [--reach n] [--rule <id>]]
                                                  append a ruling (slug: letters, digits, . _ -); refuses a duplicate slug;
                                                  --by, which every ruling takes, records who ruled (jarl for a choice
                                                  made under a mandate; a name that reads as owner is owner); --by owner needs --quote, his own words, kept as
@@ -400,13 +409,18 @@ commands:
                                                  with who ruled, into each named issue's evidence (its status is unchanged);
                                                  --waives-review, on a ruling by the owner alone, closes the named
                                                  issues without a review: done and the merge queue take it for the
-                                                 approve until a round, a reopen or a new commit spends it; a ruling with no
-                                                 --applies-to is a record that reaches no reader, and decide says so when its
-                                                 words read as an instruction; --applies-to makes it
-                                                 a rule with a scope, printed whole to every reader it matches: loop, or
+                                                 approve until a round, a reopen or a new commit spends it; every ruling
+                                                 takes --applies-to, and decide refuses one without: history, a one-off
+                                                 decision kept in the record that binds nothing later and is not in force
+                                                 (decide says so when its words read as an instruction), or a rule with a
+                                                 scope, printed whole to every reader it matches: loop, or
                                                  selectors joined by "and" (role, slice, moment, issue, tag, kind, tier,
-                                                 files, repo, each with one value); --until ends it after a date or when
-                                                 an issue closes, and a ruling that supersedes it revokes it; --area marks a ruling
+                                                 files, repo, each with one value), groups of them joined by "or", "and"
+                                                 binding tighter; --until ends it after a date or when
+                                                 an issue closes, and a ruling that supersedes it revokes it; with no
+                                                 text, decide <slug> --applies-to sets or changes the scope of a ruling
+                                                 in force in place, its slug, text and the owner's words kept, and logs
+                                                 the scope it had, the new one and who changed it; --area marks a ruling
                                                  about a whole type of code, --reach how many files that type holds,
                                                  --rule the graph's rule it admits on that type (its id):
                                                  close puts it to the owner for ratification
@@ -415,7 +429,8 @@ commands:
                                                  (a rule scoped to an issue, a moment or a slice is kept, because it
                                                  reaches the role on the work it matches)
   goal                                           the goal as goal.md holds it
-  goal --set "<machine-line>" --by who         one machine line of the goal set, with a log line that says what it
+  goal [--set "<machine-line>"] [--paragraph "<text>"] --by who
+                                                 --set: one machine line of the goal set, with a log line that says what it
                                                  was and what it is: "Check (<name>): <command>" or a bare
                                                  "Check: <command>", "Model (<tier>): <model-id>" (a tier the profile
                                                  declares), "Coordinators: <names>" (each name a coordinator, which runs the slice of
@@ -430,6 +445,10 @@ commands:
                                                  numbers new --range <name> files under: no two ranges share a number, and a
                                                  range keeps the numbers it holds and takes in none filed outside it); the
                                                  rest of goal.md stays as written
+                                                 --paragraph, in a call of its own: the goal's paragraph (the one resume and every brief
+                                                 open with) replaced, with a log line that holds its first line and the first line of the one
+                                                 it replaced; the format mark, the machine lines and the sections stay as
+                                                 they are, and a blank line, a heading or a machine line in the text is refused
   status [--stale-hours n] [--group repo|tag|kind|prio|<name>] [--tag <tag>] [--as <who>] [--slice <coordinator>]
                                                  --tag computes every part of status over the issues carrying that tag only;
                                                  --slice the same over one coordinator's slice (the issues tagged

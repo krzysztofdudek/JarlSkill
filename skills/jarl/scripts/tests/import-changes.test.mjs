@@ -22,7 +22,8 @@ function findingsFile(text) {
   return file;
 }
 const finding = (over = {}) => ({ id: 'T-1', title: 'Export as csv', claim: 'Users can export a report as csv.', truth: 'The export button writes json only.', impact: 'Reports cannot be opened in a sheet.', ...over });
-const written = (list, eol = '\n') => JSON.stringify(list, null, 2).replace(/\n/g, eol);
+// Each finding names its kind: these tests are about its text.
+const written = (list, eol = '\n') => JSON.stringify(list.map((f) => ({ kind: 'gap', ...f })), null, 2).replace(/\n/g, eol);
 const importing = (root, file, ...more) => json(root, 'import', file, '--source', SOURCE, ...more);
 
 test('a finding imported again with the same text is not reported as changed', () => {

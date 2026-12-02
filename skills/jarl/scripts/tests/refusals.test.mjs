@@ -94,7 +94,7 @@ test('a value of a closed set, in another case or outside it, ends with the form
   const leased = refusal(['set', '2', 'Done', 'all merged'], { wrong: 'Done' });
   assert.equal(leased.ready, "jarl.mjs set \"<ids>\" \"<status>\" \"<why>\" --by \"<who>\"");
   assert.match(leased.reason, /open, in-progress, done, dropped, deferred/);
-  assert.equal(refusal(['new', 't', '--tier', 'Strong'], { wrong: 'Strong' }).ready, "jarl.mjs new \"<title>\" --by \"<who>\" --tier \"<tier>\"");
+  assert.equal(refusal(['new', 't', '--tier', 'Strong'], { wrong: 'Strong' }).ready, "jarl.mjs new \"<title>\" --by \"<who>\" --kind \"<kind>\" --tier \"<tier>\"");
   assert.equal(refusal(['answer', 'a-2', '--by', 'b', '--option', 'b'], { wrong: 'b' }).ready, "jarl.mjs answer \"<question>\" --by \"<who>\" --option \"<option>\"");
   assert.equal(refusal(['mode', 'PERMANENT'], { wrong: 'PERMANENT' }).ready, "jarl.mjs mode \"<mode>\" --by \"<who>\"");
   assert.equal(refusal(['goal', '--set', 'Model (huge): opus'], { wrong: 'huge' }).ready, "jarl.mjs goal --by \"<who>\" --set \"<machine-line>\"");
@@ -131,7 +131,7 @@ test('a form holds every flag its command needs beside the ones the call gave, a
   const cases = [
     [['review', '1', 'approve'], "jarl.mjs review \"<ids>\" \"<verdict>\" \"<what-was-read-and-found>\" --model \"<model-id>\" --by \"<who>\""],
     [['retract', '1'], "jarl.mjs retract \"<id>\" \"<review-n-or-note-n>\" \"<why>\" --by \"<who>\""],
-    [['decide', 's1'], "jarl.mjs decide \"<slug>\" \"<a-ruling>\" --by \"<who>\""],
+    [['decide', 's1'], "jarl.mjs decide \"<slug>\" \"<a-ruling>\" --by \"<who>\" --applies-to \"<selectors>\""],
     [['answer'], "jarl.mjs answer \"<question>\" \"<text>\" --by \"<who>\""],
     [['answer', 'a-1', '--option', 'A', '--by', 'owner'], "jarl.mjs answer \"<question>\" \"<text>\" --by \"<who>\""],
     [['field', '1'], "jarl.mjs field \"<ids>\" \"<part>\" \"<value>\" --by \"<who>\""],
@@ -139,9 +139,9 @@ test('a form holds every flag its command needs beside the ones the call gave, a
     [['merged'], "jarl.mjs merged \"<ids>\" --by \"<who>\" --sha \"<sha>\""],
     [['merged', '1', '--ran', 'npm test'], "jarl.mjs merged \"<ids>\" --by \"<who>\" --ran \"<command>\" --saw \"<what-it-printed>\" --sha \"<sha>\""],
     [['evidence', '1', '--slot', 'y'], "jarl.mjs evidence \"<ids>\" --by \"<who>\" --slot \"<slot>\" --file \"<path-under-the-loop-root>\""],
-    [['new', 't', '--tier', 'light', '--person', 'someone'], "jarl.mjs new \"<title>\" --by \"<who>\" --tier \"<tier>\" --person \"<name>\" --kind \"<kind>\" --check-when \"<date-or-event>\""],
+    [['new', 't', '--tier', 'light', '--person', 'someone'], "jarl.mjs new \"<title>\" --by \"<who>\" --kind \"<kind>\" --tier \"<tier>\" --person \"<name>\" --check-when \"<date-or-event>\""],
     [['ask', 'which?', '--until'], "jarl.mjs ask \"<text>\" --by \"<who>\" --until \"<date-or-id>\" --applies-to \"<selectors>\" --kind \"<ask-kind>\""],
-    [['decide', 's1', 'a ruling', '--by', 'jarl', '--reach'], "jarl.mjs decide \"<slug>\" \"<a-ruling>\" --by \"<who>\" --reach \"<number-of-files>\" --area \"<type>\""],
+    [['decide', '--applies-to', 'loop', 's1', 'a ruling', '--by', 'jarl', '--reach'], "jarl.mjs decide \"<slug>\" \"<a-ruling>\" --applies-to \"<selectors>\" --by \"<who>\" --reach \"<number-of-files>\" --area \"<type>\""],
     [['round', '1', 'x', '--finding-count'], "jarl.mjs round \"<id>\" \"<what-failed>\" --by \"<who>\" --finding-count \"<count>\""],
   ];
   for (const [args, form] of cases) assert.equal(refusal(args, { loop: PLAIN }).ready, form, args.join(' '));
@@ -151,7 +151,7 @@ test('a form holds every flag its command needs beside the ones the call gave, a
     [['evidence', '1', '--line', '1', '--ran', 'a', '--ran', 'b', '--saw', 'c'], 'jarl.mjs evidence "<ids>" --by "<who>" --line "<line-number>" --ran "<command>" --saw "<what-it-printed>" --ran "<command>" --saw "<what-it-printed>"'],
     [['merged', '1', '--sha', 'abc1234', '--ran', 'a', '--saw', 'b', '--saw', 'c'], 'jarl.mjs merged "<ids>" --by "<who>" --sha "<sha>" --ran "<command>" --saw "<what-it-printed>" --ran "<command>" --saw "<what-it-printed>"'],
     [['evidence', '1', 'a note', '--ran', 'a', '--saw', 'b'], 'jarl.mjs evidence "<ids>" --by "<who>" --ran "<command>" --saw "<what-it-printed>"'],
-    [['goal', 'x'], 'jarl.mjs goal'],
+    [['goal', 'x'], 'jarl.mjs goal --paragraph "<goal-paragraph>" --by "<who>"'],
   ];
   for (const [args, form] of pairs) assert.equal(refusal(args, { loop: PLAIN }).ready, form, args.join(' '));
   // Through the tools, a field the tool does not take ends with the call written there, the author it requires in it.
@@ -166,11 +166,11 @@ test('a form holds every flag its command needs beside the ones the call gave, a
   const key = /^\*\*Key:\*\* (\S+)/m.exec(readFileSync(join(issues, readdirSync(issues).find((f) => f.startsWith('4-'))), 'utf8'))[1];
   const right = [
     [['review', '1', 'approve', 'read it all, fine', '--by', 'rev'], '--by'], [['retract', '1', '1', 'the row was wrong', '--by', 'jarl'], '--by'],
-    [['decide', 's9', 'a ruling', '--by', 'jarl'], '--by'], [['answer', 'a-1', 'this way', '--by', 'owner'], '--by'], [['renumber', '4', '--key', key], '--key'],
+    [['decide', '--applies-to', 'loop', 's9', 'a ruling', '--by', 'jarl'], '--by'], [['answer', 'a-1', 'this way', '--by', 'owner'], '--by'], [['renumber', '4', '--key', key], '--key'],
     [['merged', '1', '--sha', 'abc1234'], '--sha'], [['evidence', '1', '--line', '1', '--ran', 'npm test', '--saw', 'ok'], '--saw'], [['evidence', '1', '--line', '1', '--ran', 'npm test', '--saw', 'ok'], '--ran'],
     [['new', 't', '--tier', 'light', '--kind', 'wait', '--person', 'Dana', '--check-when', '2026-12-01'], '--check-when'],
     [['new', 't', '--tier', 'light', '--kind', 'wait', '--person', 'Dana', '--check-when', '2026-12-01'], '--kind'],
-    [['decide', 's9', 'a ruling', '--by', 'jarl', '--area', 'module', '--reach', '3'], '--area'], [['ask', 'q?', '--kind', 'lower', '--target', 'the gate'], '--kind'],
+    [['decide', '--applies-to', 'loop', 's9', 'a ruling', '--by', 'jarl', '--area', 'module', '--reach', '3'], '--area'], [['ask', 'q?', '--kind', 'lower', '--target', 'the gate'], '--kind'],
   ];
   for (const [args, flag] of right) {
     const ran = run(copy(PLAIN), args);
@@ -248,10 +248,10 @@ test('a form through the tools carries the root of the call, so filled it reache
 test('a text that starts with dashes is refused with a reason that says it goes after a bare --, and the form puts the arguments there', () => {
   const r = refusal(['new', '--looks like a title', '--tier', 'light'], { loop: PLAIN, wrong: '--looks like a title' });
   assert.match(r.reason, /after a bare --/);
-  assert.equal(r.ready, "jarl.mjs new --by \"<who>\" --tier \"<tier>\" -- \"<title>\"");
+  assert.equal(r.ready, "jarl.mjs new --by \"<who>\" --kind \"<kind>\" --tier \"<tier>\" -- \"<title>\"");
   // Filled, the form runs and records the title as given.
   const dir = copy(PLAIN);
-  const filled = r.ready.replace("\"<who>\"", 'jarl').replace("\"<tier>\"", 'light').replace("\"<title>\"", "'--looks like a title'");
+  const filled = r.ready.replace("\"<who>\"", 'jarl').replace("\"<kind>\"", 'bug').replace("\"<tier>\"", 'light').replace("\"<title>\"", "'--looks like a title'");
   assert.equal(runPrinted(dir, filled).status, 0, filled);
   assert.ok(L.loadIssues(dir).some((i) => i.title === '--looks like a title'));
 });
@@ -262,7 +262,7 @@ test('a --root, a --json or another flag written after a bare -- is named in the
     [['set', '1', 'deferred', '--', 'later', '--root', ROOT_ARG], `jarl.mjs set --by "<who>" --root ${ROOT_ARG} -- "<ids>" "<status>" "<why>"`],
     [['review', '1', 'approve', '--by', 'rev', '--', 'read it all, fine', `--root=${ROOT_ARG}`], `jarl.mjs review --model "<model-id>" --by "<who>" '--root=${ROOT_ARG}' -- "<ids>" "<verdict>" "<what-was-read-and-found>"`],
     [['field', '1', 'What', '--', 'x', '--json', '--root', ROOT_ARG], `jarl.mjs field --by "<who>" --json --root ${ROOT_ARG} -- "<ids>" What "<text>"`],
-    [['new', '--', 't', '--tier', 'light', '--root', ROOT_ARG], `jarl.mjs new --by "<who>" --tier "<tier>" --root ${ROOT_ARG} -- "<title>"`],
+    [['new', '--', 't', '--tier', 'light', '--root', ROOT_ARG], `jarl.mjs new --by "<who>" --kind "<kind>" --tier "<tier>" --root ${ROOT_ARG} -- "<title>"`],
     // Two of them, before and after the --, leave which loop was meant to the caller.
     [['set', '--root', 'releases/r2', '1', 'deferred', '--', 'later', '--root', ROOT_ARG], "jarl.mjs set --by \"<who>\" --root \"<loop-root>\" -- \"<ids>\" \"<status>\" \"<why>\""],
   ];
@@ -323,7 +323,7 @@ test('a placeholder of the registry is refused as a value, a list item, a line o
     ['review', '1', 'approve', '--by', '<reviewer>', 'read it all, fine'], ['retract', '1', '1', '--by', '<who>', 'the row was wrong'],
     ['evidence', '1', '--line', '1', '--ran', '<command>', '--saw', 'ok'], ['evidence', '1', '--line', '1', '--ran', 'npm test', '--saw', '<what-it-printed>'],
     ['set', '3', 'in-progress', 'start', '--worker', 'w3', '--branch', '<worker-branch>'], ['field', '1', 'Title', '<title>'], ['new', '<title>', '--tier', 'light'],
-    ['answer', 'a-1', '<text>', '--by', 'owner'], ['decide', 's9', '<text>', '--by', 'jarl'], ['decide', '<slug>', 'a ruling', '--by', 'jarl'], ['log', '<text>'],
+    ['answer', 'a-1', '<text>', '--by', 'owner'], ['decide', '--applies-to', 'loop', 's9', '<text>', '--by', 'jarl'], ['decide', '--applies-to', 'loop', '<slug>', 'a ruling', '--by', 'jarl'], ['log', '<text>'],
     ['field', '1', 'Tags', 'a,<tag>'], ['new', 't', '--tier', 'light', '--after', '3,<id>'], ['answer', 'a-2', '--option', '<option>', '--by', 'owner'], ['goal', '--set', '<machine-line>'],
     // The value part of a value written in parts: a goal line, an option, a source, a field and a section of a profile, a
     // changelog entry, a selector of a scope; a list item taken off; a line of the acceptance.
@@ -383,7 +383,7 @@ test('every global flag that takes a value is checked for a placeholder: --root 
 test('a value written in angle brackets that is no placeholder of the registry is a value, recorded as it was given', () => {
   const genuine = [
     [['evidence', '1', '--line', '1', '--ran', 'node a.mjs <in.txt', '--saw', 'Vec<T> is fine'], 'Vec<T> is fine'], [['field', '1', 'Title', 'the <b> tag is escaped'], 'the <b> tag is escaped'],
-    [['new', 'Map<K, V> leaks', '--tier', 'light'], 'Map<K, V> leaks'], [['decide', 's9', 'use <x> where it fits', '--by', 'jarl'], 'use <x> where it fits'], [['log', '<x> and more'], '<x> and more'],
+    [['new', 'Map<K, V> leaks', '--tier', 'light'], 'Map<K, V> leaks'], [['decide', '--applies-to', 'loop', 's9', 'use <x> where it fits', '--by', 'jarl'], 'use <x> where it fits'], [['log', '<x> and more'], '<x> and more'],
     [['review', '1', 'approve', '--by', 'rev', '<html> renders, all fine'], '<html> renders, all fine'], [['new', 'Jarl: <b> handling', '--tier', 'light'], 'Jarl: <b> handling'],
     [['field', '1', 'Where', 'the <tag> in a.mjs, line 3'], 'the <tag> in a.mjs, line 3'], [['evidence', '1', '--line', '1', '--ran', 'npm test', '--saw', 'it printed <b>ok</b>'], 'it printed <b>ok</b>'],
     [['field', '1', 'Changelog', 'Fixed: a <b> tag is escaped'], 'Fixed: a <b> tag is escaped'], [['ask', 'q?', '--option', 'A: keep <b> as it is', '--option', 'B: drop it'], 'keep <b> as it is'],

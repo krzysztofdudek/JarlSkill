@@ -15,7 +15,7 @@ function rolesLoop() {
   jarl(root, 'decide', 'past', 'An ended rule for workers.', '--applies-to', 'role worker', '--until', '2000-01-01', '--by', 'coordinator');
   jarl(root, 'decide', 'old', 'A worker rule replaced.', '--applies-to', 'role worker', '--by', 'coordinator');
   jarl(root, 'decide', 'new', 'The replacement.', '--supersedes', 'old', '--applies-to', 'role worker', '--by', 'coordinator');
-  jarl(root, 'decide', 'a-record', 'The choice was made on a Tuesday.', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'history', 'a-record', 'The choice was made on a Tuesday.', '--by', 'coordinator');
   return root;
 }
 

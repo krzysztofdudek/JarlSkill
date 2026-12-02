@@ -19,10 +19,10 @@ import {
   fieldText, need, refuse, Refusal, isFix, isExternal, isPlaceholder, hole, HOLE, commandOf, printedLine, commandLine, readyText, breaksLine, escapedEchoes, shellWord, shellOf, printable, printCommand, MUTATING, writes, signedWords, printingFor, jarlLine, rootPrintable, resetCaches, withLock, readText, isEntry, cmdSet, cmdField, setRouteOf, eachIssue, cmdRound,
   cmdProfile, cmdArchive, cmdList, cmdNext, renderNext, cmdMode, cmdClose, cmdCheck, cmdBranches,
   cmdChangelog, cmdHandoffRead, cmdHandoffWrite, cmdReport, cmdImport, cmdSources, cmdAnswerMany, cmdModels, renderModels,
-  issuesNaming, questionFor, cmdGoal, cmdGoalSet, cmdRepoBase, whereOf, cmdVerify, renderVerify, renderCheckNotes,
+  issuesNaming, questionFor, cmdGoal, cmdGoalSet, cmdGoalParagraph, cmdRepoBase, whereOf, cmdVerify, renderVerify, renderCheckNotes,
   renderProfile, renderResume, renderStatus, renderImport, renderSources, renderList, recordTypeLog, recordRuleLog,
   runDecisionsDriver, mergeFlags, describeNew, renderNewReply, issueView, workerEvidence, attachmentStates, evidenceTable, renderBranches, renderDecide, renderDecisions,
-  cmdExtend, needLoop, cmdNextAs, renderNextAs, askerSection, renderBrief, cmdTick, cmdRetractTick, readsAsInstruction, cmdWithdrawSupersession, renderWithdrawn, atLeaseText, issueLinesAtLease, withWriter, editorOf, readProfileFile, cmdRenumber, cmdSplit,
+  cmdExtend, needLoop, cmdNextAs, renderNextAs, askerSection, renderBrief, cmdTick, cmdRetractTick, readsAsInstruction, cmdWithdrawSupersession, renderWithdrawn, cmdRetractDeclaration, atLeaseText, issueLinesAtLease, withWriter, editorOf, readProfileFile, cmdRenumber, cmdSplit,
   needKnownModels, cmdUse, renderUse, discoverLoop, needRecordFormat, UNRECORDED,
 } from './jarl-lib.mjs';
 import { writeAreaDecision, writeRuleRatification } from './yg-edge.mjs';
@@ -58,7 +58,7 @@ export const COMMAND_FLAGS = {
   list: { status: 'value', kind: 'value', tag: 'value', prio: 'value', grep: 'value', match: 'many', all: 'bool' },
   show: { full: 'bool', 'at-lease': 'bool' }, brief: { role: 'value', slice: 'value' }, set: { branch: 'value', worker: 'value', model: 'value', worktree: 'value', handover: 'bool', header: 'bool', by: 'value' },
   next: { limit: 'value', all: 'bool', as: 'value', slice: 'value' },
-  review: { by: 'value', model: 'value', relayed: 'bool', bot: 'bool', outside: 'many', 'follow-up': 'many', field: 'many', artifact: 'value' }, round: { 'finding-count': 'value', findings: 'value', by: 'value' }, tick: { by: 'value' },
+  review: { by: 'value', model: 'value', relayed: 'bool', bot: 'bool', outside: 'many', 'follow-up': 'many', kind: 'value', field: 'many', artifact: 'value' }, round: { 'finding-count': 'value', findings: 'value', by: 'value' }, tick: { by: 'value' },
   models: { group: 'value', with: 'many', archives: 'bool' },
   scope: { branch: 'value', base: 'value', repo: 'value' },
   branches: { base: 'value', repo: 'value', 'stale-hours': 'value' },
@@ -68,7 +68,7 @@ export const COMMAND_FLAGS = {
   resume: { log: 'value', ready: 'value', gh: 'bool', repo: 'value', base: 'value', as: 'value', slice: 'value' },
   handoff: { summary: 'value', next: 'many', log: 'value', ready: 'value', gh: 'bool' },
   log: { by: 'value' }, decide: { settles: 'many', 'waives-review': 'many', by: 'value', quote: 'value', under: 'value', supersedes: 'many', 'applies-to': 'value', until: 'value', area: 'value', reach: 'value', rule: 'value' }, decisions: { live: 'bool', as: 'value' },
-  goal: { set: 'value', by: 'value' },
+  goal: { set: 'value', paragraph: 'value', by: 'value' },
   status: { 'stale-hours': 'value', group: 'value', tag: 'value', as: 'value', slice: 'value' }, archive: { by: 'value' }, report: { found: 'bool', metrics: 'bool' }, mode: { by: 'value' },
   changelog: { repo: 'value' },
   close: { force: 'bool', batch: 'bool', by: 'value' }, profile: {}, extend: { values: 'value', default: 'value', required: 'bool', by: 'value' }, verify: {}, use: {},
@@ -228,7 +228,7 @@ const FLAG_HOLES = {
   group: '<group>', with: '<loop-root>', base: '<base-branch>', 'stale-hours': '<hours>', sha: '<sha>', ci: '<ci-state>', red: '<another-issue>',
   target: '<what-would-get-weaker>', issue: '<id>', option: '<option>', 'ask option': '<label:effect>', 'applies-to': '<selectors>', until: '<date-or-id>', to: '<jarl-or-owner>', log: '<count>',
   ready: '<count>', summary: '<text>', next: '<text>', settles: '<ids>', 'waives-review': '<ids>', quote: '<his-own-words>', under: '<a-ruling-in-force>', supersedes: '<a-ruling-in-force>',
-  rule: '<rule-id>', area: '<type>', reach: '<number-of-files>', set: '<machine-line>', line: '<line=id>', 'evidence line': '<line-number>', outside: '<finding-outside-the-issue>', 'follow-up': '<follow-up-finding>', parent: '<id>', range: '<name>', values: '<items>', default: '<value>',
+  rule: '<rule-id>', area: '<type>', reach: '<number-of-files>', set: '<machine-line>', paragraph: '<goal-paragraph>', line: '<line=id>', 'evidence line': '<line-number>', outside: '<finding-outside-the-issue>', 'follow-up': '<follow-up-finding>', parent: '<id>', range: '<name>', values: '<items>', default: '<value>',
 };
 const PART_HOLES = {
   title: '<title>', priority: '<prio>', tier: '<tier>', kind: '<kind>', tags: '<tag>', files: '<paths>', repo: '<name-or-path>', after: '<ids-it-waits-on>', parent: '<id>',
@@ -267,7 +267,7 @@ export const GOES_WITH = Object.freeze({
 // that last one left out where such a flag stands in for it, the command taking one or the other and never both.
 export function formNeeds(cmd, given) {
   const has = (k) => given.has(k);
-  const flags = [...(Object.hasOwn(AUTHOR_REQUIRED, cmd) || (cmd === 'goal' && has('set')) ? ['by'] : []), ...(cmd === 'renumber' ? ['key'] : []), ...(cmd === 'merged' && !has('ci') ? ['sha'] : []), ...(cmd === 'review' && !has('bot') ? ['model'] : [])];
+  const flags = [...(Object.hasOwn(AUTHOR_REQUIRED, cmd) || (cmd === 'goal' && (has('set') || has('paragraph'))) ? ['by'] : []), ...(cmd === 'renumber' ? ['key'] : []), ...(cmd === 'new' && !has('template') ? ['kind'] : []), ...(cmd === 'merged' && !has('ci') ? ['sha'] : []), ...(cmd === 'review' && !has('bot') ? ['model'] : [])];
   for (let grew = true; grew;) {
     grew = false;
     // A file that names a check line (--line) is no attachment of a slot, and takes no --slot.
@@ -295,6 +295,8 @@ function formOf(c, dashes) {
   for (let i = 0; i < Math.min(needs.most, Math.max(needs.args, Math.min(c.args.length, names.length))); i += 1) {
     const v = c.args[i];
     if (tick && i === 1) { args.push(hole('<tick-n>')); continue; }
+    // A take-back of a repository's declaration names the repository, and its entry is the word declaration.
+    if (c.cmd === 'retract' && i < 2 && c.args[1] === 'declaration') { args.push(i === 0 ? hole('<name>') : 'declaration'); continue; }
     // A placeholder the shape put in stands, but the generic one, where the argument has its own.
     if (isPlaceholder(v) && v.trim() !== '<value>') args.push(v.trim());
     else if (c.cmd === 'field' && i === 1 && typeof v === 'string' && v.trim()) args.push(v.trim());
@@ -434,6 +436,7 @@ function parseWords(argv) {
   }
   // Words beyond what the command reads are an error, not dropped: after a bare -- that is also where a
   // --root written last would land, and a call that silently lost its --root would write to another loop.
+  if (cmd === 'goal' && positional.length > 1) refuse('goal takes no text as an argument: its paragraph is replaced with --paragraph, one machine line set with --set "<machine-line>"', ['jarl.mjs', 'goal', '--paragraph', hole('<goal-paragraph>'), '--by', hole('<who>')]);
   if (cmd !== undefined && Object.hasOwn(ARITY, cmd)) {
     const extra = positional.slice(1 + ARITY[cmd]);
     // A flag written after the bare -- (with the value it takes there) is a flag in the wrong place, never a word of a text:
@@ -471,16 +474,16 @@ export const COMMAND_ARGS = {
   merged: ['ids'],
   next: [], review: ['ids', 'verdict', 'text'], round: ['id', 'text'], tick: ['id', 'line'], models: [], scope: ['id?'], branches: [],
   ask: ['text'], answer: ['id', 'text?'], resume: [], handoff: ['action?'], log: ['text'],
-  decide: ['slug', 'text'], decisions: [], goal: [], status: [], archive: ['slug'], report: [],
+  decide: ['slug', 'text?'], decisions: [], goal: [], status: [], archive: ['slug'], report: [],
   changelog: ['ids'], mode: ['mode'], close: [], profile: ['file?'], extend: ['part', 'name'], verify: [], use: ['path?'],
 };
 // The commands that write: each runs under .jarl/.lock (see withLock).
 export { MUTATING, writes };
 // Whether a printed command (jarl.mjs, then its words) writes: a command of the set above, but goal, which writes only
-// with --set and else reads the goal.
+// with --set or --paragraph and else reads the goal.
 
 // The writes, each with what its --by names: every write names its writer, on the command line and in its tool, where the
-// field is required. goal writes only with --set and is left out here: its call is refused without --by when it writes.
+// field is required. goal writes only with --set or --paragraph and is left out here: its call is refused without --by when it writes.
 const WRITER_WORDS = {
   answer: 'who answered: owner for the owner, jarl on an escalation, or a name',
   decide: 'who ruled: jarl for a choice made under a mandate, owner with quote, or a coordinator',
@@ -506,7 +509,7 @@ export const COMMAND_SUMMARY = {
   import: 'File one issue per finding of a findings file, skipping findings already filed and reporting those whose text changed; a finding with neither a claim nor a truth is not compared.',
   sources: 'Per findings report: its findings, the issues filed from them and their status.',
   evidence: 'Append a free-text note, or checkable rows of what ran and what it printed, to issues; or record a file as an attachment of a slot (--file, --slot).',
-  retract: 'Take back the newest approve of an issue (entry: review), one evidence row by its number (entry: the number), one evidence note (entry: note-<n>) the owner\'s tick of an acceptance line (entry: tick-<n>), or the supersession of a ruling written by mistake (id: the ruling\'s slug, entry: supersession), by an entry that says who and why.',
+  retract: 'Take back the newest approve of an issue (entry: review), one evidence row by its number (entry: the number), one evidence note (entry: note-<n>) the owner\'s tick of an acceptance line (entry: tick-<n>), a ruling\'s supersession (id: its slug, entry: supersession), or a repository\'s declaration (id: its name, entry: declaration), by an entry that says who and why.',
   field: 'Change one part of the description of issues, a header field (Title, Priority, Tags, Files, After and the rest) or a section (What, Why, Acceptance, Changelog): a value replaces it, add and remove change the items of a list or add to a section, clear empties it; each change logs what the part held and who changed it when named.',
   split: 'Share out the acceptance lines of a parent among its sub-issues in one write: each line is moved to an issue, which becomes a sub-issue, or kept on the parent, and a line moved nowhere is refused.',
   base: 'Change the base branch a declared repository is held against, logging what it was.',
@@ -529,7 +532,7 @@ export const COMMAND_SUMMARY = {
   log: 'Append one dated note to the loop\'s journal; a line that reads as a move, a verdict or another line of state is refused.',
   decide: 'Append a ruling, optionally superseding one, settling issues or covering an area of code.',
   decisions: 'The rulings with who ruled and what superseded them.',
-  goal: 'The goal as goal.md holds it, or one machine line of it set (Check, Model, Coordinators, Takeover or Liveness), with a log line that says what it was and what it is now.',
+  goal: 'The goal as goal.md holds it, or one machine line of it set (Check, Model, Coordinators, Takeover or Liveness), or its paragraph replaced, with a log line that says what it was and what it is now.',
   status: 'The goal, the counts by status, the reviews, stale leases and what awaits ratification; as ends it with what is on the one who asks.',
   archive: 'Put the current loop away under .jarl/archive/ so a new one can open here.',
   report: 'What was done, dropped, deferred and still open, ready for the changelog, with the loop metrics first; set metrics for the metrics alone.',
@@ -647,7 +650,7 @@ const PART_OF = {
   field: (v) => [v.slice(v.indexOf('=') + 1)], section: (v) => [v.slice(v.indexOf('=') + 1)], option: (v) => [v.slice(v.indexOf(':') + 1)], line: (v) => (v.includes('=') ? [v.slice(0, v.indexOf('=')), v.slice(v.indexOf('=') + 1)] : []),
   source: (v) => v.split(',').flatMap((s) => s.split('#')), changelog: (v) => v.split('\n').map((l) => l.slice(l.indexOf(':') + 1)),
   set: (v) => { const m = /^[^:(]*(?:\(([^)]*)\))?\s*:(.*)$/s.exec(v); return m ? [m[1] ?? '', m[2], ...m[2].split(',')] : []; },
-  'applies-to': (v) => v.split(/\s+and\s+/i).flatMap((s) => [s.trim(), s.trim().split(/\s+/).slice(1).join(' ')]),
+  'applies-to': (v) => v.split(/\s+(?:and|or)\s+/i).flatMap((s) => [s.trim(), s.trim().split(/\s+/).slice(1).join(' ')]),
 };
 // The parts that hold one item per line.
 const LINE_PARTS = ['acceptance', 'changelog'];
@@ -814,6 +817,7 @@ export function cliRoot(cmd, flags, env = process.env, cwd = process.cwd(), args
 export function cliMain(argv = process.argv.slice(2)) {
   if (argv[0] === 'merge-driver') mergeDriverMain(argv.slice(1));
   if (argv.length === 1 && argv[0] === '--version') { console.log(installVersion()); process.exit(0); }
+  if (callOfArgv(argv).cmd === 'help') { const at = argv.indexOf('help'); argv = [...argv.slice(0, at), ...argv.slice(at + 1), '--help']; }
   let parsed;
   try { parsed = parseArgs(argv); } catch (e) { console.error(e.message); process.exit(1); }
   const { positional, flags } = parsed;
@@ -960,7 +964,8 @@ function dispatchCall(root, commandName, rest, flags) {
       // number, the tick by the number of its acceptance line.
       case 'retract':
         if (rest[1] === 'supersession') { out = cmdWithdrawSupersession(root, rest[0], rest[2], flags); text = renderWithdrawn(out); break; }
-        need(rest[1] === 'review' || /^(note-|tick-)?\d+$/.test(rest[1] ?? ''), `retract takes review (the newest approve) or the number of an evidence row, note-<n> for a note, tick-<n> for the owner's tick of acceptance line n, or supersession for the slug of a ruling superseded by mistake, got "${rest[1] ?? ''}"`, () => [...(rest[0] === undefined ? [{ arg: 0, value: '<id>' }] : []), { arg: 1, value: '<review-n-or-note-n>' }, ...(rest[2] === undefined ? [{ arg: 2, value: '<what-was-wrong>' }] : []), ...(flags.by === undefined ? [{ flag: '--by', value: '<who>' }] : [])]);
+        if (rest[1] === 'declaration') { out = cmdRetractDeclaration(root, rest[0], rest[2], flags); text = `declaration of ${out.name} taken back: .jarl/repos.md does not declare it`; break; }
+        need(rest[1] === 'review' || /^(note-|tick-)?\d+$/.test(rest[1] ?? ''), `retract takes review (the newest approve) or the number of an evidence row, note-<n> for a note, tick-<n> for the owner's tick of acceptance line n, supersession for the slug of a ruling superseded by mistake, or declaration for the name of a repository renamed or removed, got "${rest[1] ?? ''}"`, () => [...(rest[0] === undefined ? [{ arg: 0, value: '<id>' }] : []), { arg: 1, value: '<review-n-or-note-n>' }, ...(rest[2] === undefined ? [{ arg: 2, value: '<what-was-wrong>' }] : []), ...(flags.by === undefined ? [{ flag: '--by', value: '<who>' }] : [])]);
         if (/^tick-/.test(rest[1])) { out = cmdRetractTick(root, rest[0], rest[1], rest[2], flags); text = `${out.id} the owner's tick of acceptance line ${out.line} of ${out.retracted} taken back by ${out.by} at ${out.at}`; } else if (rest[1] === 'review') { out = R.review(root, rest[0], 'retract', rest[2], { by: flags.by, caller: 'cli' }); text = each(out, renderReview); warn = [].concat(out).filter((o) => o.note).map((o) => `note: ${o.note}`); } else { out = R.addEvidence(root, rest[0], rest[2], { retract: rest[1], by: flags.by }); text = each(out, renderEvidence); }
         break;
       // One computation of the rows: the ready ones are listed, and the rest says how many are held or waiting.
@@ -983,7 +988,7 @@ function dispatchCall(root, commandName, rest, flags) {
       case 'tick': out = cmdTick(root, rest[0], rest[1], flags); text = `${out.id} acceptance line ${out.line} ticked by ${out.by} at ${out.at}`; if (out.note) warn.push(`note: ${out.note}`); break;
       // --group is the grouping the views and the record library read as by.
       case 'models': out = cmdModels(root, groupedBy(flags)); text = renderModels(out); break;
-      case 'round': out = eachIssue(root, rest[0], (id, dry) => cmdRound(root, id, rest[1], dry, flags)); text = each(out, (o) => (o.takeover ? `${o.id} round ${o.round} — takeover:\n\n${o.block}` : `${o.id} round ${o.round}: ${o.since} of ${o.limit} before a takeover; the rounds so far: show ${o.id}`)); if (flags.findings !== undefined) warn.push('note: --findings is the name round takes its count of findings under; --finding-count is the name to use'); break;
+      case 'round': out = eachIssue(root, rest[0], (id, dry) => cmdRound(root, id, rest[1], dry, flags)); text = each(out, (o) => (o.takeover ? `${o.id} round ${o.round} — takeover:\n\n${o.block}` : `${o.id} round ${o.round}: ${o.since} of ${o.limit} before a takeover; the rounds so far: show ${o.id}`)); if (flags.findings !== undefined) warn.push('note: --findings is deprecated and gives the same count; --finding-count is the current name of the count of findings, the one to write'); break;
       case 'merged': out = R.recordMerged(root, rest[0], { ...flags, caller: 'cli' }); text = `${out.ids.join(', ')} ${out.sha ? `merged ${out.sha}` : 'merge'}${out.check ? ` · check ${out.check}` : ''}${out.red ? ` · landed red, cause ${out.red}` : ''}${out.ci ? ` · CI ${out.ci}` : ''}${(out.cleanup || []).map((c) => `\n${c.kept ? `kept ${c.branch}${c.worktree ? ` (worktree ${c.worktree} removed)` : ''} — ${c.kept}` : `removed ${c.worktree ? `the worktree ${c.worktree} and ` : ''}the branch ${c.branch}`}${(c.commands || []).length ? `\nafter looking at the files, remove them with:\n${c.commands.map((x) => `  ${x}`).join('\n')}` : ''}${out.cleanup.some((x) => x.repo !== c.repo) ? ` [${c.repo}]` : ''}`).join('')}`; warn = out.notes.map((n) => `note: ${n}`); break;
       case 'scope': out = cmdCheck(root, rest[0], flags); text = `${out.id === null ? `package ${out.ids.join(', ')} on ${out.branch}\n` : ''}${out.repo === root ? '' : `in ${out.repo}\n`}${out.items.map((i) => `${i.ok ? '✓' : '✗'} ${i.name} — ${i.note}`).join('\n')}${out.notes.length || out.notesOmitted ? `\n${renderCheckNotes(out)}` : ''}`; break;
       case 'branches': out = cmdBranches(root, flags); text = renderBranches(out, root); break;
@@ -1004,10 +1009,11 @@ function dispatchCall(root, commandName, rest, flags) {
         need(typeof rest[0] === 'string' && rest[0].trim(), 'log requires "<text>"', () => ({ arg: 0, value: '<text>' }));
         out = R.appendLog(root, rest[0]); text = 'logged'; break;
       case 'decide':
-        need(flags.by !== undefined, 'decide records who ruled with --by, jarl under a mandate, owner with --quote "<his-own-words>"', () => ([{ flag: '--by', value: '<who>' }, ...(rest[1] === undefined ? [{ arg: 1, value: '<text>' }] : [])]));
+        need(flags.by !== undefined, 'decide records who ruled with --by, jarl under a mandate, owner with --quote "<his-own-words>"', () => ([{ flag: '--by', value: '<who>' }, ...(rest[1] === undefined && flags['applies-to'] === undefined ? [{ arg: 1, value: '<a-ruling>' }] : []), ...(flags['applies-to'] === undefined ? [{ flag: '--applies-to', value: '<selectors>' }] : [])]));
         out = R.decide(root, rest[0], rest[1], flags); text = renderDecide(out); decideNotes(root, rest[0], out.by, flags, warn, rest[1]); break;
       case 'decisions': out = R.decisions(root, flags); text = renderDecisions(out); break;
-      case 'goal': out = flags.set === undefined ? cmdGoal(root) : cmdGoalSet(root, flags.set); text = flags.set === undefined ? out.goal : out.unchanged ? `goal line unchanged: ${out.shown}` : `goal line ${out.replaced ? 'changed' : 'added'}: ${out.shown}${out.replaced ? ` (was ${out.was})` : ''}`; break;
+      case 'goal': if (flags.paragraph !== undefined) { need(flags.set === undefined, 'goal --paragraph and goal --set change one part at a time: give one of them', () => ({ drop: '--set' })); out = cmdGoalParagraph(root, flags.paragraph); text = out.unchanged ? `goal paragraph unchanged: ${out.shown}` : `goal paragraph ${out.added ? 'added' : 'changed'}: ${out.shown}${out.added ? '' : ` (was ${out.was})`}`; break; }
+      out = flags.set === undefined ? cmdGoal(root) : cmdGoalSet(root, flags.set); text = flags.set === undefined ? out.goal : out.unchanged ? `goal line unchanged: ${out.shown}` : `goal line ${out.replaced ? 'changed' : 'added'}: ${out.shown}${out.replaced ? ` (was ${out.was})` : ''}`; break;
       case 'status': out = R.statusData(root, groupedBy(flags)); text = renderStatus(out, R.loadProfile(root)); ({ out, text } = endWithAsker(root, flags, out, text)); break;
       case 'changelog': out = cmdChangelog(root, rest[0], flags); text = out.text || '(no changelog fragment on these issues)'; warn = out.missing.length ? [`note: no changelog fragment: ${out.missing.join(', ')} — record one with: ${jarlLine('field', '<id>', 'Changelog', '<changelog-entry>', '--add')}, its section first (Added, Changed, Deprecated, Removed, Fixed or Security, then a colon)`] : []; break;
       case 'archive': out = cmdArchive(root, rest[0], { caller: 'cli' }); text = `archived → ${out.archived}${out.leftOpen.length ? ` · ${out.leftOpen.length} still open or in progress: ${out.leftOpen.join(', ')}` : ''} · open a new loop with: ${jarlLine('init', '<goal>')}`; break;
@@ -1087,11 +1093,11 @@ function askText(out) {
   return [`asked a-${out.id}`, out.question, ...out.options.map((o) => `- ${o.label}: ${o.effect}`), 'answer with --option <option>, or in your own words'].join('\n');
 }
 
-// The notes a decide says on stderr: a ruling that reads as an instruction and names no one it applies to, and the open issues
+// The notes a decide says on stderr: a one-off decision (history) that reads as an instruction, and the open issues
 // that name the ruling a supersession replaces, so the jarl rewrites them now.
 function decideNotes(root, slug, by, flags, warn, text) {
-  if (flags['applies-to'] === undefined && typeof text === 'string' && readsAsInstruction(text)) {
-    warn.push(`note: ${slug} reads as an instruction and has no --applies-to, so no brief or view hands it to anyone — a ruling that is a record needs nothing; to make it a rule for agents, decide it again, which supersedes this one: ${jarlLine('decide', '<a-new-slug>', '<a-ruling>', '--supersedes', slug, '--applies-to', '<selectors>', '--by', '<who>')}`);
+  if (typeof flags['applies-to'] === 'string' && /^\s*history\s*$/i.test(flags['applies-to']) && typeof text === 'string' && readsAsInstruction(text)) {
+    warn.push(`note: ${slug} reads as an instruction and its scope is history, so no brief or view hands it to anyone — a one-off decision needs nothing; to make it a rule for agents, give it a scope, which keeps its slug and text: ${jarlLine('decide', slug, '--applies-to', '<selectors>', '--by', '<who>')}`);
   }
   for (const old of flags.supersedes === undefined ? [] : [].concat(flags.supersedes).flatMap((v) => String(v).split(',')).map((x) => x.trim()).filter(Boolean)) {
     const open = issuesNaming(root, old);

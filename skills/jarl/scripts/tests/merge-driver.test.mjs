@@ -111,7 +111,7 @@ test('a loop out of git gets no merge setup', () => {
 
 function twoBranchesDecide(r, onB, onMain) {
   r.jarl('init', 'goal', '--committed');
-  r.jarl('decide', 'base-ruling', 'The ruling both start from.');
+  r.jarl('decide', '--applies-to', 'loop', 'base-ruling', 'The ruling both start from.');
   r.commit('base');
   r.g('checkout', '-q', '-b', 'b');
   onB();
@@ -124,7 +124,7 @@ function twoBranchesDecide(r, onB, onMain) {
 test('git merge with the -c settings: both sides\' rulings and journal lines are kept, no conflict', () => {
   const r = repo();
   try {
-    twoBranchesDecide(r, () => r.jarl('decide', 'from-b', 'Side b rules this.'), () => r.jarl('decide', 'from-main', 'Side main rules that.'));
+    twoBranchesDecide(r, () => r.jarl('decide', '--applies-to', 'loop', 'from-b', 'Side b rules this.'), () => r.jarl('decide', '--applies-to', 'loop', 'from-main', 'Side main rules that.'));
     const m = r.merge('b', settings());
     assert.equal(m.status, 0, m.stderr);
     const text = decisionsOf(r.dir);
@@ -144,8 +144,8 @@ test('git merge with the -c settings: two branches superseding one ruling stop o
   const r = repo();
   try {
     twoBranchesDecide(r,
-      () => r.jarl('decide', 'from-b', 'Side b replaces it.', '--supersedes', 'base-ruling'),
-      () => r.jarl('decide', 'from-main', 'Side main replaces it.', '--supersedes', 'base-ruling'));
+      () => r.jarl('decide', '--applies-to', 'loop', 'from-b', 'Side b replaces it.', '--supersedes', 'base-ruling'),
+      () => r.jarl('decide', '--applies-to', 'loop', 'from-main', 'Side main replaces it.', '--supersedes', 'base-ruling'));
     const m = r.merge('b', settings());
     assert.notEqual(m.status, 0);
     assert.match(m.stderr, /base-ruling is superseded on both sides/);
@@ -159,7 +159,7 @@ test('git merge with the -c settings: two branches superseding one ruling stop o
 test('an attribute naming a driver nobody defined gives git\'s own markers, never a union', () => {
   const r = repo();
   try {
-    twoBranchesDecide(r, () => r.jarl('decide', 'from-b', 'B.'), () => r.jarl('decide', 'from-main', 'M.'));
+    twoBranchesDecide(r, () => r.jarl('decide', '--applies-to', 'loop', 'from-b', 'B.'), () => r.jarl('decide', '--applies-to', 'loop', 'from-main', 'M.'));
     r.g('config', '--local', '--remove-section', 'merge.jarl-decisions');
     const m = r.merge('b');
     assert.notEqual(m.status, 0);
@@ -170,7 +170,7 @@ test('an attribute naming a driver nobody defined gives git\'s own markers, neve
 test('a driver configured whose script is gone falls back to markers instead of keeping ours alone', () => {
   const r = repo();
   try {
-    twoBranchesDecide(r, () => r.jarl('decide', 'from-b', 'B.'), () => r.jarl('decide', 'from-main', 'M.'));
+    twoBranchesDecide(r, () => r.jarl('decide', '--applies-to', 'loop', 'from-b', 'B.'), () => r.jarl('decide', '--applies-to', 'loop', 'from-main', 'M.'));
     const m = r.merge('b', settings(decisionsDriverCommand(process.execPath, join(r.dir, 'gone', 'jarl.mjs'))));
     assert.notEqual(m.status, 0);
     const text = decisionsOf(r.dir);
@@ -218,7 +218,7 @@ test('the driver command runs a runtime and a script whose paths hold a space, a
     copyFileSync(process.execPath, runtime);
     const scripts = join(away, "jarl skill's $1");
     cpSync(dirname(SCRIPT), scripts, { recursive: true, filter: (p) => !/[\\/](tests|node_modules)$/.test(p) });
-    twoBranchesDecide(r, () => r.jarl('decide', 'from-b', 'B.'), () => r.jarl('decide', 'from-main', 'M.'));
+    twoBranchesDecide(r, () => r.jarl('decide', '--applies-to', 'loop', 'from-b', 'B.'), () => r.jarl('decide', '--applies-to', 'loop', 'from-main', 'M.'));
     const m = r.merge('b', settings(decisionsDriverCommand(runtime, join(scripts, 'jarl.mjs'))));
     assert.equal(m.status, 0, m.stderr);
     const text = decisionsOf(r.dir);
@@ -231,7 +231,7 @@ test('the driver command runs a runtime and a script whose paths hold a space, a
 test('the driver never exits 0 without writing — a clean merge leaves the merged rulings in the file', () => {
   const r = repo();
   try {
-    twoBranchesDecide(r, () => r.jarl('decide', 'from-b', 'B.'), () => r.jarl('decide', 'from-main', 'M.'));
+    twoBranchesDecide(r, () => r.jarl('decide', '--applies-to', 'loop', 'from-b', 'B.'), () => r.jarl('decide', '--applies-to', 'loop', 'from-main', 'M.'));
     const before = decisionsOf(r.dir);
     const m = r.merge('b', settings());
     assert.equal(m.status, 0, m.stderr);

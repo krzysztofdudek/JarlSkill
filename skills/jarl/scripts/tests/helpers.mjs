@@ -54,7 +54,10 @@ export function skillLines() {
 export const TEST_WRITER = 'test-writer';
 export const TEST_MODEL = 'test-model';
 export const TEST_WORKER = 'test-worker';
-export function withNames(args, { bare = false } = {}) {
+function defaultKind(root) {
+  try { return root ? R.loadProfile(root).kindDefault : R.DEFAULT_PROFILE.kindDefault; } catch { return R.DEFAULT_PROFILE.kindDefault; }
+}
+export function withNames(args, { bare = false, root } = {}) {
   if (bare) return args;
   const words = args.map(String);
   const stop = words.indexOf('--');
@@ -63,11 +66,14 @@ export function withNames(args, { bare = false } = {}) {
   const cmd = call.cmd;
   if (cmd === undefined || !J.MUTATING.has(cmd)) return args;
   const has = (flag) => call.flags.some(([k]) => k === flag);
-  if (cmd === 'goal' && !has('set')) return args;
+  if (cmd === 'goal' && !has('set') && !has('paragraph')) return args;
   const add = [];
   // The writes that name a judgement (who ruled, answered, took back or ticked) name it themselves, as they always did.
   if (!['decide', 'answer', 'retract', 'tick', 'review'].includes(cmd) && !has('by')) add.push('--by', cmd === 'set' ? 'jarl' : TEST_WRITER);
   // A lease names its worker; a move that restates a lease is written with its own --worker, or bare.
+  // A filing names its kind (a finding outside a reviewed issue too): the one the loop's profile would take, so a test that
+  // does not name one files what it always did.
+  if ((cmd === 'new' && !has('template')) || (cmd === 'review' && has('outside'))) if (!has('kind')) add.push('--kind', defaultKind(root ?? call.flags.find(([k]) => k === 'root')?.[1]));
   const leasing = cmd === 'set' && call.args[1] === 'in-progress' && !has('header');
   if (leasing && !has('worker') && !has('model')) add.push('--worker', TEST_WORKER);
   const leases = leasing || (cmd === 'set' && has('worker'));
@@ -84,7 +90,7 @@ export function withNames(args, { bare = false } = {}) {
 // One call runs inside this process (tests/in-process.mjs), the same code a process would run, unless it gives an
 // environment or a timeout of its own or `real`: then it is a process.
 export function spawnJarl(root, args, { env, timeout = SPAWN_TIMEOUT, bare = false, real = false } = {}) {
-  const words = [...withNames(args, { bare }), '--root', root];
+  const words = [...withNames(args, { bare, root }), '--root', root];
   if (!real && env === undefined && timeout === SPAWN_TIMEOUT) return runInProcess(words);
   return spawnSync(process.execPath, [SCRIPT, ...words], { encoding: 'utf8', timeout, env: { ...process.env, ...env } });
 }

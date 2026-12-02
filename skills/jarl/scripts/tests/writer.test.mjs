@@ -80,7 +80,7 @@ test('the MCP tools take the writer per call, and the server keeps no name of it
   for (const c of MUTATING) assert.ok(tools[mcp.toolName(c)].inputSchema.properties.by, c);
   const root = loop();
   const env = { JARL_BY: 'server', JARL_WRITER: 'server', JARL_AS: 'server', USER: 'server' };
-  mcp.callTool('jarl_new', { by: 'test-writer', title: 'one', files: 'a.mjs', root }, env);
+  mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 'one', files: 'a.mjs', root }, env);
   mcp.callTool('jarl_log', { by: 'w-a', text: 'first', root }, env);
   mcp.callTool('jarl_log', { by: 'w1', text: 'named', root }, env);
   mcp.callTool('jarl_log', { by: 'w-b', text: 'again', root }, env);

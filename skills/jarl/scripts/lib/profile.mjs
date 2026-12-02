@@ -370,6 +370,8 @@ function makeProfile({ name, statuses, initial, fields = [], sections = [], acce
     models,
     statuses: statuses.map(([s]) => s),
     kinds, kindDefault: kind && kind.default ? kind.default : kinds[0],
+    // Whether the profile names the default kind itself: only then may an issue be filed at the command line without one.
+    kindDeclared: Boolean(kind && kind.default),
     // Whether the built-in promise and wait hold here, and the kept kind an issue's kind is (null for any other, and
     // for every kind of a loop where they are off: a kind of the profile's own named wait is its own).
     tree, kept, keptKind: (k) => (kept && KEPT_KINDS.includes(k) ? k : null),

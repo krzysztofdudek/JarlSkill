@@ -343,8 +343,10 @@ function pathTo(root, main) {
 // What a person or a tool gives for a repository — a name, a checkout, a worktree of it or a file inside it — reduced to
 // its main checkout through git's list of worktrees: { main, name, value, note }. `value` is what Repo stores: the name
 // when the checkout sits where the convention looks for it, else the path (with a note saying why, so two repositories
-// that share a directory name stay apart). Writes nothing.
-export function repoFromInput(root, raw) {
+// that share a directory name stay apart). With `absent`, a name with nothing at its place on this machine is read as that
+// name, { main: null }, with a note that says where its checkout goes: the record holds the name, and a loop shared between
+// machines names repositories that are checked out on another one. Writes nothing.
+export function repoFromInput(root, raw, { absent = false } = {}) {
   need(typeof raw === 'string' && raw.trim() !== '', '--repo takes a repository: its name, its checkout, a worktree of it or a file inside it', () => ({ flag: '--repo', value: '<name-or-path>' }));
   const given = portablePath(raw.trim());
   need(!/[\r\n]/.test(given) && !given.includes(' · '), `--repo ${JSON.stringify(given)} is on more than one line or holds the log's separator: a repository is one name or one path`, () => ({ replace: String(given), value: '<name-or-path>' }));
@@ -356,6 +358,7 @@ export function repoFromInput(root, raw) {
   // there is refused, never read as the repository around it.
   let kind = null;
   try { const st = statSync(spelled); kind = st.isDirectory() ? 'dir' : st.isFile() ? 'file' : null; } catch { kind = null; }
+  if (kind === null && word && absent) return { main: null, name: given, value: given, note: `${nameFix(root, given)}; the name is recorded, and it is declared by the first such write on a machine that has its checkout` };
   need(kind !== null || word, `not a git repository: ${echoWord(spelled)} does not exist (--repo ${JSON.stringify(given)}) — give the repository's name, its checkout, a worktree of it or a file inside it`, () => ({ replace: String(given), value: '<name-or-path>' }));
   const isDir = kind === 'dir';
   const inside = isDir ? spelled : kind === 'file' ? dirname(spelled) : spelled;
@@ -402,22 +405,22 @@ function notedPath(root, main, reason) {
   });
 }
 // The values of a --repo list (one name or path, or several as one comma list), each read by repoFromInput.
-function repoList(root, v) {
+function repoList(root, v, opts) {
   need(typeof v === 'string', '--repo takes one name or path, or several as one comma list', () => ({ flag: '--repo', value: '<name-or-path>' }));
   const items = splitList(v);
   need(items.length, '--repo needs a name or a path', () => ({ flag: '--repo', value: '<name-or-path>' }));
-  return items.map((item) => repoFromInput(root, item));
+  return items.map((item) => repoFromInput(root, item, opts));
 }
 
 // The names among the repositories read from a --repo list are declared (once).
 function commitRepoNames(root, picked) {
   // A path whose note is said now is logged with its reason, so the note is not said again for it.
   const said = picked.filter((p) => !p.name && p.note);
-  if (!picked.some((p) => p.name) && !said.length) return;
+  if (!picked.some((p) => p.main && p.name) && !said.length) return;
   withLock(root, () => {
     if (said.length) appendLogLines(root, said.map((p) => pathNotedLine(p.value, p.reason)));
-    if (!picked.some((p) => p.name)) return;
-    for (const p of picked) if (p.name && declareRepo(root, p.name, p.main) === 'no-base') p.note =`${p.name} has no branch checked out, so it is declared with no base — name one with ${jarlLine('base', p.name, '<branch>')}`;
+    if (!picked.some((p) => p.main && p.name)) return;
+    for (const p of picked) if (p.main && p.name && declareRepo(root, p.name, p.main) === 'no-base') p.note =`${p.name} has no branch checked out, so it is declared with no base — name one with ${jarlLine('base', p.name, '<branch>')}`;
   });
 }
 
@@ -473,6 +476,14 @@ function declareRepo(root, name, main) {
   return base === null ? 'no-base' : true;
 }
 
+// Takes the declaration of `name` out of .jarl/repos.md; the log line holds why and what it declared, so nothing is lost.
+export function retractDeclaration(root, name, why) {
+  const known = declaredRepos(root);
+  appendLog(root, `repo ${name} declaration retracted · ${why} · was ${declarationText(known.get(name))}`);
+  known.delete(name);
+  writeDeclarations(root, [...known.values()]);
+}
+
 // base <name> <branch>: changes the base of a declared repository, with a log line that says what it was.
 export function cmdRepoBase(root, name, branch) {
   need(name !== undefined && branch !== undefined, 'base takes a repository name and a branch', () => [...(name === undefined ? [{ arg: 0, value: '<name>' }] : []), { arg: 1, value: '<branch>' }]);
@@ -501,7 +512,7 @@ export function repoIdentity(root, name) {
   const declared = declaredRepos(root).get(name);
   const { path } = repoPlace(root, name);
   const out = { name, state: 'undeclared', path, roots: declared ? declared.roots : null, found: null, notes: [] };
-  if (!declared) return out;
+  if (!declared) { try { repoOf(root, name); return out; } catch { return { ...out, fix: nameFix(root, name) }; } }
   try { repoOf(root, name); } catch (e) { return { ...out, state: 'missing', fix: nameFix(root, name), notes: [String(e.message)] }; }
   const found = rootsOf(path, declared.base && git(path, ['rev-parse', '--verify', '--quiet', `${declared.base}^{commit}`]) !== null ? declared.base : 'HEAD');
   const origin = originSpelling(git(path, ['remote', 'get-url', 'origin']));
@@ -528,13 +539,20 @@ export function needRightCheckouts(root, values) {
 // Why nothing may be deleted in the checkout `repo`, or null: it stands under a name (one of `values`) whose root commits
 // were not compared and found equal. A checkout that is unverified (shallow, or declared from a shallow one), another
 // repository, or under an undeclared name keeps everything.
-export function whyNotDeletable(root, repo, values) {
+// An undeclared name is followed by the write that declares it, on the first of `issues` that names it, and by `again`, the
+// call that removes what was kept once it is declared.
+export function whyNotDeletable(root, repo, values, issues = [], again = null) {
   for (const value of new Set(values)) {
     if (repoValueKind(root, value) !== 'name' || canonical(repoPlace(root, value).path) !== canonical(repo)) continue;
     const found = repoIdentity(root, value);
-    if (found.state !== 'verified') return `the checkout under the name ${value} is ${found.state === 'mismatch' ? 'another repository' : `not verified as that repository (${found.state}${found.notes.length ? `: ${found.notes[0]}` : ''})`}, so nothing is deleted in it`;
+    const naming = found.state === 'undeclared' ? issues.find((i) => reposNamed(i).includes(value)) : null;
+    if (found.state !== 'verified') return `the checkout under the name ${value} is ${found.state === 'mismatch' ? 'another repository' : `not verified as that repository (${found.state}${found.notes.length ? `: ${found.notes[0]}` : ''})`}, so nothing is deleted in it${naming ? `; ${declaringWrite(naming)}${again ? `, and after it, ${again}` : ''}` : ''}`;
   }
   return null;
+}
+// A name recorded where its checkout was not is declared by writing the issue's Repo again where the checkout is.
+export function declaringWrite(issue) {
+  return `writing the Repo of ${issue.id} again declares it: ${jarlLine('field', issue.id, 'Repo', fieldText(issue.fields.repo), '--by', hole('<who>'))}`;
 }
 
 // ---- where the repositories and the worktree of a lease are on this machine

@@ -68,6 +68,8 @@ export function cmdReview(root, rawIds, verdict, findings, flags = {}) {
   const followUps = outsideFindings(flags['follow-up'], FOLLOW_UP);
   need(verdict === 'approve' || !followUps.length, '--follow-up goes with approve: it files a finding that blocks nothing as a new issue, and a finding that blocks the acceptance is a changes verdict and a round', () => [{ drop: '--follow-up' }, { arg: 1, value: hole('<verdict>') }]);
   need(flags.field === undefined || outside.length || followUps.length, '--field names a field of the issues --outside files, and the call gives no --outside', () => ({ drop: '--field' }));
+  need(flags.kind === undefined || outside.length || followUps.length, '--kind names the kind of the issues --outside files, and the call gives no --outside', () => ({ drop: '--kind' }));
+  if (outside.length || followUps.length) needOutsideKind(loadProfile(root), flags, outside.length ? OUTSIDE : FOLLOW_UP);
   // The model the call named stays in every form it is refused with.
   const withModel = flags.model !== undefined ? [{ flag: '--model', value: hole('<model-id>') }] : [];
   if (verdict === 'changes') {
@@ -268,8 +270,18 @@ function outsideFindings(raw, kind = OUTSIDE) {
 }
 // The most of a finding's first line a title keeps; the finding is the issue's What, whole.
 const OUTSIDE_TITLE_CHARS = 100;
+// The kind of the issues --outside files is a kind of the work of the loop, as new names it: never a promise or a wait, and
+// at the command line given with --kind unless the profile declares a default kind.
+function needOutsideKind(profile, flags, kind = OUTSIDE) {
+  const work = profile.kinds.filter((k) => !profile.keptKind(k));
+  const fix = () => ({ flag: '--kind', value: hole('<kind>') });
+  need(flags.kind !== undefined || flags.caller !== 'cli' || profile.kindDeclared, `${kind.what} is filed with the kind of the work, --kind, one of: ${work.join(', ')} — nothing was written`, fix);
+  need(!profile.keptKind(flags.kind), `--kind ${flags.kind}: a finding is work, never a promise or a wait — file one of those with ${jarlLine('new', '<title>', '--kind', flags.kind)}`, fix);
+  need(flags.kind === undefined || work.includes(flags.kind), `--kind must be one of: ${work.join(', ')} (got "${flags.kind}")`, fix);
+}
+
 // The fixes of a filing's refusal that are also fixes of the review: a field of the profile (--field) and the loop's root.
-const REVIEW_TAKES = new Set(['--field', '--root']);
+const REVIEW_TAKES = new Set(['--field', '--kind', '--root']);
 // One finding outside the reviewed issues, filed as a new issue (Found by the reviewer, Where the review of the reviewed
 // issues, ruling outside-finding-found-by-reviewer-where-names-the-review): its title the finding's first line, its What
 // the finding, the fields the review's --field gives (a field the profile defaults takes its default), and the Repo the
@@ -281,7 +293,7 @@ function fileOutside(root, issues, by, o, flags, withModel, dry, number) {
   const first = o.text.split('\n')[0].trim();
   const title = first.length > OUTSIDE_TITLE_CHARS ? `${first.slice(0, OUTSIDE_TITLE_CHARS - 1)}…` : first;
   const source = o.followUp ? { source: issues.map((i) => `review-of-${i.id}#${newIssueKey(stamp())}`).join(',') } : {};
-  const opts = { what: o.text, 'found-by': by, where: `the review of ${issues.map((i) => i.id).join(', ')}`, ...source, ...(flags.field !== undefined ? { field: flags.field } : {}) };
+  const opts = { ...(flags.kind !== undefined ? { kind: flags.kind } : {}), what: o.text, 'found-by': by, where: `the review of ${issues.map((i) => i.id).join(', ')}`, ...source, ...(flags.field !== undefined ? { field: flags.field } : {}) };
   const from = { dry, repoOf: issues.map((i) => i.file), ...(dry ? { number } : {}) };
   if (!dry) return { id: cmdNew(root, title, opts, from).id, first };
   try { cmdNew(root, title, opts, from); } catch (e) {

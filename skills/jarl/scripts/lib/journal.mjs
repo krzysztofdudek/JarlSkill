@@ -245,6 +245,32 @@ function markDecision(root, slug, line, { text: given } = {}) {
   return undefined;
 }
 
+// The scope of a ruling written in place: its **Applies to:** line rewritten, or, on a ruling with none, added as the first
+// line of its closing block, after Waives review. The ruling's text and its other fields stay as they are.
+export function setAppliesTo(root, slug, value) {
+  const path = decisionsPath(jarlDir(root));
+  const lines = readText(path).split('\n');
+  const at = lines.findIndex((l) => { const h = DECISION_HEAD.exec(l); return h && h[2] === slug; });
+  need(at !== -1, `no ruling ${slug} in ${DECISIONS_FILE}`, () => ({ replace: slug, value: '<a-ruling>' }));
+  let end = lines.findIndex((l, n) => n > at && l.startsWith('## '));
+  if (end === -1) end = lines.length;
+  while (end - 1 > at && lines[end - 1].trim() === '') end -= 1;
+  let cut = end;
+  while (cut - 1 > at && (lines[cut - 1].trim() === '' || DECISION_META.test(lines[cut - 1]))) cut -= 1;
+  const fieldAt = (name) => lines.findIndex((l, n) => n >= cut && n < end && DECISION_META.exec(l)?.[1] === name);
+  const line = `**Applies to:** ${fieldText(value)}`;
+  const scope = fieldAt('Applies to');
+  if (scope !== -1) lines[scope] = line;
+  else {
+    const meta = lines.slice(cut, end).map((l, k) => ({ field: DECISION_META.exec(l)?.[1], n: cut + k })).filter((m) => m.field);
+    const after = meta.find((m) => m.field !== 'Waives review');
+    if (after) lines.splice(after.n, 0, line);
+    else if (meta.length) lines.splice(end, 0, line);
+    else lines.splice(end, 0, '', line);
+  }
+  writeAtomic(path, lines.join('\n'));
+}
+
 // The slugs a --supersedes names, in the order given, each once: one slug, a comma list or the flag repeated. Null where none
 // is given.
 export function supersedesList(raw) {
@@ -257,7 +283,7 @@ export function supersedesList(raw) {
 export function needNewRuling(root, slug, supersedes) {
   need(typeof slug === 'string' && SLUG_RE.test(slug), `a ruling's slug is letters, digits and . _ - (starting with a letter or digit, at most 80 characters) — not "${slug}"`, () => ({ arg: 0, value: '<slug>' }));
   const all = loadDecisions(root);
-  need(!all.some((d) => d.slug === slug), `duplicate slug: ${slug} — a ruling that replaces it takes a new slug and --supersedes ${slug}`, () => ({ arg: 0, value: hole('<a-new-slug>') }));
+  need(!all.some((d) => d.slug === slug), `duplicate slug: ${slug} — a ruling that replaces it takes a new slug and --supersedes ${slug}; to give it a scope, leave the text out: ${jarlLine('decide', slug, '--applies-to', '<selectors>', '--by', '<who>')}`, () => ({ arg: 0, value: hole('<a-new-slug>') }));
   const list = supersedesList(supersedes);
   if (list === null) return;
   need(list.length > 0 && list.every((x) => typeof x === 'string' && SLUG_RE.test(x) && x !== slug), '--supersedes names the slug of an earlier ruling, or several of them', () => ({ flag: '--supersedes', value: '<slug>' }));
@@ -472,6 +498,33 @@ export function cmdGoalSet(root, text) {
   writeAtomic(goalPath(dir), next.text);
   appendLog(root, `goal line ${next.replaced ? 'changed' : 'added'} · ${next.shown}${next.replaced ? ` · was ${noSeparators(next.was)}` : ''}`);
   return { shown: next.shown, replaced: next.replaced, was: next.replaced ? next.was : null, unchanged: false };
+}
+// goal --paragraph "<text>": the goal's paragraph, the one every resume and brief opens with, replaced. The paragraph is the
+// first run of lines after the heading and before the first section, blank line or machine line; the format mark, the
+// machine lines and the sections stay as they are. The log line holds the paragraph's first line and the first line of the
+// one it replaced.
+export function cmdGoalParagraph(root, text) {
+  const dir = jarlDir(root);
+  const old = readGoal(dir);
+  need(old !== null, 'the loop has no goal: open it with init "<goal>"', () => (['jarl.mjs', 'init', '<goal>']));
+  const given = String(text ?? '').replace(/\r\n?/g, '\n').trim().split('\n').map((l) => l.trimEnd());
+  need(given.join('').trim(), 'goal --paragraph needs the text of the paragraph', () => ({ flag: '--paragraph', value: hole('<goal-paragraph>') }));
+  need(given.every((l) => l.trim()), 'goal --paragraph takes one paragraph: a blank line in it is refused', () => ({ flag: '--paragraph', value: hole('<goal-paragraph>') }));
+  need(!given.some((l) => l.startsWith('#')), 'goal --paragraph takes the paragraph alone: a heading in it is refused', () => ({ flag: '--paragraph', value: hole('<goal-paragraph>') }));
+  need(!given.some((l) => goalLineOf(l) || l.trim() === FORMAT_MARK), 'goal --paragraph takes the paragraph alone: a machine line is set with goal --set', () => ['jarl.mjs', 'goal', '--set', hole('<machine-line>')]);
+  const lines = old.replace(/\r\n?/g, '\n').split('\n');
+  const head = lines.findIndex((l, i) => i > 0 && l.startsWith('#'));
+  const region = head === -1 ? lines.length : head;
+  const isText = (l) => l.trim() && !goalLineOf(l) && l.trim() !== FORMAT_MARK;
+  let start = lines.findIndex((l, i) => i > 0 && i < region && l.trim());
+  if (start !== -1 && !isText(lines[start])) start = -1;
+  const end = start === -1 ? -1 : lines.findIndex((l, i) => i > start && (!l.trim() || l.startsWith('#') || !isText(l)));
+  const was = start === -1 ? [] : lines.slice(start, end === -1 ? lines.length : end);
+  if (was.join('\n') === given.join('\n')) return { shown: given[0], was: given[0], unchanged: true, added: false };
+  const next = start === -1 ? [lines[0], '', ...given, ...lines.slice(1)] : [...lines.slice(0, start), ...given, ...(end === -1 ? [] : lines.slice(end))];
+  writeAtomic(goalPath(dir), next.join('\n'));
+  appendLog(root, `goal paragraph ${start === -1 ? 'added' : 'changed'} · ${noSeparators(given[0])}${start === -1 ? '' : ` · was ${noSeparators(was[0])}`}`);
+  return { shown: given[0], was: start === -1 ? null : was[0], unchanged: false, added: start === -1 };
 }
 // The Range line goal --set writes: one that parses and shares no number with another declared range, and that keeps the
 // numbers of this checkout's issue files where they are: the ones the range held stay in it, and it takes in none filed

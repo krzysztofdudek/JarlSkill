@@ -3,6 +3,7 @@
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { PROMISE_KIND, fieldText, hole, jarlLine, need, refuse } from './base.mjs';
+import { unscopedRulings } from './rules.mjs';
 import { carryingOwnersWords, needNoOwnersWords } from './owner.mjs';
 import { git } from './git.mjs';
 import { jarlDir, stamp } from './where.mjs';
@@ -562,6 +563,8 @@ function statusOf(root, loop, flags) {
   const parents = parentChecks(loop, issues);
   if (parents.length) c.parents = parents;
   c.check = checkState(loop);
+  const unscoped = unscopedRulings(loop).length;
+  if (unscoped) c.unscopedRulings = unscoped;
   return c;
 }
 export const STATUS_BY = ['repo', 'tag', 'kind', 'prio'];

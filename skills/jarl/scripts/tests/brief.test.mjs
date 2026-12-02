@@ -97,7 +97,7 @@ test('brief <id> --role reviewer carries the rules of the reviewer, of the round
   assert.match(text, /\n## Findings of the reviews that sent it back \(1\)\n- \d{4}-\d{2}-\d{2} · by rev1 \(fresh\) — Important: the count is off by one on the last page\.\n {2}Minor: the name/);
   assert.ok(text.includes('end of the finding.'));
   assert.match(text, /\n## Proof to re-run\n- 3 line 1 \[read\]|\n## Proof to re-run\n- \(no test, check or compare line\)/);
-  assert.match(text, /\n## Commands\n- the verdict, as the last step \(with `--outside "<finding-outside-the-issue>"` for each finding outside the issue, filed as a new issue, never a reason for changes\): [^\n]*jarl\.mjs review 3 "<verdict>" "<findings-with-a-severity>" --by "<reviewer>" --model "<model-id>"\n/);
+  assert.match(text, /\n## Commands\n- the verdict, as the last step \(with `--outside "<finding-outside-the-issue>"` for each finding outside the issue and `--kind <kind>` for the kind of their work, each filed as a new issue, never a reason for changes\): [^\n]*jarl\.mjs review 3 "<verdict>" "<findings-with-a-severity>" --by "<reviewer>" --model "<model-id>"\n/);
   // A done issue keeps its reviewer's brief; its worker's says it starts once reopened.
   jarl(root, 'review', '3', 'approve', '--by', 'rev2', FINDINGS);
   jarl(root, 'merged', '3', '--sha', 'abc1234');

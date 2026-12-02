@@ -105,6 +105,7 @@ function baseNote(cmd, field) {
   if (field === 'by' && AUTHOR_REQUIRED[cmd]) return `Required: ${AUTHOR_REQUIRED[cmd]}.`;
   if (field === 'ids' || (field === 'id' && LIST_ID_COMMANDS.has(cmd))) return IDS_FIELD;
   if (field === 'id' && cmd === 'answer') return ANSWER_ID_FIELD;
+  if (cmd === 'round' && field === 'findings') return 'Deprecated: the same count as finding-count, the current name, which is the one to give.';
   if (cmd === 'field' && field === 'value') return 'The value of the part, one text: a comma list for a list field (Tags, Files, Repo, After, Source, Resources), one item per line for Acceptance and Changelog. Left out when clear is set. Example: {"ids": "12", "name": "Tags", "value": "docs,cli", "add": true, "by": "w-12"}';
   if (['name', 'path'].includes(listFieldsOf(cmd)[field])) return LIST_FIELD;
   return undefined;
@@ -122,7 +123,7 @@ const EXAMPLES = {
     text: 'What the reviewer read and found, at least three words, also when nothing is wrong. Example: {"ids": "12", "verdict": "approve", "by": "rev-12", "model": "a-model-id", "text": "Read the diff and the acceptance: every line holds."}',
   },
   decide: {
-    supersedes: 'The slug of the ruling this one replaces, or a list of the slugs of several, which the record then marks as superseded. Example: {"slug": "subagents-again", "text": "Use fresh reviewers again.", "by": "jarl", "supersedes": ["no-subagents"]}',
+    supersedes: 'The slug of the ruling this one replaces, or a list of the slugs of several, which the record then marks as superseded. Example: {"slug": "subagents-again", "text": "Use fresh reviewers again.", "by": "jarl", "applies-to": "role reviewer", "supersedes": ["no-subagents"]}',
   },
   decisions: {
     live: 'true lists only the rulings still in force, those no later ruling supersedes. Example: {"live": true}',

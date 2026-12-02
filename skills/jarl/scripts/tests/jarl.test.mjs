@@ -364,8 +364,8 @@ test('tags, priority and next respect file overlap', () => {
 test('decide refuses a duplicate slug; close refuses while open, removes when clean', () => {
   const root = repo();
   jarl(root, 'init', 'goal');
-  jarl(root, 'decide', 'no-new-constants', 'every number needs an origin', '--by', 'coordinator');
-  assert.match(refuses(root, 'decide', 'no-new-constants', 'again', '--by', 'coordinator'), /duplicate slug/);
+  jarl(root, 'decide', '--applies-to', 'loop', 'no-new-constants', 'every number needs an origin', '--by', 'coordinator');
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'no-new-constants', 'again', '--by', 'coordinator'), /duplicate slug/);
   jarl(root, 'new', 'thing', '--acceptance', '[read] it works');
   assert.match(refuses(root, 'close'), /still open/);
   jarl(root, 'set', '1', 'dropped', 'out of scope');
@@ -395,7 +395,7 @@ test('tier field, rounds and takeover, asks and answers, handoff, report', () =>
   jarl(root, 'set', '1', 'in-progress', 'raised');
   const h = jarl(root, 'resume');
   assert.match(h, /## In flight \(1\)\n- 1 hard thing/);
-  assert.match(h, /\n1 ruling\(s\) in force: jarl\.mjs decisions --live; resume --as <who> adds the rules that match whoever asks\n/);
+  assert.match(h, /\n1 ruling\(s\) in force: jarl\.mjs decisions --live; resume reads as the jarl, resume --as <who> as whoever asks\n/);
   assert.match(jarl(root, 'decisions', '--live'), / · ask-1 · by owner — \*\*Answer:\*\* yes, keep it · \*\*Question:\*\* keep the old flag\?$/m);
   const rep = jarl(root, 'report');
   assert.doesNotMatch(rep, /Found along the way/, 'the found section is opt-in');
@@ -1142,9 +1142,14 @@ const FLAT = [
   { id: 'jarl-2-B5', kind: 'opportunity', priority: 'low', title: 'no After relation', where: 'jarl.mjs:478', evidence: 'e', proposal: 'p', effort: 'M' },
 ];
 
+// Each finding that names no kind is written as a bug, the kind import gave it before it asked for one: these tests are
+// about the rest of the mapping.
 function findingsDir(json) {
   const dir = mkdtempSync(join(tmpdir(), 'report-2026-09-25-'));
-  writeFileSync(join(dir, 'findings.json'), JSON.stringify(json));
+  const kinded = (f) => (f && typeof f === 'object' && !Array.isArray(f.surviving) && f.kind === undefined ? { ...f, kind: 'bug' } : f);
+  const each = (list) => list.map((f) => (Array.isArray(f?.surviving) ? { ...f, surviving: f.surviving.map(kinded) } : kinded(f)));
+  const written = Array.isArray(json) ? each(json) : json && Array.isArray(json.results) ? { ...json, results: json.results.map((r) => ({ ...r, kept: each(r.kept || []) })) } : json;
+  writeFileSync(join(dir, 'findings.json'), JSON.stringify(written));
   return join(dir, 'findings.json');
 }
 
@@ -1219,10 +1224,11 @@ test('import, a dry run and sources take a findings file whose findings carry ke
   jarl(root, 'init', 'goal');
   const file = fileURLToPath(new URL('./fixtures/findings-with-extra-keys.json', import.meta.url));
   const source = 'core/research/2026-11-03-extra-keys';
-  const dry = JSON.parse(jarl(root, 'import', file, '--source', source, '--dry-run', '--json'));
+  // Two of its findings name no kind, so the import names one.
+  const dry = JSON.parse(jarl(root, 'import', file, '--source', source, '--kind', 'gap', '--dry-run', '--json'));
   assert.deepEqual(dry.filed.map((f) => f.finding), ['jarl-fr-1c239812', 'check-fill-lock-F1', 'GF-1']);
   assert.equal(JSON.parse(jarl(root, 'list', '--all', '--json')).length, 0, 'a dry run files nothing');
-  const out = JSON.parse(jarl(root, 'import', file, '--source', source, '--json'));
+  const out = JSON.parse(jarl(root, 'import', file, '--source', source, '--kind', 'gap', '--json'));
   assert.equal(out.filed.length, 3);
   assert.match(jarl(root, 'import', file, '--source', source), /filed 0 · already filed 3/);
   assert.match(jarl(root, 'sources', file, '--source', source), /^core\/research\/2026-11-03-extra-keys · 3 finding\(s\) · 3 filed/m);
@@ -1295,12 +1301,12 @@ test('After holds an issue out of next and counts it as waiting; decide --settle
   jarl(root, 'field', '5', 'After', '--clear');
   assert.equal(JSON.parse(jarl(root, 'show', '5', '--json')).fields.after, undefined);
   // A ruling names what it settles: the ruling goes into each issue's evidence, the status stays.
-  assert.match(jarl(root, 'decide', 'numbers', 'the core ships on one number', '--settles', '4', '--by', 'coordinator'), /decided numbers · by coordinator · written into 4/);
+  assert.match(jarl(root, 'decide', '--applies-to', 'loop', 'numbers', 'the core ships on one number', '--settles', '4', '--by', 'coordinator'), /decided numbers · by coordinator · applies to loop · written into 4/);
   const four = JSON.parse(jarl(root, 'show', '4', '--json'));
   assert.equal(four.status, 'open');
   assert.match(four.sections.evidence, /Ruling numbers \(by coordinator\): the core ships on one number/);
-  assert.match(readFileSync(join(root, '.jarl', 'decisions.md'), 'utf8'), /the core ships on one number\n\n\*\*Settles:\*\* 4/);
-  assert.match(refuses(root, 'decide', 'other', 'x', '--settles', '4,77', '--by', 'coordinator'), /no such issue: 77/);
+  assert.match(readFileSync(join(root, '.jarl', 'decisions.md'), 'utf8'), /the core ships on one number\n\n\*\*Applies to:\*\* loop\n\*\*Settles:\*\* 4/);
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'other', 'x', '--settles', '4,77', '--by', 'coordinator'), /no such issue: 77/);
   assert.doesNotMatch(readFileSync(join(root, '.jarl', 'decisions.md'), 'utf8'), /other/, 'a refused ruling writes nothing');
 });
 
@@ -1335,7 +1341,7 @@ test('done: a ruling, a drop reason or a free-text note alone is not evidence; a
   const root = repo();
   jarl(root, 'init', 'goal');
   jarl(root, 'new', 'settled', '--acceptance', '[test] npm test passes', '--acceptance', '[read] docs say so');
-  jarl(root, 'decide', 'rule', 'keep it', '--settles', '1', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'rule', 'keep it', '--settles', '1', '--by', 'coordinator');
   jarl(root, 'review', '1', 'approve', '--by', 'rev', FINDINGS);
   assert.match(refuses(root, 'set', '1', 'done', 'x'), /line 1 \[test\] unproved/, 'a ruling is no row');
   jarl(root, 'evidence', '1', 'merged abc');
@@ -1511,7 +1517,7 @@ test('check --branch refuses a branch no issue holds, and says how many commits 
   jarl(root, 'new', 'one', '--acceptance', '[read] it works', '--files', 'a.txt');
   git('git checkout -q -b feature && echo more >> a.txt && git commit -qam work && git checkout -q main');
   const msg = refuses(root, 'scope', '--branch', 'feature', '--base', 'main');
-  assert.match(msg, /^no issue records branch feature: it carries 1 commit\(s\) beyond main and no issue holds it \(work without an issue\) — file the issue, then set it in-progress --branch feature\njarl\.mjs new "<what-the-branch-does>" --tier "<tier>" --by "<who>"\njarl\.mjs set "<the-id-new-prints>" in-progress "<why>" --branch feature --by "<who>"\njarl\.mjs scope --branch "<worker-branch>" --base "<base-branch>"\n$/);
+  assert.match(msg, /^no issue records branch feature: it carries 1 commit\(s\) beyond main and no issue holds it \(work without an issue\) — file the issue, then set it in-progress --branch feature\njarl\.mjs new "<what-the-branch-does>" --kind "<kind>" --tier "<tier>" --by "<who>"\njarl\.mjs set "<the-id-new-prints>" in-progress "<why>" --branch feature --by "<who>"\njarl\.mjs scope --branch "<worker-branch>" --base "<base-branch>"\n$/);
   assert.match(refuses(root, 'scope', '--branch', 'jarl/none'), /^no issue records branch jarl\/none — name one/);
 });
 
@@ -1777,10 +1783,10 @@ test('decide --by owner with no question in the record prints no notice; --super
   const root = repo();
   jarl(root, 'init', 'goal');
   jarl(root, 'new', 'rewrite the flag handling', '--acceptance', '[read] it works', '--what', 'Follows flag-rule as it stands.');
-  assert.equal(run(root, ['decide', 'quiet-rule', 'The default stays.', '--by', 'owner', '--quote', 'Keep it.']).stderr, '');
-  assert.equal(run(root, ['decide', 'mandate-rule', 'The default stays.', '--by', 'jarl']).stderr, '');
-  jarl(root, 'decide', 'flag-rule', 'Keep the flag.', '--by', 'jarl');
-  const r = run(root, ['decide', 'flag-rule-two', 'Keep the flag, now.', '--by', 'jarl', '--supersedes', 'flag-rule']);
+  assert.equal(run(root, ['decide', '--applies-to', 'loop', 'quiet-rule', 'The default stays.', '--by', 'owner', '--quote', 'Keep it.']).stderr, '');
+  assert.equal(run(root, ['decide', '--applies-to', 'loop', 'mandate-rule', 'The default stays.', '--by', 'jarl']).stderr, '');
+  jarl(root, 'decide', '--applies-to', 'loop', 'flag-rule', 'Keep the flag.', '--by', 'jarl');
+  const r = run(root, ['decide', '--applies-to', 'loop', 'flag-rule-two', 'Keep the flag, now.', '--by', 'jarl', '--supersedes', 'flag-rule']);
   assert.equal(r.status, 0);
   assert.match(r.stderr, /open issues name flag-rule: 1 — rewrite them to flag-rule-two/);
 });
@@ -1972,7 +1978,7 @@ test('free text of an answer, a question and a ruling with any line shape reads 
   for (const [n, s] of samplesOf(45, 30).entries()) {
     const root = repo();
     jarl(root, 'init', 'goal');
-    jarl(root, 'decide', `rule-${n}`, s, '--by', 'jarl');
+    jarl(root, 'decide', '--applies-to', 'loop', `rule-${n}`, s, '--by', 'jarl');
     const d = RECORD.decisions(root).find((x) => x.slug === `rule-${n}`);
     assert.equal(d.ruling, textOf(s), `ruling sample ${n}: ${JSON.stringify(s)}`);
     assert.deepEqual([d.by, d.settles, d.supersedes, d.ratified, d.rejected], ['jarl', [], null, null, null], `ruling sample ${n}`);
@@ -2011,8 +2017,8 @@ test('the supersession notice finds a slug at the end of a sentence and does not
   const ends = ['Obeys flag-rule.', 'Obeys flag-rule,', 'Obeys flag-rule;', 'Obeys flag-rule:', 'Obeys flag-rule!', 'Obeys flag-rule?', 'Obeys "flag-rule"', "Obeys 'flag-rule'", 'Obeys (flag-rule)'];
   ends.forEach((what, n) => jarl(root, 'new', `issue ${n}`, '--acceptance', '[read] it works', '--what', what));
   jarl(root, 'new', 'longer', '--acceptance', '[read] it works', '--what', 'Obeys flag-rule-two and flag-rule.v2 only.');
-  jarl(root, 'decide', 'flag-rule', 'Keep the flag.', '--by', 'jarl');
-  const r = run(root, ['decide', 'flag-rule-two', 'Keep the flag, now.', '--by', 'jarl', '--supersedes', 'flag-rule']);
+  jarl(root, 'decide', '--applies-to', 'loop', 'flag-rule', 'Keep the flag.', '--by', 'jarl');
+  const r = run(root, ['decide', '--applies-to', 'loop', 'flag-rule-two', 'Keep the flag, now.', '--by', 'jarl', '--supersedes', 'flag-rule']);
   assert.match(r.stderr, /open issues name flag-rule: 1, 2, 3, 4, 5, 6, 7, 8, 9 — rewrite them to flag-rule-two/);
   assert.doesNotMatch(r.stderr, /, 10\b/, 'the longer slug is not found');
 });
@@ -2020,7 +2026,7 @@ test('the supersession notice finds a slug at the end of a sentence and does not
 test('decide --by coordinator prints no notice for a ruling that records a choice', () => {
   const root = repo();
   jarl(root, 'init', 'goal');
-  assert.equal(run(root, ['decide', 'default-rule', 'The default stays.', '--by', 'coordinator']).stderr, '');
+  assert.equal(run(root, ['decide', '--applies-to', 'loop', 'default-rule', 'The default stays.', '--by', 'coordinator']).stderr, '');
 });
 
 // ---- the strict readers: every line a parser cannot place is listed, and the readers answer the same without the list
@@ -2090,7 +2096,7 @@ test('the decision reader lists text before the first ruling, a ruling heading t
   const lib = await import(LIB_URL);
   const root = repo();
   jarl(root, 'init', 'goal');
-  jarl(root, 'decide', 'rule-a', 'Keep a.', '--by', 'owner', '--quote', 'Keep a.');
+  jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep a.', '--by', 'owner', '--quote', 'Keep a.');
   const path = join(root, '.jarl', 'decisions.md');
   writeFileSync(path, `${readFileSync(path, 'utf8')}\n## 2026-10-19 rule-b without a dot\n## 2026-10-19 · rule-a\nAgain.\n`);
   const skipped = [];
@@ -2226,8 +2232,8 @@ const verifyOn = (root) => run(root, ['verify']);
 test('verify lists an open issue that cites a ruling a later one supersedes, and not a finished one', () => {
   const root = repo();
   jarl(root, 'init', 'goal');
-  jarl(root, 'decide', 'rule-a', 'Keep a.', '--by', 'jarl');
-  jarl(root, 'decide', 'rule-b', 'Keep b instead.', '--by', 'jarl', '--supersedes', 'rule-a');
+  jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep a.', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'rule-b', 'Keep b instead.', '--by', 'jarl', '--supersedes', 'rule-a');
   jarl(root, 'new', 'open one', '--acceptance', '[read] it works', '--what', 'Obeys rule-a.');
   jarl(root, 'new', 'other one', '--acceptance', '[read] it works', '--what', 'Obeys rule-a.');
   jarl(root, 'set', '2', 'dropped', 'not needed');
@@ -2402,12 +2408,12 @@ const ANOMALIES = [
     const root = plain(); writeFileSync(join(root, '.jarl', 'asks.md'), `# Questions to the user\n\n${bad ? 'stray words\n' : ''}`); return root;
   } },
   { name: 'a slug ruled twice', pattern: /the slug rule-a is ruled twice/, make: (bad) => {
-    const root = plain(); jarl(root, 'decide', 'rule-a', 'Keep a.', '--by', 'jarl');
+    const root = plain(); jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep a.', '--by', 'jarl');
     if (bad) writeFileSync(join(root, '.jarl', 'decisions.md'), `${readFileSync(join(root, '.jarl', 'decisions.md'), 'utf8')}\n## 2026-10-19 · rule-a\nAgain.\n`);
     return root;
   } },
   { name: 'a ruling heading that does not parse', pattern: /a ruling heading does not parse/, make: (bad) => {
-    const root = plain(); jarl(root, 'decide', 'rule-a', 'Keep a.', '--by', 'jarl');
+    const root = plain(); jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep a.', '--by', 'jarl');
     if (bad) writeFileSync(join(root, '.jarl', 'decisions.md'), `${readFileSync(join(root, '.jarl', 'decisions.md'), 'utf8')}\n## 2026-10-19 without a dot\n`);
     return root;
   } },
@@ -2446,7 +2452,7 @@ const ANOMALIES = [
     return hub;
   } },
   { name: 'an open issue that cites a superseded ruling', pattern: /cites the ruling rule-a in What, Why or Acceptance, and rule-b supersedes it/, make: (bad) => {
-    const root = plain(); jarl(root, 'decide', 'rule-a', 'Keep a.', '--by', 'jarl'); jarl(root, 'decide', 'rule-b', 'Keep b instead.', '--by', 'jarl', '--supersedes', 'rule-a');
+    const root = plain(); jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep a.', '--by', 'jarl'); jarl(root, 'decide', '--applies-to', 'loop', 'rule-b', 'Keep b instead.', '--by', 'jarl', '--supersedes', 'rule-a');
     jarl(root, 'new', 'first', '--acceptance', '[read] it works', '--what', bad ? 'Obeys rule-a.' : 'Does one thing.'); return root;
   } },
 ];
@@ -2510,7 +2516,7 @@ test('verify does not flag a Repo that holds a path, and does not resolve it', (
 
 test('verify finds nothing in the ruling fields a composer writes with a ruling', () => {
   const root = plain();
-  jarl(root, 'decide', 'rule-a', 'Keep a.', '--by', 'jarl', '--area', 'gate', '--reach', '3', '--rule', 'gate/x');
+  jarl(root, 'decide', '--applies-to', 'loop', 'rule-a', 'Keep a.', '--by', 'jarl', '--area', 'gate', '--reach', '3', '--rule', 'gate/x');
   const r = verifyOn(root);
   assert.equal(r.status, 0, r.stdout);
   assert.doesNotMatch(r.stdout, /decisions\.md: \d/);

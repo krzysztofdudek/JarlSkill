@@ -193,7 +193,7 @@ function closableWithQuestions(initFlags = []) {
   jarl(root, 'review', '1', 'approve', FINDINGS, '--by', 'jarl', '--model', 'm');
   jarl(root, 'set', '1', 'done', 'fine', '--by', 'jarl');
   jarl(root, 'ask', 'which way?', '--by', 'jarl');
-  jarl(root, 'decide', 'a-call', 'The names stay.', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'a-call', 'The names stay.', '--by', 'jarl');
   jarl(root, 'ask', 'ratify a-call', '--kind', 'ratify', '--by', 'jarl');
   return root;
 }

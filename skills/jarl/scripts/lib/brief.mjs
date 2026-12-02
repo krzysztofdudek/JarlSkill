@@ -341,7 +341,7 @@ function reviewerCommands(ctx, issues, lease) {
   const diffs = lease.branch ? lease.repos.map((r) => ({ what: `the diff in ${r.label}`, command: printCommand(['git', '-C', r.repo, 'diff', `${r.base}...${lease.branch}`], { globals: [] }) })) : [];
   const each = issues.map((i) => ({ forIssue: i.id, what: `a re-run of a line of ${i.id}`, command: tool('evidence', i.id, '--ran', hole('<command>'), '--saw', hole('<what-it-printed>'), '--line', hole('<line-number>'), '--by', hole('<reviewer>')) }));
   return [...diffs, ...each,
-    { what: 'the verdict, as the last step (with `--outside "<finding-outside-the-issue>"` for each finding outside the issue, filed as a new issue, never a reason for changes)', command: verdict },
+    { what: 'the verdict, as the last step (with `--outside "<finding-outside-the-issue>"` for each finding outside the issue and `--kind <kind>` for the kind of their work, each filed as a new issue, never a reason for changes)', command: verdict },
     { what: 'a model below that tier, instead of a verdict', command: tool('ask', hole('<text>'), '--kind', 'escalation', '--issue', issues[0].id, '--by', hole('<reviewer>')) }];
 }
 
@@ -434,7 +434,7 @@ function mergerBrief(root, loop, slice, ctx) {
     { what: 'what the branch may touch', command: tool('scope', hole('<id>'), '--branch', hole('<branch>')) },
     { what: `a green merge${repoFlag.length ? ', one per repository with work, then done' : ''}`, command: tool('merged', hole('<ids>'), '--sha', hole('<sha>'), '--ran', hole('<command>'), '--saw', hole('<what-it-printed>'), ...repoFlag) },
     { what: 'a red, the work\'s fault', command: tool('round', hole('<id>'), hole('<text>')) },
-    { what: 'a red from outside the branch', command: tool('new', hole('<what-is-red>'), '--tier', hole('<tier>')) },
+    { what: 'a red from outside', command: tool('new', hole('<what-is-red>'), '--kind', hole('<kind>'), '--tier', hole('<tier>')) },
     { what: 'a landing on red', command: tool('merged', hole('<ids>'), '--sha', hole('<sha>'), '--red', hole('<another-issue>')) },
     { what: 'closing each issue', command: tool('set', hole('<id>'), 'done', hole('<text>')) },
     { what: 'the in-place commit, its sha printed', command: tool('evidence', hole('<id>'), '--ran', hole('<command>'), '--saw', hole('<what-it-printed>'), '--line', hole('<line-number>')) },

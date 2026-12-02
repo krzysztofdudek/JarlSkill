@@ -3,6 +3,7 @@
 import { existsSync } from 'node:fs';
 import { resolve, dirname, basename, relative, isAbsolute } from 'node:path';
 import { KEPT_KINDS, KINDS, PRIORITIES, Refusal, fieldText, hole, isFix, jarlLine, need, refuse, slugify, splitList } from './base.mjs';
+import { unscopedText } from './rules.mjs';
 import { git } from './git.mjs';
 import { canonical } from './where.mjs';
 import { readText } from './files.mjs';
@@ -120,8 +121,9 @@ export function findingsOf(json, command = 'import') {
       angle: f.angle || null,
       extras: f[EXTRA_KEYS] ?? extraKeysOf(f),
       title: title.length > 140 ? `${title.slice(0, 139)}…` : title,
-      // A finding is work: it is never filed as a promise or a wait, which new files with who holds them.
-      kind: KINDS.includes(kindRaw) && !KEPT_KINDS.includes(kindRaw) ? kindRaw : (KIND_OF[kindRaw] || 'bug'),
+      // A finding is work: it is never filed as a promise or a wait, which new files with who holds them. One with no kind
+      // the mapping reads has none.
+      kind: KINDS.includes(kindRaw) && !KEPT_KINDS.includes(kindRaw) ? kindRaw : (KIND_OF[kindRaw] || null),
       priority: PRIORITIES.includes(prioRaw) ? prioRaw : (PRIO_OF[prioRaw] || '2'),
       where: String(f.where || f.surfaces || ''),
       // Whether the What opens with a label (Claim:, Truth:), which is what tells the issue import files from one written by hand.
@@ -245,9 +247,9 @@ export function cmdImport(root, file, flags) {
   if (flags.tier !== undefined) need(profile.tiers.includes(String(flags.tier)), `--tier must be one of: ${profile.tiers.join(', ')} (got "${flags.tier}")`, () => ({ flag: '--tier', value: hole('<tier>') }));
   // A --field pair is the call's, given once for every finding: a wrong one is refused as the call's own, naming the pair.
   givenFields(profile, flags.field);
-  // A finding's kind is mapped onto the built-in kinds; under a profile with kinds of its own, one it does not
-  // name is filed under the profile's default kind.
-  const findings = profile.declared ? read.map((f) => (profile.kinds.includes(f.kind) && !profile.keptKind(f.kind) ? f : { ...f, kind: profile.kindDefault })) : read;
+  // A finding's kind is mapped onto the built-in kinds; one that is not a kind of the work of this loop takes the default
+  // kind the profile declares, and has none where it declares none.
+  const findings = read.map((f) => (profile.kinds.includes(f.kind) && !profile.keptKind(f.kind) ? f : { ...f, kind: profile.kindDeclared ? profile.kindDefault : null }));
   if (flags.repo !== undefined) repoList(root, flags.repo);
   if (flags.tags !== undefined) needOneSlice(splitList(flags.tags));
   let chosen = findings;
@@ -313,6 +315,10 @@ export function cmdImport(root, file, flags) {
   // Every adopted issue is resolved before the first write, a dry run included, so a number two files carry refuses the
   // import whole, and the dry run refuses what the import would.
   const adopting = [...adopt].map(([id, keys]) => [id, [...findIssue(root, id).sources, ...keys]]);
+  // A finding to file with no kind of this loop takes the one --kind gives, else the default kind the profile declares;
+  // with neither the import is refused, as new is: it is never filed as a bug unasked.
+  const unnamed = flags.kind === undefined ? toFile.filter(({ f }) => !f.kind).map(({ f }) => f.id) : [];
+  need(!unnamed.length, `${unnamed.length === 1 ? `finding ${unnamed[0]} holds` : unnamed.length <= 10 ? `findings ${unnamed.join(', ')} hold` : `${unnamed.length} findings hold`} no kind of this loop${unnamed.length > 10 ? ` (${unnamed.slice(0, 10).join(', ')} and ${unnamed.length - 10} more)` : ''}: name the kind of the work with --kind, or each finding's own "kind", one of: ${profile.kinds.filter((k) => !profile.keptKind(k)).join(', ')} — nothing was filed`, () => ({ flag: '--kind', value: hole('<kind>') }));
   if (out.dryRun) {
     out.filed = toFile.map(({ f, key }) => ({ id: null, finding: f.id, source: key, title: f.title, kind: flags.kind || f.kind, priority: String(flags.prio || f.priority) }));
     return out;
@@ -400,6 +406,7 @@ export function renderStatus(o, profile = DEFAULT_PROFILE) {
     ...(o.closedNoCheck && o.closedNoCheck.length ? [closedNoCheckText(o.closedNoCheck)] : []),
     ...(profile.with('closes-record').some((st) => countOf(o, st)) ? [gateLine(profile, o.reviews, 'done reviewed by')] : []),
     ...(o.uncommitted ? [`${o.uncommitted} loop file(s) not committed — commit .jarl/ in the loop's repository`] : []),
+    ...(o.unscopedRulings ? [unscopedText(o.unscopedRulings)] : []),
     ...o.toRatify.map((a) => `ratify a-${a.id}${a.issue ? ` (issue ${a.issue})` : ''} · ${fieldText(a.question)}`),
     ...(o.waitingIds.some((id) => !onSubs.has(id)) ? [`waiting (After not settled): ${o.waitingIds.filter((id) => !onSubs.has(id)).join(', ')}`] : []),
     ...(o.waitingOnSubs ? [`waiting on their sub-issues: ${o.waitingOnSubs.map((w) => `${w.id} (${w.subs.join(', ')})`).join(', ')}`] : []),

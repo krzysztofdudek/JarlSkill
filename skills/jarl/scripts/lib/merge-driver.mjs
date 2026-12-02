@@ -41,13 +41,23 @@ function decisionBlocks(text) {
 }
 
 // One ruling both sides changed since the base: mergeable only when both kept the heading and the ruling text and
-// only added closing fields — their union, base's first, then ours', then theirs'. A field that holds one value
-// (Superseded by, Ratified, …) given two different values is a conflict, and two successors is the double
-// supersession this driver exists to refuse.
+// changed only closing fields — base's, with a line a side rewrote (a changed scope) taken in its place, then the lines
+// ours added, then theirs'. A field that holds one value (Superseded by, Ratified, …) given two different values is a
+// conflict, and two successors is the double supersession this driver exists to refuse.
 function mergeRuling(b, o, t) {
   if (o.head !== t.head || o.ruling !== t.ruling || (b && (b.head !== o.head || b.ruling !== o.ruling))) return { conflict: `${o.slug}: both sides changed the ruling's text` };
-  const meta = [...(b ? b.meta : [])];
-  for (const line of [...o.meta, ...t.meta]) if (!meta.includes(line)) meta.push(line);
+  const base = b ? b.meta : [];
+  const meta = [...base];
+  const fieldOf = (line) => DECISION_META.exec(line)?.[1];
+  for (const side of [o.meta, t.meta]) {
+    const added = side.filter((l) => !base.includes(l));
+    for (const gone of base.filter((l) => !side.includes(l))) {
+      const at = meta.indexOf(gone);
+      const instead = added.find((l) => fieldOf(l) === fieldOf(gone) && !meta.includes(l));
+      if (at !== -1 && instead) meta[at] = instead;
+    }
+    for (const line of added) if (!meta.includes(line)) meta.push(line);
+  }
   const byField = new Map();
   // A supersession taken back by a line of its own does not stand, and does not count against a later one.
   const taken = new Set(meta.map((l) => DECISION_META.exec(l)).filter((m) => m && m[1] === 'Superseded by' && m[2].startsWith(WITHDRAWN)).map((m) => m[2].slice(WITHDRAWN.length).split(/\s/)[0]));

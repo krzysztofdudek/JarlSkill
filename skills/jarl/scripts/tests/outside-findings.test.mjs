@@ -58,7 +58,7 @@ test('a changes verdict whose only Critical or Important findings are outside th
   const said = refuses(root, 'review', '1', 'changes', 'read the diff, Minor: a comment is stale', '--by', 'rev-a', '--outside', 'Important: the json export drops the header row');
   assert.match(said, /its only Critical or Important findings are outside the issue/);
   const form = said.trim().split('\n').pop();
-  assert.match(form, /^jarl\.mjs review "<ids>" "<verdict>" "<what-was-read-and-found>" --model "<model-id>" --by "<reviewer>" --outside "<finding-outside-the-issue>"$/);
+  assert.match(form, /^jarl\.mjs review "<ids>" "<verdict>" "<what-was-read-and-found>" --kind "<kind>" --model "<model-id>" --by "<reviewer>" --outside "<finding-outside-the-issue>"$/);
   assert.equal(logText(root), before, 'a refused review writes no line');
   assert.deepEqual(issueFiles(root), ['1'], 'and files nothing');
 });
@@ -87,7 +87,7 @@ function snapshot(root) {
   return { log: logText(root), files: readdirSync(dir).sort().map((f) => [f, readFileSync(join(dir, f), 'utf8')]), profile: existsSync(profile) ? readFileSync(profile, 'utf8') : null };
 }
 // The form a refusal ends with, its placeholders filled: a review call that names one issue and one finding of each kind.
-const FILLED = { '<ids>': '1', '<verdict>': 'approve', '<what-was-read-and-found>': 'read the diff and the test, the export writes csv', '<reviewer>': 'rev-a', '<model-id>': 'm-1', '<finding-outside-the-issue>': 'Important: the importer drops the header row', '<name=value>': 'Area=core' };
+const FILLED = { '<ids>': '1', '<verdict>': 'approve', '<what-was-read-and-found>': 'read the diff and the test, the export writes csv', '<reviewer>': 'rev-a', '<model-id>': 'm-1', '<finding-outside-the-issue>': 'Important: the importer drops the header row', '<name=value>': 'Area=core', '<kind>': 'gap' };
 function filled(form) {
   const words = windowsWords(form).slice(1).map((w) => w.replace(/<[a-z=-]+>/g, (p) => FILLED[p] ?? p));
   assert.ok(!words.some((w) => /<[a-z=-]+>/.test(w)), `every placeholder of ${form} is filled`);
@@ -184,7 +184,7 @@ test('a finding outside an issue that names an undeclared repository is filed na
   assert.equal(json(root, 'show', '2').fields.repo, 'tool');
   const said = run(root, ['verify']).stdout;
   assert.match(said, /^verify: 1 finding$/m, said);
-  assert.match(said, /^\s*tool: is named \(named by issue 1, 2\) but has no declaration in \.jarl\/repos\.md$/m, 'one finding names the pair');
+  assert.match(said, /^\s*tool: is named \(named by issue 1, 2\) but has no declaration in \.jarl\/repos\.md; the repository tool is not on this machine — put its checkout, or a symlink to it, at \S+$/m, 'one finding names the pair');
 });
 
 test('the library\'s newIssue writes no Repo it did not check, and its review refuses a finding outside the issue on a retraction', () => {
@@ -200,5 +200,5 @@ test('the library\'s newIssue writes no Repo it did not check, and its review re
 test('the reviewer brief names the form that files a finding outside the issue with the verdict', () => {
   const root = leased();
   const brief = jarl(root, 'brief', '1', '--role', 'reviewer');
-  assert.match(brief, /^- the verdict, as the last step \(with `--outside "<finding-outside-the-issue>"` for each finding outside the issue, filed as a new issue, never a reason for changes\): [^\n]*jarl\.mjs review 1 "<verdict>" "<findings-with-a-severity>" --by "<reviewer>" --model "<model-id>"$/m);
+  assert.match(brief, /^- the verdict, as the last step \(with `--outside "<finding-outside-the-issue>"` for each finding outside the issue and `--kind <kind>` for the kind of their work, each filed as a new issue, never a reason for changes\): [^\n]*jarl\.mjs review 1 "<verdict>" "<findings-with-a-severity>" --by "<reviewer>" --model "<model-id>"$/m);
 });

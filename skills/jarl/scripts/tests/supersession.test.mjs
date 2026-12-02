@@ -13,38 +13,38 @@ const decisionsText = (root) => readFileSync(join(root, '.jarl', 'decisions.md')
 const logText = (root) => readFileSync(join(root, '.jarl', 'log.md'), 'utf8');
 function chain() {
   const root = makeLoop({ prefix: 'jarl-supersede-', via: 'cli', dotGit: false });
-  for (const s of ['a', 'b', 'c']) jarl(root, 'decide', s, `Ruling ${s}.`, '--by', 'coordinator');
+  for (const s of ['a', 'b', 'c']) jarl(root, 'decide', '--applies-to', 'loop', s, `Ruling ${s}.`, '--by', 'coordinator');
   return root;
 }
 
 test('--supersedes takes several slugs, as a list or repeated, and marks each one in a single write', () => {
   const root = chain();
-  const out = jarl(root, 'decide', 'd', 'D replaces a and b.', '--supersedes', 'a,b', '--by', 'coordinator');
+  const out = jarl(root, 'decide', '--applies-to', 'loop', 'd', 'D replaces a and b.', '--supersedes', 'a,b', '--by', 'coordinator');
   assert.match(out, /supersedes a, b/);
   assert.deepEqual(live(root), ['c', 'd']);
-  assert.match(decisionsText(root), /## .* · a\nRuling a\.\n\n\*\*By:\*\* coordinator\n\*\*Superseded by:\*\* d \(/);
+  assert.match(decisionsText(root), /## .* · a\nRuling a\.\n\n\*\*Applies to:\*\* loop\n\*\*By:\*\* coordinator\n\*\*Superseded by:\*\* d \(/);
   assert.match(decisionsText(root), /\*\*Supersedes:\*\* a, b\n/);
   assert.equal(json(root, 'decisions').find((d) => d.slug === 'd').supersedes, 'a, b');
-  jarl(root, 'decide', 'e', 'E replaces c and d.', '--supersedes', 'c', '--supersedes', 'd', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'e', 'E replaces c and d.', '--supersedes', 'c', '--supersedes', 'd', '--by', 'coordinator');
   assert.deepEqual(live(root), ['e']);
-  assert.match(jarl(root, 'decisions'), /a · by coordinator — Ruling a\. ?.* SUPERSEDED by d|SUPERSEDED by d/);
-  assert.match(logText(root), /decided e · by coordinator · supersedes c, d/);
+  assert.match(jarl(root, 'decisions'), /a · by coordinator · applies to loop — Ruling a\. ?.* SUPERSEDED by d|SUPERSEDED by d/);
+  assert.match(logText(root), /decided e · by coordinator · applies to loop · supersedes c, d/);
 });
 
 test('a list with one slug that cannot be superseded writes nothing, and names the slug', () => {
   const root = chain();
-  const said = refuses(root, 'decide', 'd', 'D.', '--supersedes', 'a,nothing', '--by', 'coordinator');
+  const said = refuses(root, 'decide', '--applies-to', 'loop', 'd', 'D.', '--supersedes', 'a,nothing', '--by', 'coordinator');
   assert.match(said, /no ruling nothing in decisions\.md to supersede/);
   assert.match(said, /\(of the 2 slugs given, a is a ruling in force; nothing was written\)/, 'the reason says which slugs were fine, since the form holds a placeholder for each');
-  jarl(root, 'decide', 'x', 'X replaces b.', '--supersedes', 'b', '--by', 'coordinator');
-  assert.match(refuses(root, 'decide', 'd', 'D.', '--supersedes', 'a,b', '--by', 'coordinator'), /b is already superseded by x/);
-  assert.match(refuses(root, 'decide', 'd', 'D.', '--supersedes', 'a,a,d', '--by', 'coordinator'), /--supersedes names the slug of an earlier ruling/);
+  jarl(root, 'decide', '--applies-to', 'loop', 'x', 'X replaces b.', '--supersedes', 'b', '--by', 'coordinator');
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'd', 'D.', '--supersedes', 'a,b', '--by', 'coordinator'), /b is already superseded by x/);
+  assert.match(refuses(root, 'decide', '--applies-to', 'loop', 'd', 'D.', '--supersedes', 'a,a,d', '--by', 'coordinator'), /--supersedes names the slug of an earlier ruling/);
   assert.deepEqual(live(root), ['a', 'c', 'x'], 'nothing was written by the refused calls');
 });
 
 test('retract <slug> supersession takes a supersession back with a reason the log keeps, and the ruling is in force again', () => {
   const root = chain();
-  jarl(root, 'decide', 'd', 'D replaces a and b.', '--supersedes', 'a,b', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'd', 'D replaces a and b.', '--supersedes', 'a,b', '--by', 'coordinator');
   const before = decisionsText(root);
   const out = jarl(root, 'retract', 'a', 'supersession', 'a was named by mistake', '--by', 'jarl');
   assert.match(out, /supersession of a by d withdrawn by jarl/);
@@ -56,13 +56,13 @@ test('retract <slug> supersession takes a supersession back with a reason the lo
   assert.match(logText(root), /withdrew the supersession of a by d · by jarl · a was named by mistake/);
   assert.equal(json(root, 'decisions').find((d) => d.slug === 'd').supersedes, 'b', 'd supersedes b only now');
   assert.equal(json(root, 'decisions').find((d) => d.slug === 'a').supersededBy, null);
-  jarl(root, 'decide', 'f', 'F replaces a.', '--supersedes', 'a', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'f', 'F replaces a.', '--supersedes', 'a', '--by', 'coordinator');
   assert.deepEqual(live(root), ['c', 'd', 'f']);
 });
 
 test('a supersession is withdrawn only for a ruling that is superseded, with a reason and a writer', () => {
   const root = chain();
-  jarl(root, 'decide', 'd', 'D replaces a.', '--supersedes', 'a', '--by', 'coordinator');
+  jarl(root, 'decide', '--applies-to', 'loop', 'd', 'D replaces a.', '--supersedes', 'a', '--by', 'coordinator');
   assert.match(refuses(root, 'retract', 'b', 'supersession', 'why', '--by', 'jarl'), /b is not superseded/);
   assert.match(refuses(root, 'retract', 'nothing', 'supersession', 'why', '--by', 'jarl'), /no ruling nothing/);
   assert.match(refuses(root, 'retract', 'a', 'supersession', '--by', 'jarl'), /retract/);
@@ -101,7 +101,7 @@ function oldReading(text, slug) {
 test('a record that holds a withdrawal is read with every field in place by a reader that does not know withdrawals, the ruling still reading as superseded', () => {
   const root = makeLoop({ prefix: 'jarl-withdraw-old-', via: 'cli', dotGit: false });
   jarl(root, 'decide', 'a', 'Run the tests.', '--applies-to', 'role worker', '--by', 'owner', '--quote', 'Yes, run them.');
-  jarl(root, 'decide', 'b', 'B replaces a by mistake.', '--supersedes', 'a', '--by', 'jarl');
+  jarl(root, 'decide', '--applies-to', 'loop', 'b', 'B replaces a by mistake.', '--supersedes', 'a', '--by', 'jarl');
   jarl(root, 'retract', 'a', 'supersession', 'a was named by mistake', '--by', 'jarl');
   const old = oldReading(decisionsText(root), 'a');
   assert.equal(old.by, 'owner');

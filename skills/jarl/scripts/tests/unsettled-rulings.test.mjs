@@ -15,10 +15,10 @@ function rulingsLoop() {
   jarl(root, 'review', '2', 'approve', '--by', 'rev-2', FINDINGS);
   jarl(root, 'set', '2', 'done', 'the gate holds', '--by', 'jarl');
   jarl(root, 'set', '3', 'dropped', 'not needed', '--by', 'jarl');
-  jarl(root, 'decide', 'waits-on-work', 'Do the first two.', '--by', 'jarl', '--settles', '1,2');
-  jarl(root, 'decide', 'all-settled', 'Do the last two.', '--by', 'jarl', '--settles', '2,3');
-  jarl(root, 'decide', 'old-word', 'Do the first one the old way.', '--by', 'jarl', '--settles', '1');
-  jarl(root, 'decide', 'new-word', 'Do it the new way.', '--by', 'jarl', '--supersedes', 'old-word');
+  jarl(root, 'decide', '--applies-to', 'loop', 'waits-on-work', 'Do the first two.', '--by', 'jarl', '--settles', '1,2');
+  jarl(root, 'decide', '--applies-to', 'loop', 'all-settled', 'Do the last two.', '--by', 'jarl', '--settles', '2,3');
+  jarl(root, 'decide', '--applies-to', 'loop', 'old-word', 'Do the first one the old way.', '--by', 'jarl', '--settles', '1');
+  jarl(root, 'decide', '--applies-to', 'loop', 'new-word', 'Do it the new way.', '--by', 'jarl', '--supersedes', 'old-word');
   return root;
 }
 
@@ -41,4 +41,17 @@ test('resume lists the same rulings under their own heading, and none when every
   jarl(root, 'set', '1', 'dropped', 'done another way', '--by', 'jarl');
   assert.doesNotMatch(jarl(root, 'resume'), /Rulings whose issues are not closed/);
   assert.doesNotMatch(jarl(root, 'verify'), /^note: ruling /m);
+});
+
+test('a one-off decision (history) that settles an issue reminds the jarl of that issue: resume while it is open, next --as jarl once it is dropped, and decisions --live still leaves it out', () => {
+  const root = makeLoop({ prefix: 'jarl-unsettled-history-', via: 'cli' });
+  for (const t of ['take library a', 'take library b']) jarl(root, 'new', t, '--acceptance', '[read] it holds');
+  jarl(root, 'decide', 'pick-a', 'Issue 1 takes library a.', '--settles', '1', '--applies-to', 'history', '--by', 'jarl');
+  jarl(root, 'decide', 'pick-b', 'Issue 2 takes library b.', '--settles', '2', '--applies-to', 'history', '--by', 'jarl');
+  jarl(root, 'set', '2', 'dropped', 'not needed', '--by', 'jarl');
+  assert.match(jarl(root, 'resume'), /^## Rulings whose issues are not closed \(1\)\n- pick-a · settles 1 \(open\)$/m);
+  const rows = JSON.parse(jarl(root, 'next', '--as', 'jarl', '--all', '--json')).rows.filter((r) => r.what === 'ruling');
+  assert.deepEqual(rows.map((r) => r.ruling), ['pick-b']);
+  assert.match(rows[0].says, /the work it settles has no live issue: 2 is dropped/);
+  assert.deepEqual(JSON.parse(jarl(root, 'decisions', '--live', '--json')).map((d) => d.slug), []);
 });

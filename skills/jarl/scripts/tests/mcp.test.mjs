@@ -228,7 +228,7 @@ test('a check that fails is the CLI exit 2: isError, with the items', () => {
   const root = mkdtempSync(join(tmpdir(), 'jarl-mcp-check-'));
   sh(root, 'git init -q -b feature && git config user.email t@t && git config user.name t && git config core.excludesFile /dev/null && echo 1 > a.mjs && git add -A && git commit -qm base');
   mcp.callTool('jarl_init', { by: 'test-writer', goal: 'g', root });
-  mcp.callTool('jarl_new', { by: 'test-writer', title: 't', files: 'a.mjs', root });
+  mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 't', files: 'a.mjs', root });
   sh(root, 'git checkout -q -b jarl/1-t && echo 2 > b.mjs && git add -A && git commit -qm change && git checkout -q feature');
   const r = mcp.callTool('jarl_scope', { id: '1', branch: 'jarl/1-t', root });
   assert.equal(r.isError, true);
@@ -263,7 +263,7 @@ test('concurrent writes: calls sent at once to one server, and to two servers on
     await Promise.all([a.request('initialize', {}), b.request('initialize', {})]);
     assert.equal((await a.call('jarl_init', { by: 'test-writer', goal: 'g' })).isError, false);
     const calls = [];
-    for (let i = 0; i < 8; i += 1) { calls.push(a.call('jarl_new', { by: 'test-writer', title: `a ${i}`, json: true })); calls.push(b.call('jarl_new', { by: 'test-writer', title: `b ${i}`, json: true })); }
+    for (let i = 0; i < 8; i += 1) { calls.push(a.call('jarl_new', { kind: 'bug', by: 'test-writer', title: `a ${i}`, json: true })); calls.push(b.call('jarl_new', { kind: 'bug', by: 'test-writer', title: `b ${i}`, json: true })); }
     const results = await Promise.all(calls);
     for (const r of results) assert.equal(r.isError, false, r.content[0].text);
     const ids = results.map((r) => JSON.parse(r.content[0].text).id);
@@ -307,7 +307,7 @@ function refusedAsInvalid(fn, re) {
 for (const [label, root] of [['a number', 123], ['an empty string', ''], ['whitespace', '   '], ['a relative path', 'some/loop'], ['null', null]]) {
   test(`root given as ${label} is refused as invalid params, and nothing is written anywhere`, () => {
     const cwdLoop = loopDir('jarl-mcp-badroot-');
-    refusedAsInvalid(() => mcp.callTool('jarl_new', { by: 'test-writer', title: 't', root }, {}, cwdLoop), /"root" must be the absolute path/);
+    refusedAsInvalid(() => mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 't', root }, {}, cwdLoop), /"root" must be the absolute path/);
     assert.equal(issuesIn(cwdLoop), 0, 'the loop the server runs in got nothing');
     assert.deepEqual(mcp.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'jarl_status', arguments: { root } } }).error?.code, -32602);
   });
@@ -324,7 +324,7 @@ test('import and sources take only absolute findings paths', () => {
 
 test('a missing required field is refused as invalid params, as the schema declares it', () => {
   const root = loopDir('jarl-mcp-required-');
-  refusedAsInvalid(() => mcp.callTool('jarl_new', { by: 'test-writer', root }), /"title" is required/);
+  refusedAsInvalid(() => mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', root }), /"title" is required/);
   refusedAsInvalid(() => mcp.callTool('jarl_set', { by: 'test-writer', ids: '1', root }), /"status" is required/);
   refusedAsInvalid(() => mcp.callTool('jarl_review', { by: 'test-writer', ids: '1', verdict: 'approve', root, model: 'test-model' }), /"text" is required/);
   for (const t of TOOLS) for (const f of t.inputSchema.required || []) assert.ok(t.inputSchema.properties[f], `${t.name}: required ${f} is a field`);
@@ -339,7 +339,7 @@ test('a missing required field is refused as invalid params, as the schema decla
 
 test('with no root, every answer ends by naming the loop it reached and where that came from', () => {
   const a = loopDir('jarl-mcp-env-note-');
-  const viaEnv = mcp.callTool('jarl_new', { by: 'test-writer', title: 'from env' }, { JARL_ROOT: a }, tmpdir());
+  const viaEnv = mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 'from env' }, { JARL_ROOT: a }, tmpdir());
   assert.equal(viaEnv.isError, false);
   assert.match(viaEnv.content.at(-1).text, new RegExp(`^loop: ${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(no root given — from JARL_ROOT\\)`));
   assert.equal(issuesIn(a), 1);
@@ -369,7 +369,7 @@ test('with json: true, the answer is exactly one text block holding the JSON, wh
   assert.equal(named._meta, undefined);
 
   // A command that notes something on stderr (set's evidence note) still comes back as one block, the note in _meta.
-  mcp.callTool('jarl_new', { by: 'test-writer', title: 't', acceptance: ['[read] x'], root: a });
+  mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 't', acceptance: ['[read] x'], root: a });
   mcp.callTool('jarl_merged', { by: 'test-writer', ids: '1', sha: 'abc1234', ci: 'pending', root: a });
   mcp.callTool('jarl_review', { by: 'test-writer', ids: '1', verdict: 'approve', text: FINDINGS, by: 'rev', root: a, model: 'test-model' });
   const withNote = mcp.callTool('jarl_set', { by: 'test-writer', ids: '1', status: 'done', text: 'finished', root: a, json: true });
@@ -387,7 +387,7 @@ test('with json: true, the answer is exactly one text block holding the JSON, wh
   const c = mkdtempSync(join(tmpdir(), 'jarl-mcp-json-check-'));
   sh(c, 'git init -q -b feature && git config user.email t@t && git config user.name t && git config core.excludesFile /dev/null && echo 1 > a.mjs && git add -A && git commit -qm base');
   mcp.callTool('jarl_init', { by: 'test-writer', goal: 'g', root: c });
-  mcp.callTool('jarl_new', { by: 'test-writer', title: 't', files: 'a.mjs', root: c });
+  mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 't', files: 'a.mjs', root: c });
   sh(c, 'git checkout -q -b jarl/1-t && echo 2 > b.mjs && git add -A && git commit -qm change && git checkout -q feature');
   const failedCheck = mcp.callTool('jarl_scope', { id: '1', branch: 'jarl/1-t', root: c, json: true });
   assert.equal(failedCheck.isError, true);
@@ -428,21 +428,21 @@ test('every tool refuses a field it does not take, names the fields it takes, an
     assert.equal(e.code, -32602, `${t.name}: ${e.message}`);
     assert.match(e.message, /unknown field "bogus" — it takes /, t.name);
   }
-  refusedAsInvalid(() => mcp.callTool('jarl_new', { by: 'test-writer', title: 'a', whyy: 'a reason that must not be lost', root }), /unknown field "whyy" — it takes .*\bwhy\b/);
-  refusedAsInvalid(() => mcp.callTool('jarl_new', { by: 'test-writer', title: 'a', Why: 'a reason', root }), /unknown field "Why"/);
+  refusedAsInvalid(() => mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 'a', whyy: 'a reason that must not be lost', root }), /unknown field "whyy" — it takes .*\bwhy\b/);
+  refusedAsInvalid(() => mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 'a', Why: 'a reason', root }), /unknown field "Why"/);
   refusedAsInvalid(() => mcp.callTool('jarl_field', { by: 'test-writer', ids: '1', name: 'Why', valu: 'x', root }), /unknown field "valu"/);
   assert.equal(issuesIn(root), 0, 'no refused filing left an issue behind');
 });
 
 test('a filing refused for an after that names no issue takes no number: the next filing gets the next free one', () => {
   const root = loopDir('jarl-mcp-after-');
-  const refused = mcp.callTool('jarl_new', { by: 'test-writer', title: 'waits on a later issue', after: '2', root });
+  const refused = mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 'waits on a later issue', after: '2', root });
   assert.equal(refused.isError, true);
   assert.match(refused.content[0].text, /no such issue: 2/);
   assert.equal(issuesIn(root), 0, 'the refusal wrote no issue');
-  const first = mcp.callTool('jarl_new', { by: 'test-writer', title: 'first', json: true, root });
+  const first = mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 'first', json: true, root });
   assert.equal(JSON.parse(first.content[0].text).id, '1', 'the refused filing took no number');
-  const second = mcp.callTool('jarl_new', { by: 'test-writer', title: 'second', after: '1', json: true, root });
+  const second = mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 'second', after: '1', json: true, root });
   assert.equal(JSON.parse(second.content[0].text).id, '2');
   assert.equal(issuesIn(root), 2);
 });
@@ -477,7 +477,7 @@ test('a tool field whose name does not give its meaning carries an example that 
 
 test('a value of the wrong type is refused with a message naming the field and the type it takes', () => {
   const root = loopDir('jarl-mcp-type-');
-  mcp.callTool('jarl_new', { by: 'test-writer', title: 'one', root });
+  mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 'one', root });
   const WRONG = [
     ['jarl_evidence', { ids: '1', ran: { command: 'npm test' }, saw: 'ok' }, /"ran" must be a string or a list of strings/],
     ['jarl_evidence', { ids: '1', ran: ['npm test'], saw: [true] }, /"saw" must be a string or a list of strings/],
@@ -493,7 +493,7 @@ test('a value of the wrong type is refused with a message naming the field and t
 
 test('jarl_field with add adds to the section the call names, and without it replaces that section', () => {
   const root = loopDir('jarl-mcp-append-');
-  mcp.callTool('jarl_new', { by: 'test-writer', title: 'one', acceptance: ['[read] first line'], root });
+  mcp.callTool('jarl_new', { kind: 'bug', by: 'test-writer', title: 'one', acceptance: ['[read] first line'], root });
   const acceptanceOf = () => JSON.parse(mcp.callTool('jarl_show', { id: '1', json: true, root }).content[0].text).sections.acceptance.trim();
   mcp.callTool('jarl_field', { by: 'test-writer', ids: '1', name: 'Acceptance', value: '[read] second line', add: true, root });
   assert.equal(acceptanceOf(), '- [read] first line\n- [read] second line');

@@ -47,7 +47,7 @@ export function cmdMerged(root, rawIds, flags) {
   if (flags.red !== undefined) {
     need(typeof flags.red === 'string' && fieldText(flags.red), '--red needs the id of the issue that tracks the cause', () => ({ flag: '--red', value: '<id>' }));
     const tracked = findIssue(root, fieldText(flags.red));
-    need(tracked, `--red names an issue that does not exist: ${flags.red}${nothing} — file the cause first`, () => [{ first: ['jarl.mjs', 'new', '<what-is-red>', '--tier', hole('<tier>')] }, { flag: '--red', value: '<the-id-new-prints>' }]);
+    need(tracked, `--red names an issue that does not exist: ${flags.red}${nothing} — file the cause first`, () => [{ first: ['jarl.mjs', 'new', '<what-is-red>', '--kind', hole('<kind>'), '--tier', hole('<tier>')] }, { flag: '--red', value: '<the-id-new-prints>' }]);
     need(!issues.some((i) => i.id === tracked.id), `--red names the issue that tracks the cause of a red check outside the branch; ${tracked.id} is the issue being merged${nothing}`, () => ({ flag: '--red', value: '<another-issue>' }));
     cause = tracked.id;
   }

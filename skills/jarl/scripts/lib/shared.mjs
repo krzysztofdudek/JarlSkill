@@ -70,7 +70,7 @@ export function doneReady(cause, issue) {
 
 // The ready part for an issue whose number the log files twice, which is never closed, approved or merged: the work filed
 // again, and the call on the number new prints.
-export function refiled() { return [{ first: ['jarl.mjs', 'new', '<the-title-filed-again>'] }, { arg: 0, value: '<the-id-new-prints>' }]; }
+export function refiled() { return [{ first: ['jarl.mjs', 'new', '<the-title-filed-again>', '--kind', hole('<kind>')] }, { arg: 0, value: '<the-id-new-prints>' }]; }
 
 // A refusal of a call on several ids says nothing was written, before the ready command it ends with.
 export function nothingWritten(message) { return typeof message === 'string' ? `${message} — nothing was written` : message; }

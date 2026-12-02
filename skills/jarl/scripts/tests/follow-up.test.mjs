@@ -15,7 +15,7 @@ const approved = () => {
 
 test('an approve files each --follow-up finding as a new issue whose Source points back to the reviewed issue', () => {
   const root = approved();
-  const said = json(root, 'review', '1', 'approve', '--by', 'rev1', 'read the diff, the export is right',
+  const said = json(root, 'review', '1', 'approve', '--by', 'rev1', 'read the diff, the export is right', '--kind', 'gap',
     '--follow-up', 'Minor: the test could check the header row too', '--follow-up', 'Minor: the csv writer repeats the quoting rule');
   assert.deepEqual(said.followUps, ['2', '3']);
   for (const [id, text] of [['2', 'Minor: the test could check the header row too'], ['3', 'Minor: the csv writer repeats the quoting rule']]) {
@@ -31,7 +31,8 @@ test('an approve files each --follow-up finding as a new issue whose Source poin
 
 test('the approved issue goes done while its follow-ups stay open, and a changes verdict takes no --follow-up', () => {
   const root = approved();
-  jarl(root, 'review', '1', 'approve', '--by', 'rev1', 'read the diff, the export is right', '--follow-up', 'Minor: the test could check the header row too');
+  assert.match(refuses(root, 'review', '1', 'approve', '--by', 'rev1', 'read the diff, the export is right', '--follow-up', 'Minor: the test could check the header row too'), /^a follow-up finding is filed with the kind of the work, --kind/);
+  jarl(root, 'review', '1', 'approve', '--by', 'rev1', 'read the diff, the export is right', '--kind', 'gap', '--follow-up', 'Minor: the test could check the header row too');
   assert.equal(run(root, ['set', '1', 'done', 'approved']).status, 0);
   assert.equal(json(root, 'show', '1').status, 'done');
   assert.equal(json(root, 'show', '2').status, 'open');
