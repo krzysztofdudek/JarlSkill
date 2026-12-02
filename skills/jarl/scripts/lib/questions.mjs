@@ -61,8 +61,9 @@ export function cmdAsk(root, question, flags) {
     need(kind !== 'rule' || flags.to === undefined || String(flags.to) === OWNER, `a rule of the loop offered for promotion is the owner's to place: it goes to the owner (got "${flags.to}")`, () => ({ flag: '--to', value: 'owner' }));
     need(kind !== 'rule' || !d.area || d.ratified || d.rejected, `${flags.ruling} goes on through its ratification: an area ruling is offered for promotion only once the owner has rejected it`, () => afterView(['jarl.mjs', 'decisions']));
     need(!d.supersededBy && !d.ratified && !(d.rejected && kind === 'ratify'), `${flags.ruling} is ${d.supersededBy ? `superseded by ${d.supersededBy}` : d.ratified ? 'already ratified' : 'already rejected'} — nothing to ratify`, () => afterView(['jarl.mjs', 'decisions']));
-    const ended = kind === 'rule' && !d.supersededBy ? loopRules(readLoop(jarlDir(root)), today()).find((r) => r.slug === d.slug)?.ended : null;
-    need(!ended, `${flags.ruling} ${/^ended /.test(ended || '') ? ended : `is ${ended}`}: only a rule in force is offered for promotion`, () => afterView(['jarl.mjs', 'decisions', '--live']));
+    const rule = kind === 'rule' && !d.supersededBy ? loopRules(readLoop(jarlDir(root)), today()).find((r) => r.slug === d.slug) : null;
+    const notInForce = !rule ? null : rule.unread ? `has a scope that does not read (${rule.unread.split('\n')[0]})` : /^ended /.test(rule.ended || '') ? rule.ended : rule.ended ? `is ${rule.ended}` : null;
+    need(!notInForce, `${flags.ruling} ${notInForce}: only a rule in force is offered for promotion`, () => afterView(['jarl.mjs', 'decisions', '--live']));
     need(!loadAsks(root).some((x) => x.ruling === d.slug && x.kind === kind), `${flags.ruling} has been ${kind === 'rule' ? 'offered for promotion' : 'put to ratification'} already`, () => afterView(['jarl.mjs', 'status']));
   }
   const ruling = (kind === 'ratify' || kind === 'rule') && flags.ruling ? ` · ruling ${flags.ruling}` : '';

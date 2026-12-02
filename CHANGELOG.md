@@ -31,7 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A ruling in force gets a scope, or a new one, under its own slug: `decide <slug> --applies-to "<selectors>" --by <who>` with no text. Its text and the owner's words stay, the log keeps the scope it had, and briefs and views read the new scope at once. Giving a scope no longer means writing the ruling again under a new slug.
 - `close --batch` no longer fails when the loop holds an area ruling with a scope. Such a ruling goes on through its ratification; one the owner rejected stays a rule of the loop, and close asks him what becomes of it like any other rule.
 - A second `close --batch` no longer lists a rule offered for promotion among the items to ratify, and open promotion questions no longer take the place of area rulings waiting to be put to ratification.
-- The record library's `ask` refuses to put a rule offered for promotion to anyone but the owner, so what becomes of a rule of the loop stays his choice, and no longer offers a one-off decision or a rule that has ended for promotion.
+- The record library's `ask` refuses to put a rule offered for promotion to anyone but the owner, so what becomes of a rule of the loop stays his choice, and no longer offers a one-off decision, a rule that has ended or a rule whose scope does not read for promotion.
 - `resume` without `--as` reads as the jarl: it prints the rules of role jarl and of the issues in play the jarl holds, the same rules `next --as jarl` prints, instead of only the rules of the whole loop. The jarl is not handed the coordinator's rule to escalate to the jarl.
 
 ## [6.3.0] - 2026-11-09
