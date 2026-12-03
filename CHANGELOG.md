@@ -6,38 +6,52 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-- `round` counts its findings with `--finding-count <n>`; `--findings` keeps working, on the command line and in the tool, and the call says plainly that `--findings` is deprecated and `--finding-count` is the current name.
-- Every new ruling takes a scope: `decide` without `--applies-to` is refused, and the refusal lists the scopes. A script or an agent that calls `decide` without one adds `--applies-to history` for a one-off decision, or the scope of the rule it means. `history` keeps the decision in the record without binding anything later: `decisions --live` leaves it out and no agent is handed it as a rule, while `resume` and `next --as jarl` still show the work it settles until that work is closed. Rulings written earlier with no scope stay as they are, and `status` and `resume` say how many are in force.
-- `set --worktree` says whether it checked the path: a path that is not on this machine is not checked, and the note says so instead of saying it was checked.
-- `decide --by owner` with his words no longer prints a note about a missing question.
-- `decide` says on stderr when a ruling scoped `history` reads as an instruction, so a rule meant for agents is not left as a record that reaches nobody, and names the call that makes it a rule. A rule is handed to an agent as its instruction alone: the `Made under:` line and the owner's words stay in the record.
-- A lease is no longer reported as idle while its worker changes files in its worktree: the newest change to a file there counts as activity alongside commits, rows and log lines.
-- `decide --supersedes` takes several rulings in one call (a comma list, or the flag repeated) and marks them all or none. A supersession written by mistake is taken back with `retract <slug> supersession "<why>" --by <who>`: the ruling is in force again and the reason is kept in the record and the log. A Jarl 6.3.0 that reads such a record shows that ruling as superseded still, and reads every other field of it as before.
-- `decisions --as <role>` lists the rulings that are rules reaching that role (with `--live`, only those still in force), so a new rule can be checked before any brief is raised.
-- Issues leased together on one branch are one lease for `brief` and `next` even when their Repo fields name the same repository once by its name and once by a path.
-- A rule scoped to a repository (`decide --applies-to "repo <name-or-path>"`) now reaches the issues that name that repository whether the rule and the issue write it as a name or as a path, and `decide` refuses a repository the loop does not know instead of saving a rule that reaches nobody.
-- On Windows, a brief names a worktree with backslashes, as the platform does.
-- A light issue closes without a review once each of its test, check and compare lines has its worker's row; `next` offers the merge or the close, not a reviewer. A light issue with a read line, a light issue in a loop whose done gate writes its own `approve`, `clears` or reviewer rule, and every standard or strong issue are reviewed as before. A higher tier or a read line that the issue held at any point after its lease keeps the review, and so does a higher tier of any issue that has stood above it, so a line split out of a standard issue is still reviewed.
-- A read line can name a panel of reviewers, `[read] <requirement> · reviewers: a, b, c`. `done` waits until each of them has a live approve and names who is missing; `next` and `status` show the issue as waiting for them.
-- A check judged by eye, such as a screenshot, is proved with `evidence <id> --file <path> --line <n>`: the row records the file and its hash and counts for that check line. A free-text note still proves no line.
-- The owner can tick a line whose material the loop cannot see, such as a file on his own computer or one removed after he took it; the tick stands on his word. Any other name is still refused.
-- `review <id> approve --kind <kind> --follow-up "<finding>"` files each finding that blocks nothing as a new issue that points back to the reviewed one, so a remark no longer costs a round; the approved issue goes done while those stay open.
+## [6.4.0] - 2026-12-03
 
-- On Windows, the form a refused call prints carries an empty `--root=` as given, instead of naming the loop root by its placeholder.
-- On Windows, the `git` commands Jarl prints for a kept worktree and for a merge that moved past its review are quoted for PowerShell and cmd, and a record file that came back with CRLF keeps its line endings when Jarl writes to it.
-- Changing an issue's title, description or acceptance no longer fails when the old text ends with the words "owner's word" and a full stop.
+Jarl 6.4.0 lets light work close on its own tests, lets a reviewer approve and file a remark instead of sending the work back, and asks every ruling for a scope, so rulings without one stop piling up as noise.
+
+### Before you upgrade
+
+- `decide` without `--applies-to` is refused, and the refusal lists the scopes. A script or an agent that records a one-off decision adds `--applies-to history`; one that means a rule adds its scope. Rulings written earlier with no scope stay as they are, and `status` and `resume` say how many there are.
+- `new` without `--kind` is refused and lists the kinds of the loop. Before, the issue was filed as a bug. The same holds for `review --outside`, `review --follow-up` and an `import` of a finding with no kind or a kind the loop does not have; each takes `--kind`. A loop whose profile declares a default kind still files under it.
+- `resume` without `--as` reads as the jarl: it prints the rules of role jarl and of the issues in play, the same rules `next --as jarl` prints, instead of only the rules of the whole loop.
+
+### Added
+
+- A light issue closes without a review once each of its test, check and compare lines has its worker's row. A light issue with a read line, every standard and strong issue, and a light issue in a loop whose done gate writes its own `approve`, `clears` or reviewer rule are reviewed as before. A higher tier or a read line the issue held at any point after its lease keeps the review, and so does a higher tier of any issue that has stood above it, so a line split out of a standard issue is still reviewed.
+- `review <id> approve --kind <kind> --follow-up "<finding>"` approves the work and files each remark that blocks nothing as a new issue pointing back to it. The approved issue can go done while those stay open.
+- A read line can name a panel of reviewers: `[read] <requirement> · reviewers: a, b, c`. `done` waits for a live approve from each of them and names who is missing; `next` and `status` show the issue as waiting for them.
+- `evidence <id> --file <path> --line <n>` proves a check judged by eye, such as a screenshot: the row records the file and its hash. A free-text note still proves no line.
+- `decide <slug> --applies-to "<selectors>" --by <who>`, with no text, gives a ruling in force a scope or a new one under its own slug. Its text and the owner's words stay, and the log keeps the scope it had.
+- A scope can join groups of selectors with `or`: `--applies-to "tag a or tag b"`. `and` binds tighter than `or`.
+- `goal --paragraph "<text>" --by <who>` replaces the goal's paragraph, keeps the machine lines, and logs the first line of the paragraph it replaced. `goal "<text>"` is refused with that form.
+- `retract <name> declaration "<why>" --by <who>` takes back the declaration of a repository that was renamed or removed, so `verify` is clean again. It is refused while an unfinished issue names the repository. `verify` no longer asks for a declaration of a repository that only finished issues name.
+- `decide --supersedes` takes several rulings in one call and marks them all or none. `retract <slug> supersession "<why>" --by <who>` takes back a supersession written by mistake.
+- `decisions --as <role>` lists the rules that reach that role, so a new rule can be checked before any brief is raised.
 - `jarl help` prints what `jarl --help` prints, and `jarl help <command>` the usage of that command.
+
+### Changed
+
+- `field <id> Repo <name>` and `new --repo <name>` record a repository whose checkout is not on this machine, so a loop shared between machines can name it. Commands that work on its code still refuse. On a machine that has the checkout, `verify` and `merged` name the command that declares it there.
+- The owner can tick a line whose material the loop cannot see, such as a file on his own computer. Any other name is still refused.
+- `round` counts its findings with `--finding-count <n>`. `--findings` still works, and the call says it is deprecated.
 - The note that offers the `Model` lines names the three tiers of issues, `Model (light)`, `Model (standard)` and `Model (strong)`, and says that a reviewer runs on the tier above its worker.
-- `goal --paragraph "<text>" --by <who>` replaces the goal's paragraph, keeps the machine lines and the sections, and logs the first line of the paragraph it replaced and who replaced it. `goal "<text>"` is refused with that form.
-- `new` without `--kind` is refused and lists the kinds of the loop, instead of filing the issue as a bug. The same holds for `review --outside`, `review --follow-up` and for an `import` of a finding with no kind; each takes `--kind`. A loop whose profile declares a default kind still files under that default.
-- `field <id> Repo <name>` and `new --repo <name>` record a repository whose checkout is not on this machine, with a note saying so, so a loop shared between machines can name it. Commands that work on its code still refuse and say where its checkout goes, and `verify` names it. On a machine that has the checkout, `verify` and `merged` name the command that declares it there, and `merged`, which keeps the branch and the worktree until then, names its own call to run again afterwards to remove them.
-- `retract <name> declaration --by <who> "<why>"` takes back the declaration of a repository that was renamed or removed, so `verify` is clean again; it is refused while an unfinished issue names the repository, and names that issue. `verify` does not ask for a declaration of a repository that only finished issues name.
-- A rule's scope can join groups of selectors with `or`, so one rule reaches two parts of a project: `--applies-to "tag a or tag b"`. `and` binds tighter than `or`.
-- A ruling in force gets a scope, or a new one, under its own slug: `decide <slug> --applies-to "<selectors>" --by <who>` with no text. Its text and the owner's words stay, the log keeps the scope it had, and briefs and views read the new scope at once. Giving a scope no longer means writing the ruling again under a new slug.
-- `close --batch` no longer fails when the loop holds an area ruling with a scope. Such a ruling goes on through its ratification; one the owner rejected stays a rule of the loop, and close asks him what becomes of it like any other rule.
-- A second `close --batch` no longer lists a rule offered for promotion among the items to ratify, and open promotion questions no longer take the place of area rulings waiting to be put to ratification.
-- The record library's `ask` refuses to put a rule offered for promotion to anyone but the owner, so what becomes of a rule of the loop stays his choice, and no longer offers a one-off decision, a rule that has ended or a rule whose scope does not read for promotion.
-- `resume` without `--as` reads as the jarl: it prints the rules of role jarl and of the issues in play the jarl holds, the same rules `next --as jarl` prints, instead of only the rules of the whole loop. The jarl is not handed the coordinator's rule to escalate to the jarl.
+- `decide` says when a ruling scoped `history` reads as an instruction, and names the call that makes it a rule.
+- A one-off decision that settles an issue still reminds the jarl of that issue in `resume` and `next --as jarl` until the issue is closed.
+- `set --worktree` says whether it checked the path; a path that is not on this machine is not checked.
+- A rule reaches an agent as its instruction alone; the `Made under:` line and the owner's words stay in the record.
+- `decide --applies-to "repo <name-or-path>"` refuses a repository the loop does not know, instead of saving a rule that reaches nobody.
+
+### Fixed
+
+- `close --batch` failed on any area ruling with a scope. It now puts each to ratification; one the owner rejected stays a rule, and close asks him what becomes of it.
+- A second `close --batch` listed a rule offered for promotion among the items to ratify, and open promotion questions took the place of area rulings waiting for ratification.
+- The record library's `ask` put a rule offered for promotion to someone other than the owner, and offered for promotion what close never offers: an area ruling still waiting for ratification, a one-off decision, a rule that has ended. Now an area ruling is offered only after the owner rejected it, the others never, and the question goes only to him.
+- A lease was reported idle while its worker changed files in its worktree.
+- Issues leased together on one branch were split into two leases when their Repo fields named the same repository once by name and once by path. A rule scoped to a repository missed issues that wrote it the other way.
+- `decide --by owner` with his words printed a note about a missing question.
+- Changing an issue's title, description or acceptance failed when the old text ended with the words "owner's word" and a full stop.
+- On Windows, a brief named a worktree with forward slashes, a refused call printed a placeholder for the loop root, the `git` commands Jarl printed were quoted for a POSIX shell, and a record file with CRLF line endings lost them when Jarl wrote to it.
 
 ## [6.3.0] - 2026-11-09
 
@@ -282,7 +296,8 @@ Jarl 6.1.0 lets one loop drive work across several repositories, keeps the loop 
 - Three standing helpers the loop raises so the director's own context is spent on the client: a reeve that runs the loop day to day and reports back on four occasions only, a fresh reviewer per branch, and a merger that verifies and merges one branch at a time. Worker branches are named by issue and never leave the machine.
 - Installable as a Claude Code plugin, a GitHub Copilot CLI plugin, a Codex CLI plugin and a Cursor plugin, or as a single file dropped into any agent's skill directory.
 
-[Unreleased]: https://github.com/krzysztofdudek/JarlSkill/compare/v6.3.0...HEAD
+[Unreleased]: https://github.com/krzysztofdudek/JarlSkill/compare/v6.4.0...HEAD
+[6.4.0]: https://github.com/krzysztofdudek/JarlSkill/compare/v6.3.0...v6.4.0
 [6.3.0]: https://github.com/krzysztofdudek/JarlSkill/compare/v6.2.0...v6.3.0
 [6.2.0]: https://github.com/krzysztofdudek/JarlSkill/compare/v6.1.1...v6.2.0
 [6.1.1]: https://github.com/krzysztofdudek/JarlSkill/compare/v6.1.0...v6.1.1
